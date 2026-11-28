@@ -302,7 +302,8 @@ each area, is at the end of
   inside a link's fragment, so a project, study plan or draft opens on
   any computer with nothing stored and no account
   ([`saving-projects.md`](saving-projects.md); not yet tried inside
-  Connect Cloud's frame). Every result records its spec hash, seed,
+  Connect Cloud's frame). A draft saved before a screen stopped asking a
+  question still opens, without that answer (`retired_draft_fields`). Every result records its spec hash, seed,
   backend, and R and package versions. The pre-replication notes and the study-planning
   document save as PDF, Word and Markdown. Results link to the Labs tool
   that explains them.

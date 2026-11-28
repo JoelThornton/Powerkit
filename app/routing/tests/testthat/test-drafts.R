@@ -94,3 +94,20 @@ test_that("a whole-study specification is recognised and pointed to R", {
   expect_false(whole_study_spec_file(file))
   expect_match(whole_study_spec_message, "Save this plan", fixed = TRUE)
 })
+
+test_that("a draft saved before a screen stopped asking for the number of mediators still opens", {
+  # Screens offering only two mediators stopped asking how many on
+  # 28 November 2026; a draft saved earlier holds the old answer.
+  asks <- function(ep) "n_mediators" %in% vapply(form_fields(form_groups(forms, ep)), `[[`, "", "id")
+  eps <- Filter(function(ep) !is.null(forms$forms[[ep]]$mediators) && !asks(ep), names(forms$forms))
+  expect_true(length(eps) > 0)
+  record <- list(format = "powerkit-draft", version = 1L, route = list(app = "routing-prototype",
+    endpoint = eps[[1]], form_values = list(n_mediators = "2", alpha = "0.05")))
+  restored <- restore_draft(record, tree, forms)
+  expect_type(restored, "list")
+  expect_null(restored$form_values$n_mediators)
+  expect_identical(restored$form_values$alpha, "0.05")
+  # Any other answer the screen doesn't ask still refuses the draft.
+  record$route$form_values$not_a_field <- "x"
+  expect_type(restore_draft(record, tree, forms), "character")
+})
