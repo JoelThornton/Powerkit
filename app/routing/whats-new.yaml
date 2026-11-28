@@ -8,6 +8,12 @@
 # "Departure 6"; name the analysis instead.
 entries:
   - date: "2026-11-28"
+    title: "Older mediation drafts open again"
+    text: >-
+      An unfinished mediation draft saved before the screen stopped asking
+      for the number of mediators couldn't be reopened. It opens again now,
+      with your other answers kept.
+  - date: "2026-11-28"
     title: "Plan carefully from one published F"
     text: >-
       On the ANOVA screens, when your effect is one earlier study's F,
