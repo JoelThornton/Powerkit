@@ -57,7 +57,7 @@ usual_seconds <- function(forms, ep_id, goal) {
 # shown again with the new words (11 November 2026).
 words_only_field <- function(f) {
   identical(f$type, "text") && !is.null(f$path) &&
-    (f$id %in% c("just_source", "just_adjustment", "research_question") || grepl("_reason$", f$id))
+    (f$id %in% c("just_source", "just_adjustment", "just_other", "research_question") || grepl("_reason$", f$id))
 }
 calculation_key <- function(spec, fields, extra = NULL) {
   for (f in Filter(words_only_field, fields)) spec <- set_path(spec, split_path(f$path), NULL)
@@ -1258,7 +1258,7 @@ units_sentence <- function(result) {
     if (!is.null(u$smallest_r)) {
       return(sprintf("As a point-biserial correlation, that is r = %s (with %s).", round3(u$smallest_r), share))
     }
-    return(sprintf("From the point-biserial r of %s you entered, Powerkit worked out Cohen's d = %s (with %s), which gives the same test as G*Power's point-biserial model.",
+    return(sprintf("From the point-biserial r of %s you entered, Powerkit worked out Cohen's d = %s (with %s), which gives the same test as the point-biserial model.",
       format(u$r), round3(u$value), share))
   }
   if (!is.null(u$smallest_difference)) {
@@ -1535,13 +1535,38 @@ safeguard_wording <- function(text, result) {
 safeguard_sentence <- function(result) {
   sg <- result$safeguard
   if (is.null(sg)) return(NULL)
-  sizes <- if (!is.null(sg$n1)) sprintf("%s and %s people in its two groups", sg$n1, sg$n2) else sprintf("%s people", sg$n)
-  sprintf(paste0("Safeguard power: the earlier study's estimate was %s = %s, with %s. The calculation uses the lower end ",
+  sizes <- if (!is.null(sg$df_error)) sprintf("from its F with %s and %s degrees of freedom", sg$df, sg$df_error) else
+    if (!is.null(sg$n1)) sprintf("with %s and %s people in its two groups", sg$n1, sg$n2) else sprintf("with %s people", sg$n)
+  sprintf(paste0("Safeguard power: the earlier study's estimate was %s = %s, %s. The calculation uses the lower end ",
     "of the %d%% confidence interval around it, %s = %s, so the study keeps its power if the true effect is that small. ",
     "Across studies like the earlier one, a bound found this way falls below the true effect %d%% of the time, if the ",
     "earlier estimate is unbiased (Perugini, Gallucci & Costantini, 2014)."),
     sg$effect_name, format(round(sg$estimate, 3)), sizes, round(100 * sg$conf_level), sg$effect_name,
     format(round(sg$lower, 3), nsmall = 2), round(100 * sg$protection))
+}
+
+# The sample sizes corrected for publication bias and uncertainty (BUCSS,
+# through the engine's replication_bucss()), in words beside the result:
+# at 50% and 80% assurance, or why BUCSS couldn't plan one.
+bias_correction_sizes <- function(b) {
+  rows <- b$sizes
+  vapply(seq_len(nrow(rows)), function(i) {
+    a <- sprintf("%d%% assurance", round(100 * rows$assurance[i]))
+    if (!is.na(rows$n[i])) return(sprintf("%s people at %s", format(rows$n[i], big.mark = ","), a))
+    if (identical(rows$reason[i], "not_significant")) sprintf("none at %s (the earlier F wasn't significant at its level, so there is no publication threshold to correct)", a)
+    else sprintf("none at %s (corrected, the effect could be zero)", a)
+  }, character(1))
+}
+
+bias_correction_sentence <- function(result) {
+  b <- result$bias_correction
+  if (is.null(b)) return(NULL)
+  what <- if (isTRUE(b$inputs$publication_filter)) "publication bias and uncertainty" else "uncertainty (the study would have been published whatever it found)"
+  sprintf(paste0("Corrected for %s, the earlier study's F = %s with %s people needs %s for %d%% power (BUCSS; Anderson, Kelley & Maxwell, 2017). ",
+    "Assurance is the chance the study reaches that power. The sample size above uses the F as published; the corrected one ",
+    "assumes the earlier study had the same design as yours."),
+    what, format(signif(b$f, 4)), format(b$inputs$original_n, big.mark = ","), paste(bias_correction_sizes(b), collapse = " and "),
+    round(100 * b$inputs$power))
 }
 
 # Effects that vary between studies (Kenny & Judd, 2019), worked out by
@@ -1779,7 +1804,7 @@ source_stale_ui <- function(fields, values) {
       if (!blank(values$source_was) && !blank(now)) sprintf(" (it was %s; it is now %s)", values$source_was, now), ". ",
       "Your browser can still keep the form answers and your reasoning as a draft. Confirm or edit the reasoning to save the finished result or export its write-up."),
     actionButton("source_still_applies", "Yes, it still applies", class = "btn btn-outline-primary"),
-    span(class = "small", " or edit your reasoning under \u201cWhere your effect size comes from\u201d and press \u201cCalculate\u201d again."))
+    span(class = "small", " or edit your reasoning under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."))
 }
 
 # The sample size at 80% and at 95% power side by side (the new design:
@@ -1908,10 +1933,10 @@ usual_test_line <- function(spec, result, run = engine_function("run_spec"), see
   if (identical(result$goal_type, "sample_size")) {
     n <- calc$result$n_required$n
     same <- isTRUE(all.equal(as.numeric(n), as.numeric(result$n_required$n)))
-    return(sprintf("With Student's t-test%s (the test G*Power and pwr plan for) the answer is %s%s%s.",
+    return(sprintf("With Student's t-test%s (the usual test) the answer is %s%s%s.",
       spreads, whole(n), group_text(student, n), if (same) ", the same" else ""))
   }
-  sprintf("With Student's t-test%s (the test G*Power and pwr plan for) the power is %s.", spreads, sprintf("%.1f%%", 100 * calc$result$curve$power))
+  sprintf("With Student's t-test%s (the usual test) the power is %s.", spreads, sprintf("%.1f%%", 100 * calc$result$curve$power))
 }
 
 # The rank tests and the parametric tests they stand in for (17 November
@@ -2364,7 +2389,7 @@ guess_gap <- function(guess, answer) {
 
 # A short warning for effect sizes taken from one earlier study.
 source_note <- function(values) {
-  if (!identical(values$just_type, "prior_study") || isTRUE(values$sg_use %in% c("yes", "telescopes"))) return(NULL)
+  if (!identical(values$just_type, "prior_study") || isTRUE(values$sg_use %in% c("yes", "telescopes", "bucss"))) return(NULL)
   "Your effect size comes from one earlier study. An estimate from one study is uncertain, and published estimates are more likely to be ones that came out large. Plan for a value you can defend: the reported estimate with your reason for trusting it, the lower end of its interval (safeguard power), or a smaller value supported by other evidence. The BUCSS R package offers a correction for publication bias."
 }
 
@@ -3054,6 +3079,14 @@ departures_for <- function(forms, ep_id, spec) {
   vapply(keys, function(k) forms$departures[[k]], character(1))
 }
 
+# The departures in the write-up's words: each stated by its method, with no
+# other program named (forms.yaml's departures_methods; 28 November 2026).
+departures_methods_for <- function(forms, departures) {
+  if (!length(departures)) return(departures)
+  out <- vapply(names(departures), function(k) forms$departures_methods[[k]] %||% departures[[k]], character(1))
+  stats::setNames(out, names(departures))
+}
+
 # An ANCOVA planned with fixed covariates: chosen, or implied by an effect
 # given as partial eta-squared (pwrss's power.f.ancova(), as G*Power).
 is_fixed_ancova <- function(spec) {
@@ -3140,7 +3173,7 @@ whole_groups_note <- function(spec, result) {
       !is.null(result$allocation) || !is.list(result$n_required)) return(NULL)
   n <- result$n_required$n
   if (!is.numeric(n) || n %% step != 0) return(NULL)
-  sprintf("The total is a whole number of people in each of the %s groups (%s each), the smallest such total that reaches the target. G*Power gives the total its formula reaches, which can be a few people lower and not split evenly.",
+  sprintf("The total is a whole number of people in each of the %s groups (%s each), the smallest such total that reaches the target. A total from the formula alone can be a few people lower and not split evenly.",
     whole(step), whole(n / step))
 }
 
@@ -3548,6 +3581,7 @@ result_panel_core <- function(tree, forms, ep_id, fields, values, calc, check_ad
     if (!is.null(cv <- conversion_sentence(result))) p(class = "result-conversion", cv),
     if (!is.null(gd <- group_d_sentence(result))) p(class = "result-conversion", gd),
     if (!is.null(sg <- safeguard_sentence(result))) p(class = "result-safeguard", sg),
+    if (!is.null(bc <- bias_correction_sentence(result))) p(class = "result-safeguard", bc),
     if (!is.null(ma <- mediation_analysis_sentence(result))) p(class = "result-mediation-analysis", ma),
     if (!is.null(ct <- count_test_sentence(spec))) p(class = "result-count-analysis", ct),
     if (!is.null(het <- heterogeneity_sentence(result))) p(class = "result-heterogeneity", het),
@@ -3585,11 +3619,11 @@ result_panel_core <- function(tree, forms, ep_id, fields, values, calc, check_ad
     sequential_card,
     div(class = "result-card result-save", id = "result-take",
     h4(class = "h5", "Write it up"),
-    writeup_ui(writeup_text(forms$forms[[ep_id]], spec, result, fields, values, departures,
+    writeup_ui(writeup_text(forms$forms[[ep_id]], spec, result, fields, values, departures_methods_for(forms, departures),
       vapply(known_difference_keys(forms, ep_id, spec), function(k) forms$known_differences_methods[[k]], character(1)), known)),
     if (blank(values$just_source)) p(class = "export-needs-reasoning",
       tags$strong("No reason for the effect size is recorded yet. "),
-      "The write-up and saved files say so. To add one, write it under \u201cWhere your effect size comes from\u201d and press \u201cCalculate\u201d again."),
+      "The write-up and saved files say so. To add one, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
     # The documents made from the result; keeping the result itself is
     # under the answer (keep_result_ui(), R/keep-result.R).
     documents_ui(can_export, p_$backend, document_menu("planning_document", "download_planning_docx", "download_planning_document",
@@ -3657,11 +3691,15 @@ writeup_source <- c(
   own_study_result = "the effect observed in the finished study itself (observed power)"
 )
 
-# "Cohen's d = 0.4", from the fields marked as the effect.
-writeup_effect <- function(fields, values) {
+# "Cohen's d = 0.4", from the fields marked as the effect. `roles` picks
+# the effect itself ("tested"), the other values the calculation assumes
+# ("assumed": SDs, correlations, baseline rates) and the design's counts
+# ("design": items, raters); see effect_role() in forms.R.
+writeup_effect <- function(fields, values, roles = c("tested", "assumed", "design")) {
   out <- character()
   for (f in fields) {
     if (!(isTRUE(f$effect) || isTRUE(f$in_effect_text)) || blank(values[[f$id]]) || !field_applies(f, values)) next
+    if (!effect_role(f) %in% roles) next
     value <- trimws(as.character(values[[f$id]]))
     # A table (one line per row) reads as bracketed rows on one line.
     if (identical(f$type, "table")) {
@@ -3669,6 +3707,7 @@ writeup_effect <- function(fields, values) {
       value <- paste0("(", rows[nzchar(rows)], ")", collapse = ", ")
     }
     label <- writeup_field_label(f)
+    if (length(f$label_names)) label <- named_label(label, f$label_names, values)
     if (identical(f$id, "d") && identical(values$method, "welch_t") &&
         !blank(values$welch_sd_ratio) && isTRUE(parse_number(values$welch_sd_ratio) != 1)) {
       label <- "standardised mean difference (RMS SD)"
@@ -3733,6 +3772,14 @@ reason_prompts <- function(fields, values) {
 writeup_alpha <- function(a) sub("^0\\.", ".", format(signif(a, 3)))
 
 writeup_quote <- function(x) sprintf("“%s”", trimws(gsub("\\s+", " ", as.character(x))))
+
+# The other values the calculation assumed, as their own sentence, with
+# where they came from when the researcher said (I-32).
+writeup_assumed <- function(assumed, values) {
+  if (is.null(assumed)) return("")
+  sprintf(" The other values assumed were %s%s.", assumed,
+    if (blank(values$just_other)) "" else sprintf(", from %s", writeup_quote(values$just_other)))
+}
 
 # powerkit as named in exported text. Until version 1.0 every export says
 # that powerkit is a prototype, since text copied out of the app loses the
@@ -3833,7 +3880,7 @@ without_reason <- function(text) {
 # and its units are reworded, then put back as written: a pattern that
 # rewrites "140 participants" as observations or pairs must never reach a
 # quotation (audit of the exports, 21 November 2026).
-held_text_ids <- c("just_source", "just_adjustment", "alpha_reason", "evidence_reason", "alternative_reason", "power_reason", "assurance_reason")
+held_text_ids <- c("just_source", "just_adjustment", "just_other", "alpha_reason", "evidence_reason", "alternative_reason", "power_reason", "assurance_reason")
 
 hold_user_text <- function(values) {
   held <- character()
@@ -3954,7 +4001,15 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   } else if (!is.null(telescopes)) {
     sprintf("Power to show the effect is smaller than %s, if the true effect is zero, is %%.1f%%%%.", telescopes$effect_name)
   } else "Power to detect this effect is %.1f%%."
-  effect <- if (is_meta(spec)) meta_effect_text(spec) else writeup_effect(fields, values)
+  # The effect tested, and apart from it the other values assumed, each
+  # with its own source when one was given (I-02, I-32; 28 November 2026).
+  # Counts that describe the design (items, raters) are in the design's
+  # own sentence, not here.
+  effect <- if (is_meta(spec)) meta_effect_text(spec) else writeup_effect(fields, values, "tested")
+  assumed <- if (is_meta(spec)) NULL else writeup_effect(fields, values, "assumed")
+  # Nothing entered for the effect (the smallest detectable effect): what
+  # was entered is all assumed values, said as before.
+  if (is.null(effect) && is.null(result$effect_conversion)) { effect <- assumed; assumed <- NULL }
   # A converted effect: the published value, what it became and how,
   # after any other values the reader needs (two proportions: group 1's).
   if (!is.null(conv <- result$effect_conversion)) {
@@ -3977,13 +4032,21 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
     sprintf("No effect size was chosen in advance (no formal justification of an effect size); the reasoning: %s.", reasoning)
   } else if (!is.null(effect)) {
     adj <- if (!blank(values$just_adjustment) && is.null(result$safeguard)) sprintf(" It was adjusted as follows: %s.", writeup_quote(values$just_adjustment)) else
-      if (isTRUE(values$just_type %in% c("prior_study", "pilot_study")) && is.null(result$safeguard)) " No adjustment for the uncertainty of a single study was recorded." else ""
+      if (isTRUE(values$just_type %in% c("prior_study", "pilot_study")) && is.null(result$safeguard) && is.null(result$bias_correction)) " No adjustment for the uncertainty of a single study was recorded." else ""
     if (!is.null(sg <- result$safeguard)) {
       adj <- sprintf(paste0(" Following the safeguard power approach (Perugini, Gallucci & Costantini, 2014), the calculation used ",
-        "the lower bound of the %d%% confidence interval around that estimate (%s, computed with the psych package's %s), %s = %s, ",
+        "the lower bound of the %d%% confidence interval around that estimate (%s, computed with the %s package's %s), %s = %s, ",
         "giving %d%% protection against the estimate being too large."),
-        round(100 * sg$conf_level), if (!is.null(sg$n1)) sprintf("n = %s and %s", sg$n1, sg$n2) else sprintf("n = %s", sg$n),
-        sub("\\(.*", "()", sub("^psych::", "", sg$function_used)), sg$effect_name, format(round(sg$lower, 3), nsmall = 2), round(100 * sg$protection))
+        round(100 * sg$conf_level),
+        if (!is.null(sg$df_error)) sprintf("F(%s, %s)", sg$df, sg$df_error) else if (!is.null(sg$n1)) sprintf("n = %s and %s", sg$n1, sg$n2) else sprintf("n = %s", sg$n),
+        sg$package$name, sub("\\(.*", "()", sub("^[A-Za-z]+::", "", sg$function_used)), sg$effect_name, format(round(sg$lower, 3), nsmall = 2), round(100 * sg$protection))
+    }
+    if (!is.null(b <- result$bias_correction)) {
+      adj <- paste0(adj, sprintf(paste0(" Correcting the earlier study's F (%s, N = %s) for %s with BUCSS (Anderson, Kelley & Maxwell, 2017; ",
+        "%s(), assuming the same design) gives %s for the same power."),
+        format(signif(b$f, 4)), b$inputs$original_n,
+        if (isTRUE(b$inputs$publication_filter)) sprintf("publication bias at a significance level of %s and for uncertainty", format(b$inputs$original_alpha)) else "uncertainty",
+        sub("\\(.*", "", sub("^BUCSS::", "", b$function_used)), paste(bias_correction_sizes(b), collapse = " and ")))
     }
     if (!is.null(h <- result$heterogeneity)) {
       adj <- paste0(adj, if (identical(h$scale, "Fisher's z")) {
@@ -4003,9 +4066,10 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
     } else if (identical(spec$goal$type, "sensitivity")) {
       # The effect itself is what the analysis finds: what was entered is
       # the rest of the population it keeps.
-      sprintf("The analysis keeps the other values entered (%s); the reasoning given: %s.%s", effect, reasoning, adj)
+      sprintf("The analysis keeps the other values entered (%s); the reasoning given: %s.%s", paste(c(effect, assumed), collapse = "; "), reasoning, adj)
     } else {
-      sprintf("The effect size, %s, was based on %s: %s.%s", effect, writeup_source[[values$just_type %||% "smallest_effect_of_interest"]], reasoning, adj)
+      paste0(sprintf("The effect tested, %s, was based on %s: %s.%s", effect, writeup_source[[values$just_type %||% "smallest_effect_of_interest"]], reasoning, adj),
+        writeup_assumed(assumed, values))
     }
   } else {
     sprintf("The reasoning about the effect size: %s.", reasoning)
@@ -4013,7 +4077,7 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   # A Bayes factor design analysis plans with a design prior: the effect
   # entered is its centre (Schonbrodt & Wagenmakers, 2018).
   if (is_bayes_test(spec) && !is.null(result$bayes)) {
-    basis <- sub("^The effect size, (.*), was based on ", "The design prior is centred on the planned effect, \\1, based on ", basis)
+    basis <- sub("^The effect tested, (.*?), was based on ", "The design prior is centred on the planned effect, \\1, based on ", basis)
     basis <- paste(basis, bayes_design_prior_sentence(spec, result))
   }
   reason <- if (!blank(values$power_reason)) sprintf(", chosen because %s", sub("[.]\\s*$", "", trimws(values$power_reason))) else ""
@@ -4151,8 +4215,11 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
       reason_prompts(fields, values), resources_prompt), collapse = " "),
     paste(writeup_software(result, full = TRUE, bayes = is_bayes_test(spec)),
       "[Say where the R script or saved plan that reproduces this calculation is shared, for example with the preregistration.]"),
-    if (length(departures)) paste("Departures from the established tools' defaults:", paste(unname(departures), collapse = " ")),
-    if (length(known)) paste("Where other established tools give a different answer:", paste(unname(known), collapse = " "))
+    # Stated by method, never by naming another program (28 November 2026):
+    # the departures' methods wording, and the known differences' methods
+    # sentences, which the short version carries too.
+    if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
+    if (length(known_methods)) paste("Where other methods give a different answer:", paste(unname(known_methods), collapse = " "))
   ), collapse = "\n\n")
   tidy <- function(x) gsub("([.!?])\u201d\\.", "\\1\u201d", x)
   c(short = tidy(short), full = tidy(full), ethics = tidy(ethics_text(spec, result, fields, values)))
@@ -4213,13 +4280,17 @@ ethics_text <- function(spec, result, fields, values) {
   }
   alpha <- if (is.null(spec$target_test$alpha)) NA_character_ else paste0(format(100 * spec$target_test$alpha), "%")
   fixed <- identical(values$situation, "fixed")
-  effect <- if (is_meta(spec)) meta_effect_text(spec) else writeup_effect(fields, values)
+  effect <- if (is_meta(spec)) meta_effect_text(spec) else writeup_effect(fields, values, "tested")
+  assumed <- if (is_meta(spec)) NULL else writeup_effect(fields, values, "assumed")
+  if (is.null(effect)) { effect <- assumed; assumed <- NULL }
   reasoning <- writeup_quote(values$just_source)
   basis <- if (identical(values$just_type, "none") || is.null(effect)) {
     sprintf("Our reasoning about the size of the effect: %s.", reasoning)
   } else {
-    sprintf("We are planning for an effect of %s, based on %s: %s.", effect,
-      writeup_source[[values$just_type %||% "smallest_effect_of_interest"]], reasoning)
+    paste0(sprintf("We are planning for an effect of %s, based on %s: %s.", effect,
+      writeup_source[[values$just_type %||% "smallest_effect_of_interest"]], reasoning),
+      if (is.null(assumed)) "" else sprintf(" We also assume %s%s.", assumed,
+        if (blank(values$just_other)) "" else sprintf(", from %s", writeup_quote(values$just_other))))
   }
   n <- switch(result$goal_type, sample_size = result$n_required$n, power = result$curve$n[1], spec$goal$n)
   # The chance this study succeeds is the power at the N found, where the
@@ -4532,7 +4603,7 @@ precision_writeup <- function(form, spec, result, fields, values, departures = c
     p$backend, p$packages[[p$backend]], pr$function_used, powerkit_cited(p$packages[["powerkit"]]), p$r_version)
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short,
-    if (length(departures)) paste("Departures from the established tools' defaults:", paste(unname(departures), collapse = " ")),
+    if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
     sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", precision_people(spec, pr$n)), recruit_line,
@@ -4635,7 +4706,7 @@ precision_panel_ui <- function(tree, forms, ep_id, fields, values, calc) {
       writeup_ui(precision_writeup(forms$forms[[ep_id]], spec, result, fields, values, departures)),
       if (blank(values$just_source)) p(class = "export-needs-reasoning",
         tags$strong("No reason for the effect size is recorded yet. "),
-        "The write-up and saved files say so. To add one, write it under \u201cWhere your effect size comes from\u201d and press \u201cCalculate\u201d again."),
+        "The write-up and saved files say so. To add one, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
       documents_ui(can_export, p_$backend, document_menu("planning_document", "download_planning_docx", "download_planning_document",
         "Print or save PDF", "the report")),
       simulated_data_ui(spec, result)),

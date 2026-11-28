@@ -396,6 +396,8 @@ app_css <- "
   .form-terms { margin: 0 0 0.5rem 0; font-size: 0.9rem; }
   .form-terms > summary { cursor: pointer; color: #0a5a8c; min-height: 32px; }
   .effect-unsure { background: #eef3fa; border-radius: 0.5rem; padding: 0.6rem 0.9rem; margin-bottom: 0.75rem; }
+  .implied-effect p { background: #eef7f1; border-left: 3px solid #2e7d4f; border-radius: 0.35rem; padding: 0.55rem 0.9rem; margin: 0 0 1rem; }
+  .implied-effect p.implied-effect-waiting { background: transparent; border-left-color: #c9d3df; color: #5a6675; }
   .effect-help { background: #fff; border: 1px solid #dde2ea; border-radius: 0.6rem; padding: 0.5rem 1rem; margin-bottom: 0.75rem; }
   .effect-help > summary { cursor: pointer; color: #0a5a8c; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
   .effect-help dt { margin-top: 0.5rem; }
@@ -1241,7 +1243,7 @@ ui <- function(req) fluidPage(
   tags$head(tags$title("Powerkit: power analysis and sample size planning (prototype)"),
     tags$meta(name = "description", content = "Plan sample size, statistical power and precision for your study. Powerkit explains the inputs, supports common research designs and saves reproducible plans. Development prototype: validation is ongoing."),
     tags$link(rel = "canonical", href = paste0(public_address, "/")),
-    tags$style(HTML(app_css)), tags$style(HTML(connection_css)), tags$script(HTML(connection_js)), tags$style(HTML(share_link_css)), tags$script(HTML(share_link_js)), tags$style(HTML(keep_result_css)), tags$script(HTML(keep_result_js)), tags$script(HTML(documents_js)), tags$style(HTML(map_css)), tags$script(HTML(focus_js)), tags$script(HTML(copy_js)), tags$script(HTML(labs_js)), tags$script(HTML(map_js)), tags$script(HTML(feedback_js)), tags$script(HTML(settings_js)), tags$script(HTML(needed_js)), tags$script(HTML(field_problems_js)), tags$script(HTML(effect_unsure_js)), tags$script(HTML(nav_js)), tags$script(HTML(terms_js)), tags$script(HTML(bayes_mode_js)), tags$style(HTML(table_grid_css)), tags$script(HTML(table_grid_js)), tags$style(HTML(choice_buttons_css)), tags$script(HTML(choice_buttons_js))),
+    tags$style(HTML(app_css)), tags$style(HTML(connection_css)), tags$script(HTML(connection_js)), tags$style(HTML(share_link_css)), tags$script(HTML(share_link_js)), tags$style(HTML(keep_result_css)), tags$script(HTML(keep_result_js)), tags$script(HTML(documents_js)), tags$style(HTML(map_css)), tags$script(HTML(focus_js)), tags$script(HTML(copy_js)), tags$script(HTML(labs_js)), tags$script(HTML(map_js)), tags$script(HTML(feedback_js)), tags$script(HTML(settings_js)), tags$script(HTML(needed_js)), tags$script(HTML(named_labels_js)), tags$script(HTML(field_problems_js)), tags$script(HTML(effect_unsure_js)), tags$script(HTML(nav_js)), tags$script(HTML(terms_js)), tags$script(HTML(bayes_mode_js)), tags$style(HTML(table_grid_css)), tags$script(HTML(table_grid_js)), tags$style(HTML(choice_buttons_css)), tags$script(HTML(choice_buttons_js))),
   # The name, and that it is a prototype with its version; what the
   # prototype can do is on the About tab (prototype_banner()).
   connection_ui(),
@@ -1315,7 +1317,7 @@ server <- function(input, output, session) {
   state <- reactiveValues(
     screen = "start",        # start | aim | known | node | card | form | g_vars | g_analyses | g_plan
     from_labs = FALSE,       # planning a replication from the pre-replication notes (Labs)
-    labs_seed = NULL,        # the notes' words for "Why this effect size?" (labs_seed_reasoning())
+    labs_seed = NULL,        # the notes' words for "Why these numbers?" (labs_seed_reasoning())
     start = list(),          # the aim (and, from a plan or an older project, the claim and situation)
     route = "choose",        # the route chosen on the start screen
     node = NULL,             # current question id (screening or "Help me choose")
@@ -1435,6 +1437,21 @@ server <- function(input, output, session) {
   output$selected_evidence <- renderUI({
     req(identical(state$screen, "form"), state$endpoint)
     selected_evidence_ui(forms, state$endpoint, current_form_fields(), current_form_values())
+  })
+  # The effect size the means and SD give, as they are typed (28 November
+  # 2026): the engine's implied_effect_size() works it out; nothing is
+  # calculated here, and no power is run.
+  implied_values <- debounce(reactive({
+    req(identical(state$screen, "form"), state$endpoint)
+    current_form_values()
+  }), 400)
+  output$implied_effect <- renderUI({
+    values <- implied_values()
+    fields <- current_form_fields()
+    spec <- tryCatch(build_spec(forms, state$endpoint, fields, values), error = function(e) NULL)
+    implied_fn <- engine_function("implied_effect_size")
+    implied <- if (!is.null(spec) && !is.null(implied_fn)) tryCatch(implied_fn(spec), error = function(e) NULL)
+    implied_effect_text(implied, values)
   })
   observeEvent(input$verify_corrected_count, {
     req(calculation_matches_values(state$calc, current_form_values()))

@@ -310,12 +310,17 @@
           "minLength": 1
         },
         "adjustment": {
-          "description": "Any correction applied to the source effect (e.g. 'halved for publication bias'). Required for prior_study unless safeguard power or small telescopes is used.",
+          "description": "Any correction applied to the source effect (e.g. 'halved for publication bias'). Required for prior_study unless safeguard power, small telescopes or the correction for publication bias and uncertainty is used.",
           "type": "string",
           "minLength": 1
         },
         "notes": {
           "type": "string"
+        },
+        "other_sources": {
+          "description": "Where the values other than the effect (SDs, correlations, baseline rates) come from, in the user's words, when that differs from the effect's source.",
+          "type": "string",
+          "minLength": 1
         },
         "small_telescopes": {
           "description": "Small telescopes (Simonsohn, 2015), for a replication of one original study: plan the replication's one-sided test of whether the effect is smaller than d33 (r33 for a correlation), the effect the original study had 33% power to detect with its sample size at its own significance level, for a true effect of 0. For prior_study, with the one-sample, paired and independent t-tests and the correlation. The population value given is the original study's estimate, which sets the direction.",
@@ -346,7 +351,7 @@
           }
         },
         "safeguard": {
-          "description": "Safeguard power (Perugini, Gallucci & Costantini, 2014): plan with the lower bound of a two-sided confidence interval around one earlier study's effect size. For prior_study and pilot_study, with the one-sample, paired and independent t-tests and the correlation. The population value given is the earlier estimate; validation replaces it with the safeguard effect and records the estimate here.",
+          "description": "Safeguard power (Perugini, Gallucci & Costantini, 2014): plan with the lower bound of a two-sided confidence interval around one earlier study's effect size. For prior_study and pilot_study, with the one-sample, paired and independent t-tests and the correlation (the earlier study's n, or n1 and n2), and with an ANOVA or ANCOVA given by partial eta-squared from one earlier study's F (conversion from F with both dfs, which set the interval: effectsize's F_to_eta2()). The population value given is the earlier estimate; validation replaces it with the safeguard effect and records the estimate here.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -377,6 +382,34 @@
             }
           }
         },
+        "bias_correction": {
+          "description": "For an ANOVA without covariates whose effect comes from one earlier study's F (conversion from F, with both dfs): with the goal sample_size, also give the sample sizes BUCSS finds after correcting that F for publication bias and uncertainty (Anderson, Kelley & Maxwell, 2017), at 50% and 80% assurance. The earlier study is taken to have the same design. The plan's own result still uses the estimate as published.",
+          "type": "object",
+          "required": [
+            "n"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "n": {
+              "description": "The earlier study's total sample size.",
+              "type": "integer",
+              "minimum": 3
+            },
+            "published": {
+              "description": "'significant' (the default): the study was published because its result was significant, so BUCSS corrects for publication bias at original_alpha as well as for uncertainty. 'any': it would have been published whatever it found (a Registered Report, say), so only uncertainty is corrected.",
+              "enum": [
+                "significant",
+                "any"
+              ]
+            },
+            "original_alpha": {
+              "description": "The significance level the earlier study's literature published at; 0.05 if not given.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 0.5
+            }
+          }
+        },
         "conversion": {
           "description": "The effect size as published in another form, converted into the effect this design uses (with psych's t2d() for a t or F statistic into d or d_z, and the effectsize package otherwise) (Cohen's d for the one-sample and independent t-tests, d_z for the paired t-test, r for the correlation, partial eta-squared for a between-participants ANOVA given that way, group 2's proportion for two proportions, R-squared, the partial R-squared or R-squared with all the predictors for multiple regression). Give the conversion instead of the population effect: validation fills that in and records it as 'result'.",
           "type": "object",
@@ -387,7 +420,7 @@
           "additionalProperties": false,
           "properties": {
             "from": {
-              "description": "The form of the published effect: a t statistic, an F statistic, r, Cohen's d, an odds ratio, a risk ratio, Cohen's f or Cohen's f-squared. Which forms a design accepts: independent t-test t, F (one numerator df), r, odds_ratio; one-sample t-test t; paired t-test t, F (one numerator df); correlation t, F (one numerator df), d, odds_ratio; between-participants ANOVA given by partial eta-squared (oneway_between, 2x2_between, factorial_between with population > metric 'eta_squared') F with both dfs, f; two proportions (two_proportions) odds_ratio or risk_ratio, with group 1's proportion in population > p1; multiple regression (r2_zero, single_coefficient, r2_increase) f2, into R-squared, the partial R-squared, or R-squared with all the predictors given population > r2_reduced.",
+              "description": "The form of the published effect: a t statistic, an F statistic, r, Cohen's d, an odds ratio, a risk ratio, Cohen's f or Cohen's f-squared. Which forms a design accepts: independent t-test t, F (one numerator df), r, odds_ratio; one-sample t-test t; paired t-test t, F (one numerator df); correlation t, F (one numerator df), d, odds_ratio; between-participants ANOVA given by partial eta-squared (oneway_between, 2x2_between, factorial_between with population > metric 'eta_squared') F with both dfs, f; two proportions (two_proportions) odds_ratio or risk_ratio, with group 1's proportion in population > p1; multiple regression (r2_zero, single_coefficient, r2_increase) f2, into R-squared, the partial R-squared, or R-squared with all the predictors given population > r2_reduced; one coefficient (single_coefficient) also t (with df_error) or its partial r, into the partial R-squared; a yes/no predictor in logistic regression (single_predictor) p2, group 2's proportion, into the odds ratio given group 1's in population > base_prob.",
               "enum": [
                 "t",
                 "F",
@@ -396,7 +429,8 @@
                 "odds_ratio",
                 "risk_ratio",
                 "f",
-                "f2"
+                "f2",
+                "p2"
               ]
             },
             "value": {
@@ -490,8 +524,30 @@
                 "required": [
                   "small_telescopes"
                 ]
+              },
+              {
+                "required": [
+                  "bias_correction"
+                ]
               }
             ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "bias_correction"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "prior_study",
+                  "pilot_study"
+                ]
+              }
+            }
           }
         },
         {

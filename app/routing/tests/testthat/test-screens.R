@@ -112,7 +112,7 @@ test_that("end points with no ready-made tool say so plainly, with the two optio
 test_that("end points outside the five tools say so", {
   for (id in names(tree$endpoints)) {
     if (!identical(tree$endpoints[[id]]$five_tools, "not covered")) next
-    expect_match(as.character(card_ui(tree, id)), "Not covered by the five tools", fixed = TRUE, label = id)
+    expect_match(as.character(card_ui(tree, id)), "Not covered by the packages", fixed = TRUE, label = id)
   }
 })
 
@@ -397,7 +397,7 @@ test_that("the app never computes power itself: it only calls the engine's run_s
   used <- regmatches(code, gregexpr('engine_function\\("[^"]+"', code))[[1]]
   used <- unique(sub('engine_function\\("', "", sub('"$', "", used)))
   expect_setequal(used, c("validate_spec", "run_spec", "export_script", "export_citations", "export_run_script", "simulated_data", "simulated_data_available", "simulated_data_note", "power_interval", "power_picture", "power_picture_r", "power_picture_paired", "power_picture_anova", "power_picture_2p", "power_picture_chisq", "power_picture_f2", "bayes_planning", "bayes_sequential", "bayes_companion", "bayes_robustness", "replication_planning", "replication_planning_script", "replication_bucss", "replication_anova_smallest", "replication_recruitment",
-    "implied_group_difference", "write_project", "read_project", "validate_whole_study", "whole_study_parameters", "export_whole_study_script",
+    "implied_group_difference", "implied_effect_size", "write_project", "read_project", "validate_whole_study", "whole_study_parameters", "export_whole_study_script",
     "convert_effect", "safeguard_effect", "write_study_plan", "read_study_plan", "joint_power", "runs_simulation", "saved_result", "spec_hash", "study_variation", "sample_structure", "analysis_requirements", "all_tests_target", "analysis_evidence", "simulation_margin"))
   # Calculations run only for the end points listed in forms.yaml.
   expect_setequal(unlist(forms$calculates), c(paste0("E", 1:9), "E18", "E19", "E20", "E21", "E23", "E24", "E25", "E26", "E27", "E28", "E34", "E36", "E37", "E48", "E49", "E50", "E51", "E52", "E53", "E54", "E55", "E56", "E57", "E31", "E29", "E47", "E22", "E15", "E59", "E60", "E61", "E64", "E66", "E46", "E44", "E43", "E69", "E70", "E32", "E30", "E35", "E71", "E72", "E58", "E73", "E45", "E76", "E39", "E77", "E78"))
@@ -543,7 +543,7 @@ test_that("cards list what you'll need, and fold the package and the next questi
   # The rank-test note stays in view. The effect size's source is asked on
   # the input screen only, not listed on the card first (28 October 2026).
   before <- sub('<details class="card-more">.*', "", html)
-  expect_no_match(before, "Where your effect size comes from", fixed = TRUE)
+  expect_no_match(before, "Where these numbers come from", fixed = TRUE)
   expect_match(before, "rank-test-note", fixed = TRUE)
 })
 

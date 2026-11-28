@@ -1,3 +1,136 @@
+# powerkit 0.81.49
+
+* App: an unfinished draft of a mediation screen that offers only two
+  mediators, saved before the screen stopped asking for the number of
+  mediators, opened with "This draft cannot be reopened". `restore_draft()`
+  now drops an answer to a question listed in `retired_draft_fields` that
+  the screen no longer asks; any other unknown answer still refuses the
+  draft (`drafts.R`, `test-drafts.R`).
+
+# powerkit 0.81.48
+
+* Engine: a design spec for an ANOVA without covariates whose effect is
+  one earlier study's F (`effect_justification > conversion` from "F",
+  with both dfs) can ask for `effect_justification > bias_correction`
+  (the earlier study's total `n`, and whether it was `published` because
+  it was significant). With the goal `sample_size`, the result's new
+  `bias_correction` is BUCSS's sample sizes at 50% and 80% assurance,
+  corrected for publication bias and uncertainty (Anderson, Kelley &
+  Maxwell, 2017), through `replication_bucss()`; the plan's own result
+  still uses the F as published. Refused in plain words for an ANCOVA or
+  an F whose df doesn't match the design (`bias-correction.R`,
+  test-bias-correction.R).
+* Engine: safeguard power now also covers an ANOVA or ANCOVA given by one
+  earlier study's F: the plan uses the lower end of the two-sided
+  interval around its partial eta-squared, from effectsize's
+  `F_to_eta2()` (new `safeguard_eta_squared()`; test-safeguard-anova.R).
+* App: on the ANOVA and ANCOVA screens, an effect from one earlier
+  study's F asks how to plan from it, with nothing chosen: BUCSS's
+  correction (first, for a sample size, not on the ANCOVAs), safeguard
+  power, or the F as published; the result and the write-up say which
+  (`bias_correction_fields()`, `bias_correction_sentence()`;
+  test-bias-correction-screen.R).
+
+# powerkit 0.81.47
+
+* App: the questions that choose how the effect is given
+  (`effect_units`, `chisq_metric`, `interaction_metric`, `x_effects`,
+  `r2_given`, `manova_metric`) have no default and are required, as the
+  ANOVAs' route question already was; the boxes for each way in appear
+  once it is chosen (`is:` the choice rather than `is_not:` the other).
+  The browser tests and test examples choose the way in they were written
+  for. test-route-start.R.
+
+# powerkit 0.81.46
+
+* `convert_effect()` takes one regression coefficient's t statistic
+  (with its error df) or partial r into its partial R-squared
+  (`single_coefficient`, effectsize's `t_to_r()`), and group 2's
+  proportion, with group 1's, into a yes/no predictor's odds ratio in
+  logistic regression (`single_predictor`, `from = "p2"`). The schema's
+  conversion `from` takes `"p2"`.
+* App: E24's one-coefficient question offers the t with its df and the
+  partial correlation; E27 offers the two groups' proportions for a
+  yes/no predictor; E63's and E67's SD boxes give the worked example E33
+  gives; E19 and E20 say why they need the means. test-other-ways-in.R.
+
+# powerkit 0.81.45
+
+* `implied_effect_size()` also gives the quantities other screens' numbers
+  imply, as `kind = "derived"` items: mediation's indirect effects (the
+  product of the standardised paths on each route, and their total), two
+  proportions' odds ratio, difference and Cohen's h, a table's Cohen's w,
+  a one-factor MANOVA's Pillai's V, a cluster trial's design effect and a
+  2 x 2 logistic table's interaction odds ratio, each from the function
+  the engine already uses for it. test-implied-effect.R checks each
+  against its definition.
+* App: those screens show them as the numbers are typed ("From these
+  numbers: ..."). test-implied-derived.R.
+
+# powerkit 0.81.44
+
+* App: the 2 x 2 screens' cell boxes take the level names typed above
+  (`with_level_names()`, `named_label()`, `named_labels_js`), on screen
+  and in the write-up; the three-way interaction's Z is labelled the
+  second moderator; the Bayes ANOVAs' averaging help explains the
+  averaging on every screen; two help lines describe the number their box
+  asks for; the ANCOVA card describes its covariate box; a mediator count
+  with one choice isn't asked; and menus name a package, not its
+  functions, unless the function is the analysis setting to match.
+  test-input-wording.R.
+
+# powerkit 0.81.43
+
+* The spec's `effect_justification` takes `other_sources`: where the
+  values other than the effect (SDs, correlations, baseline rates) come
+  from, when that differs from the effect's source.
+* App: the justification box reads "Where these numbers come from" and
+  "Why these numbers?" on every screen, with an optional "Where the other
+  numbers come from" on screens that take such values. The write-up's
+  effect sentence names the effect tested and, in a sentence of its own,
+  the other values assumed and their source; counts that describe the
+  design (items, raters) are left out (`effect_role()` in R/forms.R,
+  `writeup_effect(roles = )`). The conversion help mentions safeguard
+  power only where the screen offers it. test-effect-sentence.R.
+
+# powerkit 0.81.42
+
+* Plain-language descriptions and the exported R script no longer name
+  another power-analysis program: the variance tests' and the MANOVA's
+  descriptions, two spec-check messages about partial eta-squared, and
+  the script's argument comments ("as in G*Power" and the like). A
+  formula's published source (a manual's section) is still cited.
+* App: another program is named only where it helps a researcher find a
+  number in their own output or match a setting in their analysis
+  software (docs/decisions.md, 28 November 2026). Write-ups state each
+  departure and known difference by its method (forms.yaml
+  `departures_methods`, `departures_methods_for()`; reworded
+  `known_differences_methods`); the results screen's departures and known
+  differences, the input screens and the cards no longer name another
+  power-analysis program. test-writeup-software.R guards all of these.
+
+# powerkit 0.81.41
+
+* New `implied_effect_size()`: the standardised effect that an input
+  screen's means and SD give, without running power. Cohen's d or d_z for
+  the t-tests in the measure's own units (the engine's own conversion);
+  Cohen's f and partial eta-squared of the tested effect for the ANOVAs
+  (Superpower's `ANOVA_exact()` on its exact data set at 1,000 per group,
+  within 0.1% of the population values; checked against pwrss's
+  `means.to.etasq()` and the definition of f) and the ANCOVAs (Shieh's
+  adjusted effect, as for fixed covariates); and Cohen's f for an ANOVA
+  given by partial eta-squared (effectsize's `eta2_to_f()`). It returns
+  `NULL` for incomplete inputs rather than an error.
+* App: on the ANOVA and ANCOVA screens, "How you'll give the effect"
+  (the `metric` field, once "Units of the means") opens the effect section
+  in a box of its own, offering expected means with an SD or an effect
+  size from earlier work, with nothing preselected (`split_route_question()`
+  in R/forms.R). The screens that take means and an SD, the t-tests'
+  own-units route included, show the effect size those numbers give as
+  they are typed (`output$implied_effect`, `implied_effect_text()`), and
+  the source question reads "Source of the numbers above". The choices and
+  help on this route no longer name another program.
+
 # powerkit 0.81.40
 
 * App: the test-version box's terms link reads "How these tests differ",

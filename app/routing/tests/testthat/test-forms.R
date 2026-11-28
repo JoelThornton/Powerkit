@@ -68,7 +68,12 @@ test_that("effect sizes start empty and are required; nothing suggests a value",
     for (f in Filter(function(f) field_applies(f, start), effect)) {
       expect_true(any(grepl(f$label, problems, fixed = TRUE)), label = paste(ep, f$id))
     }
-    expect_true(any(grepl("Powerkit doesn't fill in effect sizes", problems, fixed = TRUE)))
+    # Where the screen first asks how the effect will be given (28 November
+    # 2026), that question is what's missing until it is answered.
+    route <- Filter(function(f) f$id %in% c("effect_units", "interaction_metric", "x_effects", "r2_given", "manova_metric", "chisq_metric") &&
+      field_applies(f, start), form_fields(groups))
+    missing <- if (length(route)) route[[1]]$label else "Powerkit doesn't fill in effect sizes"
+    expect_true(any(grepl(missing, problems, fixed = TRUE)), label = ep)
   }
 })
 
@@ -224,7 +229,8 @@ test_that("with every name left empty, each screen's spec still passes validate_
 
 test_that("parallel mediation offers two mediators only (decided 22 October 2026); serial offers up to four", {
   choices <- function(ep) unname(unlist(Filter(function(f) f$id == "n_mediators", fields_for(ep, 2))[[1]]$choices))
-  expect_identical(choices("E11"), "2")
+  # With only one number of mediators to choose, parallel mediation doesn't ask.
+  expect_false("n_mediators" %in% vapply(fields_for("E11", 2), `[[`, "", "id"))
   expect_identical(choices("E12"), c("2", "3", "4"))
   expect_identical(setting_by_key(tree, "parallel_mediators_max")$value, "two")
   # Three asked for (e.g. from an older project file) gives two for parallel mediation.
@@ -454,7 +460,7 @@ test_that("one-way ANOVA takes one mean per group, and the screen counts them", 
 })
 
 test_that("regression: the question sets the template and the effect, and shows only its own fields", {
-  zero <- c(list(Y_label = "Wellbeing score", question = "r2_zero", r2 = "0.1", predictors = "5"), closing_ok)
+  zero <- c(list(Y_label = "Wellbeing score", question = "r2_zero", r2_given = "r2", r2 = "0.1", predictors = "5"), closing_ok)
   spec <- build_spec(forms, "E24", fields_for("E24"), zero)
   expect_identical(spec$template, "r2_zero")
   expect_identical(spec$target_test$effect, "r_squared")
@@ -682,7 +688,7 @@ test_that("long labels are short, with the detail as help linked to the field", 
   just <- Filter(function(f) f$id == "just_source", fields)[[1]]
   html <- as.character(field_ui(just, NULL))
   # Optional since 11 November 2026: an empty reason no longer locks the write-up or the downloads.
-  expect_match(html, "Why this effect size? (optional)", fixed = TRUE)
+  expect_match(html, "Why these numbers? (optional)", fixed = TRUE)
   expect_no_match(html, "needed to save or export", fixed = TRUE)
   expect_match(html, 'id="f_just_source_help"', fixed = TRUE)
   expect_match(html, 'aria-describedby="f_just_source_help_lead f_just_source_help"', fixed = TRUE)
@@ -1181,7 +1187,7 @@ test_that("headings and labels are the same with explanations on or off, and the
   expect_true("The expected mean in each condition" %in% legends)
   expect_false(any(grepl("^Effect size:", legends)))
   expect_false(anyDuplicated(legends[nzchar(legends)]) > 0)
-  expect_match(html, "the effect size and the values it depends on go in the boxes headed \u201cThe expected mean in each condition\u201d, \u201cThe SD\u201d and \u201cThe correlation between any two conditions\u201d.", fixed = TRUE)
+  expect_match(html, "the effect size is set by what you enter in the boxes headed \u201cThe expected mean in each condition\u201d, \u201cThe SD\u201d and \u201cThe correlation between any two conditions\u201d.", fixed = TRUE)
   # A box whose fields each depend on the test still counts when they
   # show with the default answers (the one-way ANOVA's SD).
   expect_match(as.character(form_ui(tree, forms, "E18", form_groups(forms, "E18"))),
@@ -1313,4 +1319,50 @@ test_that("the smallest-effect note shows only for that goal, and a box's terms 
   expect_match(html, "data-display-if=\"input.f_goal == &#39;sensitivity&#39; || input.f_goal == &#39;sensitivity_curve&#39;\"", fixed = TRUE)
   expect_match(html, 'class="explanation-help field-more terms-more"', fixed = TRUE)
   expect_no_match(html, '<details class="form-terms">', fixed = TRUE)
+})
+
+test_that("ANOVA and ANCOVA screens ask first how the effect is given, and show the effect size the means and SD give", {
+  for (ep in c("E7", "E8", "E18", "E21", "E22", "E23", "E54", "E55", "E56")) {
+    groups <- form_groups(forms, ep)
+    route <- Filter(function(g) identical(g$title, "How you'll give the effect"), groups)
+    expect_length(route, 1)
+    metric <- Filter(function(f) identical(f$id, "metric"), route[[1]]$fields)[[1]]
+    expect_equal(metric$label, "How you'll give the effect", label = ep)
+    expect_setequal(names(metric$choices), c("raw", "standardised", "eta_squared"))
+    expect_null(metric[["default"]], label = ep)
+    # The route's box comes before the means, and the means keep their card line.
+    at <- which(vapply(groups, function(g) identical(g$title, "How you'll give the effect"), logical(1)))
+    expect_false(is.null(groups[[at + 1]]$input), label = ep)
+    expect_true(any(vapply(groups[[at + 1]]$fields, function(f) grepl("^population\\.means", f$path %||% ""), logical(1))), label = ep)
+    html <- as.character(form_ui(tree, forms, ep, groups))
+    expect_match(html, "implied_effect", fixed = TRUE)
+    expect_match(html, "Source of the numbers above", fixed = TRUE)
+  }
+  # Screens that take an effect size directly have no such line.
+  expect_no_match(as.character(form_ui(tree, forms, "E4", form_groups(forms, "E4"))), "implied_effect", fixed = TRUE)
+  line <- function(implied, values) gsub("<[^>]+>", "", as.character(implied_effect_text(implied, values)))
+  expect_match(line(list(name = "Cohen's f", value = 0.2079, eta_squared = 0.0414), list(metric = "raw")),
+    "these means and SD give Cohen's f = 0.21 (partial eta-squared 0.041) for the effect you test.", fixed = TRUE)
+  expect_match(line(list(name = "Cohen's f", value = 0.26, eta_squared = 0.0632, adjusted = TRUE), list(metric = "raw")),
+    "after adjusting for the covariates", fixed = TRUE)
+  expect_match(line(list(name = "Cohen's d", value = 0.5), list(effect_units = "raw")), "give Cohen's d = 0.50.", fixed = TRUE)
+  expect_match(line(NULL, list(metric = "standardised")), "Once the means and SD are filled in", fixed = TRUE)
+  expect_match(line(list(name = "Cohen's f", value = 0.2526, eta_squared = 0.06, given = "eta_squared"), list(metric = "eta_squared")),
+    "a partial eta-squared of 0.060 is Cohen's f = 0.25.", fixed = TRUE)
+  expect_null(implied_effect_text(NULL, list(effect_units = "standardised")))
+  expect_null(implied_effect_text(NULL, list(metric = "eta_squared")))
+})
+
+test_that("the effect-size route is offered only where the engine takes it, and its conversion appears once", {
+  # The Jonckheere-Terpstra trend test needs the means.
+  metric <- Filter(function(f) identical(f$id, "metric"), form_fields(form_groups(forms, "E64")))[[1]]
+  expect_false("eta_squared" %in% names(metric$choices))
+  # Three factors: only when every factor is between participants.
+  metric <- Filter(function(f) identical(f$id, "metric"), form_fields(form_groups(forms, "E56")))[[1]]
+  expect_equal(metric$choices_shown_if$eta_squared, list(list(field = "within", is = "none")))
+  # The conversion fills partial eta-squared, never the correlation between measurements.
+  for (ep in c("E7", "E8", "E18", "E21", "E22", "E23", "E54", "E55", "E56")) {
+    ids <- vapply(form_fields(form_groups(forms, ep)), `[[`, "", "id")
+    expect_false(anyDuplicated(ids) > 0, label = ep)
+  }
 })

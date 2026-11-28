@@ -10,7 +10,7 @@ compact_field_label <- function(f) {
     alpha_reason = "Alpha rationale", alternative = "Tail(s)", alternative_reason = "One-sided test rationale",
     effect_units = "Effect-size input", d = "Standardised difference (d)", dz = "Standardised change (dz)",
     welch_sd_ratio = "SD ratio (group 2 / group 1)", just_type = "Effect-size source",
-    just_source = "Effect-size rationale", just_adjustment = "Effect adjustment",
+    just_source = "Effect-size rationale", just_adjustment = "Effect adjustment", just_other = "Other values' sources",
     conv_from = "Effect-size conversion")
   if (f$id %in% names(labels)) unname(labels[[f$id]]) else NULL
 }
@@ -48,6 +48,12 @@ field_ui <- function(f, value, described_by = character()) {
   # A table's label names what goes in it; the line-by-line layout it
   # also describes is shown only when typing it as text (R/table-grid.R).
   if (identical(f$type, "table")) label <- table_grid_label(label)
+  # Cell boxes named by the levels typed above (named_labels_js).
+  if (length(f$label_names)) {
+    names_to <- lapply(f$label_names, function(x) paste0("f_", x))
+    label <- tags$span(class = "named-label", `data-template` = label,
+      `data-names` = as.character(jsonlite::toJSON(names_to, auto_unbox = TRUE)), label)
+  }
   source_id <- paste0(id, "_default")
   help_id <- paste0(id, "_help")
   if (!is.null(f$help)) described_by <- c(if (is.null(f$prompt) && !is.null(help_lead(f$help))) paste0(help_id, "_lead"), help_id, described_by)
@@ -390,13 +396,67 @@ effect_boxes_ui <- function(groups) {
   defaults <- list()
   for (f in form_fields(groups)) if (!is.null(f[["default"]])) defaults[[f$id]] <- f[["default"]]
   boxes <- Filter(function(g) identical(form_section(g), "effect") && is.null(g$shown_if) &&
+    !any(vapply(g$fields, function(f) isTRUE(f$route_question), logical(1))) &&
     any(vapply(g$fields, function(f) isTRUE(f$effect) && field_applies(f, defaults), logical(1))), groups)
   names <- unique(vapply(boxes, function(g) g$input %||% g$title %||% "", character(1)))
   names <- names[nzchar(names)]
   if (length(names) < 2) return(NULL)
   quoted <- paste0("\u201c", names, "\u201d")
   list_text <- paste(paste(quoted[-length(quoted)], collapse = ", "), "and", quoted[length(quoted)])
-  p(class = "effect-boxes", sprintf("For this analysis, the effect size and the values it depends on go in the boxes headed %s.", list_text))
+  line <- p(class = "effect-boxes", sprintf("For this analysis, the effect size is set by what you enter in the boxes headed %s.", list_text))
+  # Given as an effect size from earlier work, those boxes are hidden.
+  route <- Filter(function(f) isTRUE(f$route_question), form_fields(groups))
+  if (length(route)) return(conditionalPanel(sprintf("input.%s != 'eta_squared'", field_input_id(route[[1]])), line))
+  line
+}
+
+# Screens where the effect can be given as means and an SD: the ANOVAs and
+# ANCOVAs ("How you'll give the effect", with_eta_squared()) and the
+# t-tests in the measure's own units.
+implied_effect_shown <- function(fields, base = list()) {
+  # Designs whose other numbers give a quantity worth seeing (I-17 to
+  # I-23): mediation's indirect effects, two proportions' odds ratio, a
+  # table's Cohen's w, a MANOVA's Pillai's V, a cluster trial's design
+  # effect, a 2 x 2 logistic table's interaction odds ratio.
+  if (isTRUE(base$design %in% c("mediation", "cluster_trial")) ||
+      isTRUE(base$template %in% c("two_proportions", "chi_square_independence", "chi_square_gof", "manova")) ||
+      (identical(base$design, "logistic_regression") && identical(base$template, "factorial"))) return(TRUE)
+  any(vapply(fields, function(f) isTRUE(f$route_question) ||
+    (identical(f$id, "effect_units") && "raw" %in% names(f$choices) && grepl("^population\\.metric$", f$path %||% "")), logical(1)))
+}
+
+implied_effect_ui <- function() div(class = "implied-effect", role = "status", `aria-live` = "polite", uiOutput("implied_effect"))
+
+# The line itself, from the engine's implied_effect_size(); `values` are the
+# screen's answers. Empty when the effect is entered as an effect size
+# directly, and a prompt while the means and SD are incomplete.
+implied_effect_text <- function(implied, values) {
+  route <- values$metric %||% values$effect_units %||% ""
+  by_means <- route %in% c("raw", "standardised") && (!is.null(values$metric) || identical(route, "raw"))
+  if (is.null(implied)) {
+    if (!by_means) return(NULL)
+    return(p(class = "implied-effect-waiting", "Once the means and SD are filled in, the effect size they give appears here."))
+  }
+  number <- function(x, digits) formatC(x, format = "f", digits = digits)
+  # Other quantities the numbers give (mediation, proportions, tables,
+  # MANOVA, cluster trials): shown whatever the route.
+  if (identical(implied$kind, "derived")) {
+    parts <- vapply(implied$items, function(i) sprintf("%s = %s", i$name, number(i$value, if (abs(i$value) < 0.1) 3 else 2)), "")
+    return(p(tags$strong("From these numbers: "), paste0(paste(parts, collapse = "; "), ".")))
+  }
+  if (identical(implied$given, "eta_squared")) {
+    if (!identical(route, "eta_squared")) return(NULL)
+    return(p(tags$strong("Your effect size: "), sprintf("a partial eta-squared of %s is Cohen's f = %s.",
+      number(implied$eta_squared, 3), number(implied$value, 2))))
+  }
+  if (!by_means) return(NULL)
+  if (is.null(implied$eta_squared)) {
+    return(p(tags$strong("Your effect size: "), sprintf("these means and SD give %s = %s.", implied$name, number(implied$value, 2))))
+  }
+  p(tags$strong("Your effect size: "), sprintf("these means and SD give Cohen's f = %s (partial eta-squared %s) for the effect you test%s%s.",
+    number(implied$value, 2), number(implied$eta_squared, 3),
+    if (isTRUE(implied$adjusted)) ", after adjusting for the covariates" else "",
+    if (isTRUE(implied$equal_groups)) ", with equal groups" else ""))
 }
 
 # The browser condition under which at least one of a group's fields is
@@ -584,6 +644,15 @@ form_sections_ui <- function(tree, groups, values, form = list()) {
   section <- vapply(groups, form_section, character(1))
   index <- seq_along(groups)
   part <- function(which) lapply(index[section == which], function(i) group_ui(tree, groups[[i]], values, i))
+  # The effect size the means and SD give, shown as they are typed, just
+  # before the question of where the numbers come from (28 November 2026).
+  effect_part <- function() {
+    source_at <- which(vapply(groups, function(g) any(vapply(g$fields, function(f) identical(f$id, "just_type"), logical(1))), logical(1)))
+    shows <- implied_effect_shown(form_fields(groups), form$base)
+    lapply(index[section == "effect"], function(i) tagList(
+      if (shows && i %in% source_at) implied_effect_ui(),
+      group_ui(tree, groups[[i]], values, i)))
+  }
   # The simulation accuracy sits in Settings (22 November 2026): it is
   # used only when the analysis is simulated, and its choice is named on
   # the Settings line whenever it applies.
@@ -605,7 +674,7 @@ form_sections_ui <- function(tree, groups, values, form = list()) {
       effect_waits_ui(form, groups),
       effect_help_ui(form, groups),
       effect_boxes_ui(groups),
-      part("effect"),
+      effect_part(),
       input_support_ui(form, form_fields(groups))),
     # The optional sections share one card, a row each (22 November 2026);
     # the Settings row keeps its summary of the choices that change the result.
@@ -834,4 +903,24 @@ effect_unsure_js <- "
     if (noEffect) set('f_just_type', 'none');
     setTimeout(function() { var n = document.getElementById('f_n'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 150);
   };
+"
+
+
+# Puts the level names typed so far into the cell boxes' labels (I-04);
+# a level not yet named keeps its generic phrase ("A level 1").
+named_labels_js <- "
+(function() {
+  function update() {
+    document.querySelectorAll('.named-label').forEach(function(el) {
+      var text = el.getAttribute('data-template'), names = JSON.parse(el.getAttribute('data-names') || '{}');
+      Object.keys(names).forEach(function(k) {
+        var box = document.getElementById(names[k]), v = box && box.value ? box.value.trim() : '';
+        if (v) text = text.split(k).join(v);
+      });
+      el.textContent = text;
+    });
+  }
+  $(document).on('input change', 'input[type=text]', update);
+  $(document).on('shiny:value', function() { setTimeout(update, 0); });
+})();
 "

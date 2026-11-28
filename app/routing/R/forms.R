@@ -105,6 +105,9 @@ names_group <- function(form, k) {
   roles <- unlist(form$names)
   if (!is.null(form$mediators)) roles <- c("X", intersect("W", roles), mediator_roles(k), "Y")
   describe <- c(X = "X (the cause or predictor)", W = "W (the moderator)", M = "M (the mediator)", Y = "Y (the outcome)")
+  # Z is a second moderator wherever a form names it (the three-way
+  # interaction; I-24), never a mediator.
+  if ("Z" %in% roles && is.null(form$mediators)) describe <- c(describe, Z = "Z (the second moderator)")
   list(
     input = NULL, title = "What you call each variable",
     fields = lapply(roles, function(role) list(
@@ -168,8 +171,9 @@ form_groups <- function(forms, ep_id, k = 2, start = list()) {
         g$note_goals <- c("sensitivity", "sensitivity_curve")
       }
     }
-    with_prior_prompt(with_threshold_reason(with_conversion(with_eta_squared(g, form$base$template), form$base$template)))
+    with_prior_prompt(with_threshold_reason(with_conversion(with_eta_squared(g, form$base$template, form$base$target_test$method), form$base$template)))
   })
+  groups <- unlist(lapply(groups, split_route_question), recursive = FALSE)
   # Mediation with X in three or more groups (E42) is planned for the
   # Monte Carlo interval only, so it keeps its own draws setting and offers
   # no choice of method; mediation with a yes/no mediator (E39) uses the
@@ -199,7 +203,9 @@ form_groups <- function(forms, ep_id, k = 2, start = list()) {
         help = "Leave empty for the numerical default, or match your planned analysis. More draws reduce simulation noise and take longer.")))))
     groups <- c(list(mediation_analysis_group(simple_mediation_card(form))), groups)
   }
-  if (!is.null(form$mediators)) {
+  # A menu with one choice is no question (I-28a): with only two mediators
+  # offered, the names box's M1 and M2 say it, and the spec takes two.
+  if (!is.null(form$mediators) && length(mediator_choices_for(form$mediators)) > 1) {
     groups <- c(list(list(input = NULL, title = "How many mediators", fields = list(list(
       id = "n_mediators", label = "Number of mediators", type = "select", required = TRUE,
       choices = stats::setNames(as.list(as.character(mediator_choices_for(form$mediators))), mediator_choices_for(form$mediators)),
@@ -217,11 +223,17 @@ form_groups <- function(forms, ep_id, k = 2, start = list()) {
   }
   if (!is.null(form$extra)) groups <- c(groups, list(list(input = NULL, title = "How power is worked out", fields = form$extra)))
   groups <- lapply(groups, function(g) { g$fields <- lapply(g$fields, function(f) with_level_count(with_name_default(f))); g })
+  groups <- with_level_names(groups)
   groups <- with_sd_units(groups)
   # method_extra: further choices about the formula, shown with the method
   # (E5's z test or Cohen's h).
   if (isTRUE(form$basic_method)) groups <- c(groups, list(list(input = NULL, title = "How power is worked out", fields = c(list(basic_method_field(forms, ep_id)), form$method_extra))))
   out <- c(groups, simulation_accuracy_group(forms, ep_id), closing_groups(forms, ep_id, start))
+  # "Where the other numbers come from" only where the screen takes numbers
+  # other than the effect (SDs, correlations, baseline rates).
+  if (!any(vapply(form_fields(groups), function(f) isTRUE(f$effect) && identical(effect_role(f), "assumed"), logical(1)))) {
+    out <- lapply(out, function(g) { g$fields <- Filter(function(f) !identical(f$id, "just_other"), g$fields); g })
+  }
   candidates <- form_fields(out)
   c(out, list(list(input = NULL, title = "Assumptions and named alternatives", fields = list(
     list(id = "scenario_library", label = "Assumptions and named alternatives", type = "scenario_library", optional = TRUE,
@@ -265,7 +277,7 @@ mediation_analysis_group_full <- function() {
       choices = list(monte_carlo_ci = "Maximum likelihood + Monte Carlo interval",
         ols_percentile_bootstrap = "Ordinary regression + percentile bootstrap (PROCESS-style; the usual one)",
         percentile_bootstrap = "Maximum likelihood + percentile bootstrap"),
-      help = "Ordinary regression fits one regression for each equation; maximum likelihood fits a joint path model. Choose the method and interval you will report. Bootstrap planning runs through a downloaded R script and can take hours. The Monte Carlo option keeps its existing browser workflow.")))
+      help = "Ordinary regression fits one regression for each equation; maximum likelihood fits a joint path model. Choose the method and interval you will report. Bootstrap planning runs through a downloaded R script and can take hours. The Monte Carlo option runs here, in the app.")))
 }
 
 simulation_accuracy_group <- function(forms, ep_id) {
@@ -724,8 +736,8 @@ closing_groups <- function(forms, ep_id, start = list()) {
         help = "For example, whether training improves recall enough to change practice. This labels the report; it does not choose a statistical test for you.")))),
     if (!isTRUE(form$precision) && !isTRUE(form$criteria)) claim_groups(start$claim, start$n_tests, isTRUE(start$claim_from_plan)),
     list(
-    list(input = NULL, title = "Where your effect size comes from", fields = c(list(
-      list(id = "just_type", label = "Source of the effect size", type = "select", path = "effect_justification.type", required = TRUE,
+    list(input = NULL, title = "Where these numbers come from", fields = c(list(
+      list(id = "just_type", label = "Source of the numbers above", type = "select", path = "effect_justification.type", required = TRUE,
            choices = c(list(
              smallest_effect_of_interest = "The smallest effect that would matter",
              meta_analysis = "A meta-analysis", prior_study = "A previous study", pilot_study = "A pilot study",
@@ -733,9 +745,15 @@ closing_groups <- function(forms, ep_id, start = list()) {
              if (isTRUE(form$sensitivity_without_effect)) list(none = "I can't justify an effect size"),
              # Last, as the source for a finished study rather than a new one (S-21).
              list(own_study_result = "The result of my finished study (observed power)"))),
-      list(id = "just_source", label = "Why this effect size?",
-           help = "In your own words: where the number comes from, or why there isn't one. Any length, any language. If you leave it empty, the write-up says no justification was recorded.",
+      list(id = "just_source", label = "Why these numbers?",
+           help = "In your own words: where the numbers come from, or why there aren't any. Any length, any language. If you leave it empty, the write-up says no justification was recorded.",
            type = "text", path = "effect_justification.source", optional = TRUE),
+      # One source rarely covers every number (I-32, 28 November 2026): the
+      # means may come from a pilot and the SD from a norms paper. Kept only
+      # on screens with such numbers (form_groups(), effect_role()).
+      list(id = "just_other", label = "Where the other numbers come from (optional)",
+           help = "If the SDs, correlations or other values that aren't the effect come from somewhere else, say where, for example \u201cthe SD from the test's norms\u201d. Leave it empty if they come from the same source. It goes into the write-up.",
+           type = "text", path = "effect_justification.other_sources", optional = TRUE),
       # A pilot is as much one study's estimate as a published one, and
       # less precise, so it gets the same question.
       # Optional like every other reasoning box (S-02, 15 November 2026):
@@ -747,7 +765,7 @@ closing_groups <- function(forms, ep_id, start = list()) {
            empty_value = "none recorded",
            shown_if = list(list(field = "just_type", is_one_of = c("prior_study", "pilot_study")), list(field = "sg_use", is_not = "yes"),
              list(field = "sg_use", is_not = "telescopes")))
-    ), safeguard_fields(form$base$template), heterogeneity_fields(form$base$template))),
+    ), safeguard_fields(form$base$template), bias_correction_fields(form$base$template), heterogeneity_fields(form$base$template))),
     # A single time series has no participants to lose (`no_attrition`).
     if (!isTRUE(form$generic) && !meta && !isTRUE(form$no_attrition)) list(input = NULL, title = "Participants you expect to lose", fields = list(
       list(id = "attrition", label = "Proportion you expect to lose", help = "For example 0.1 for 10%. This only adds a recruitment buffer for the analysed sample; it does not model missing data or your method for handling them. If unsure, compare plausible loss rates rather than treating zero as known.", type = "number",
@@ -820,6 +838,52 @@ safeguard_fields <- function(template) {
          default_source = "Perugini, Gallucci & Costantini (2014)", shown_if = using)))
 }
 
+# One earlier study's F on the ANOVA and ANCOVA screens (input-screen
+# review of 28 November 2026): plan with BUCSS's correction for
+# publication bias and uncertainty (Anderson, Kelley & Maxwell, 2017),
+# shown beside the plan's own sample size, or with safeguard power, the
+# lower end of the interval around its partial eta-squared, as on the
+# t-tests (Perugini, Gallucci & Costantini, 2014); BUCSS first. BUCSS gives
+# a sample size, so it is offered for that goal, and not on the ANCOVAs:
+# it has no design with covariates. Both are the engine's (bias-correction.R,
+# safeguard.R).
+bias_correction_field_templates <- c("oneway_between", "2x2_between", "factorial_between", "factorial_three",
+                                     "oneway_within", "2x2_mixed", "mixed")
+anova_safeguard_field_templates <- c(bias_correction_field_templates, "oneway_ancova", "factorial_ancova")
+
+bias_correction_fields <- function(template) {
+  if (!isTRUE(template %in% anova_safeguard_field_templates)) return(list())
+  bucss <- template %in% bias_correction_field_templates
+  asked <- list(list(field = "just_type", is_one_of = c("prior_study", "pilot_study")), list(field = "conv_from", is = "F"))
+  correcting <- c(asked, list(list(field = "sg_use", is = "bucss"), list(field = "goal", is = "sample_size")))
+  safeguarding <- c(asked, list(list(field = "sg_use", is = "yes")))
+  choices <- c(
+    if (bucss) list(bucss = "Correct the F for publication bias and uncertainty (BUCSS)"),
+    list(yes = "Use the safeguard effect size", no = "Plan with the F as published"))
+  c(list(
+    list(id = "sg_use", label = "How to plan from this one study", type = "select", required = TRUE,
+         help = paste("A published F is more likely to be one that came out large, and one study's estimate is uncertain.",
+                      if (bucss) paste("BUCSS corrects the F for both and gives the sample size you'd need, shown beside the one from the F as published",
+                                       "(Anderson, Kelley & Maxwell, 2017); it assumes the earlier study had the same design as yours, and gives a sample size only."),
+                      "Safeguard power plans with the lower end of a confidence interval around the earlier partial eta-squared,",
+                      "so the study is protected if the true effect is smaller (Perugini, Gallucci & Costantini, 2014); it allows for uncertainty, not publication bias."),
+         choices = choices,
+         choices_shown_if = if (bucss) list(bucss = list(list(field = "goal", is = "sample_size"))),
+         shown_if = asked)),
+    if (bucss) list(
+      list(id = "bc_n", label = "How many people the earlier study had in total", type = "number", integer = TRUE, min = 3,
+           required = TRUE, path = "effect_justification.bias_correction.n", shown_if = correcting),
+      list(id = "bc_published", label = "Was the earlier study published because its result was significant?", type = "select",
+           required = TRUE, path = "effect_justification.bias_correction.published",
+           help = "Most published results were. Choose the other answer only for a study that would have been published whatever it found, such as a Registered Report; then only the uncertainty is corrected.",
+           choices = list(significant = "Probably: it was published in the usual way", any = "No: it would have been published whatever it found"),
+           shown_if = correcting)),
+    list(list(id = "sg_protection", label = "Protection against the estimate being too large", type = "number",
+         help = "0.8 uses the lower end of a 60% confidence interval; 0.95 uses the lower end of a 90% one. More protection plans for a smaller effect, so it needs more people. Like target power, it is your choice.",
+         path = "effect_justification.safeguard.protection", required = TRUE, default = 0.8, min_exclusive = 0.5, max_exclusive = 1,
+         default_source = "Perugini, Gallucci & Costantini (2014)", shown_if = safeguarding)))
+}
+
 # Effects that vary between studies, for the t-tests (Kenny & Judd, 2019)
 # and a Pearson correlation (McShane & Bockenholt, 2014, on Fisher's z):
 # the SD of the true effect around the one planned for, which then is the
@@ -873,8 +937,12 @@ eta_squared_templates <- c("oneway_between", "2x2_between", "factorial_between",
 # measurements.
 eta_squared_mixed_templates <- c("oneway_within", "2x2_mixed", "mixed")
 
-with_eta_squared <- function(group, template) {
+with_eta_squared <- function(group, template, method = NULL) {
   if (!isTRUE(template %in% eta_squared_templates)) return(group)
+  # A test that isn't the ANOVA's F test (the Jonckheere-Terpstra trend
+  # test on the one-way template) needs the means: the engine refuses
+  # partial eta-squared for it.
+  if (isTRUE(method %in% c("jonckheere_terpstra"))) return(group)
   by_means <- list(field = "metric", is_not = "eta_squared")
   hide <- function(f) {
     if (isTRUE(f$effect) || isTRUE(f$in_effect_text) || identical(f$id, "sd_mode")) {
@@ -893,19 +961,33 @@ with_eta_squared <- function(group, template) {
   fields <- list()
   for (f in group$fields) {
     if (identical(f$id, "metric")) {
-      f$choices <- c(f$choices, list(eta_squared = if ("f" %in% conversion_choices[[template]]) "An effect size: partial eta-squared or Cohen's f, as in G*Power" else "An effect size: partial eta-squared, as in G*Power"))
+      # The question comes first in the effect section, in a box of its
+      # own (split_route_question()), and names both ways in: the expected
+      # means with an SD, or an effect size from earlier work (28 November
+      # 2026). No choice is preselected.
+      f$label <- "How you'll give the effect"
+      f$choices <- list(
+        raw = "Expected means and an SD, in the outcome's own units",
+        standardised = "Expected means in SD units (the SD is then 1)",
+        eta_squared = if ("f" %in% conversion_choices[[template]]) "An effect size from earlier work: partial eta-squared or Cohen's f" else "An effect size from earlier work: partial eta-squared")
+      f$help <- paste("Means and an SD make you think about the difference you expect on your own measure; Powerkit shows the effect size",
+        "they give. An effect size from earlier work (a published partial eta-squared or Cohen's f) skips the means.")
+      f$route_question <- TRUE
+      # Three factors: partial eta-squared only when every factor is
+      # between participants, as the engine takes it.
+      if (identical(template, "factorial_three")) f$choices_shown_if <- c(f$choices_shown_if, list(eta_squared = list(list(field = "within", is = "none"))))
       source <- if (mixed) list(list(
         id = "eta_source", label = "Where does your partial eta-squared come from?", type = "select", required = TRUE,
         path = "population.eta_source", shown_if = by_effect,
-        choices = list(published = "A published repeated-measures or mixed ANOVA (as SPSS, R or JASP report it)",
-                       planned = "An effect size planned the G*Power way, without the correlation"),
+        choices = list(published = "A published repeated-measures or mixed ANOVA (as analysis software reports it)",
+                       planned = "An effect size worked out without the correlation between measurements"),
         help = paste("The two are different numbers for the same study. A published value already includes the correlation",
-                     "between measurements. G*Power's default effect size doesn't, so you then give the correlation as well.")))
+                     "between measurements. One worked out from the means and SD alone doesn't, so you then give the correlation as well.")))
       fields <- c(fields, list(f), source, list(list(
         id = "eta_squared", label = "Partial eta-squared of the effect you test", writeup_label = "partial eta-squared",
         type = "number", path = "population.eta_squared", effect = TRUE, min_exclusive = 0, max_exclusive = 1,
         shown_if = list(field = "metric", is = "eta_squared"),
-        help = paste("For one factor, its eta-squared. Powerkit treats it as the true effect, as G*Power does. A published value",
+        help = paste("For one factor, its eta-squared. Powerkit treats it as the true effect. A published value",
                      "is that study's estimate and tends to be too large; omega-squared, if reported, is less biased. Groups are",
                      "taken as equal in size, and the test is the classical ANOVA F test: Welch's F and rank tests need the means, so",
                      "choosing an effect size sets the test version to the classical ANOVA.")
@@ -917,17 +999,17 @@ with_eta_squared <- function(group, template) {
   at <- which(vapply(fields, function(f) identical(f$id, "eta_squared"), logical(1)))
   if (length(at) == 1 && template %in% c("oneway_ancova", "factorial_ancova")) {
     fields[[at]]$help <- paste("The partial eta-squared of the effect you test, from an ANCOVA with the same covariates. It already",
-      "allows for them, so their R-squared isn't needed; their number still counts, as in G*Power. Powerkit treats it as the",
+      "allows for them, so their R-squared isn't needed; their number still counts. Powerkit treats it as the",
       "true effect; a published value tends to be too large. Groups are taken as equal in size.")
   }
   if (length(at) == 1 && identical(template, "factorial_three")) {
-    fields[[at]]$help <- paste("The partial eta-squared of the effect you test, as in G*Power. This is for three factors that are all",
+    fields[[at]]$help <- paste("The partial eta-squared of the effect you test. This is for three factors that are all",
       "between participants (different people in every cell); with a within-participants factor, give the means instead.",
       "Powerkit treats it as the true effect; a published value tends to be too large. Groups are taken as equal in size.")
   }
   if (mixed) {
     if (length(at) == 1) {
-      fields[[at]]$help <- paste("The partial eta-squared of the effect you test. Powerkit treats it as the true effect, as G*Power does;",
+      fields[[at]]$help <- paste("The partial eta-squared of the effect you test. Powerkit treats it as the true effect;",
         "a published value tends to be too large. Groups are equal in size, and sphericity is assumed.")
       fields <- append(fields, list(list(
         id = "eta_r", label = "Correlation between measurements (the same for every pair)", writeup_label = "correlation between measurements",
@@ -938,6 +1020,23 @@ with_eta_squared <- function(group, template) {
   }
   group$fields <- fields
   group
+}
+
+# The ANOVAs' and ANCOVAs' "How you'll give the effect" (with_eta_squared())
+# opens the effect section in a box of its own, with the effect size from
+# earlier work and its conversions, ahead of the box of means it used to
+# sit in: a question about the means box's units read as if the means were
+# the only way in (28 November 2026). The means box keeps its card line.
+route_question_ids <- c("metric", "eta_source", "eta_squared", "eta_r")
+
+split_route_question <- function(g) {
+  route <- vapply(g$fields, function(f) isTRUE(f$route_question), logical(1))
+  if (!any(route)) return(list(g))
+  moved <- vapply(g$fields, function(f) f$id %in% route_question_ids || isTRUE(f$conversion) || identical(f$id, "conv_from"), logical(1))
+  first <- list(input = NULL, title = "How you'll give the effect", fields = g$fields[moved])
+  g$fields <- g$fields[!moved]
+  if (!length(g$fields)) return(list(first))
+  list(first, g)
 }
 
 # Effect-size conversion: a published effect in another form (a t or F
@@ -987,7 +1086,7 @@ conversion_fields <- function(template, when = list()) {
   # Cohen's f is G*Power's own input for an ANOVA, not a published form:
   # say so where it is offered, so it is found.
   has_f <- "f" %in% from
-  if (has_f) labels$f <- "Cohen's f (the effect size G*Power asks for)"
+  if (has_f) labels$f <- "Cohen's f"
   choices <- c(list(none = if (has_f) "No: I'll enter partial eta-squared" else "No: I'll enter the effect size myself"), labels)
   sets <- stats::setNames(lapply(from, function(x) list(list(path = "effect_justification.conversion.from", value = x))), from)
   # Shown before a goal is chosen too (W-03: Cohen's f was hard to find).
@@ -1016,8 +1115,9 @@ conversion_fields <- function(template, when = list()) {
            "with covariates is a conditional one, usually further from 1 than the two groups' raw odds ratio. Published effects",
            "tend to be larger than the true effect: say how you adjusted it.") else paste("Powerkit converts it with the psych package (a t or F statistic, by the formula in Lakens, 2013) or the",
                       "effectsize package (Ben-Shachar, L\u00fcdecke & Makowski, 2020) and shows the result and the function used. Published effects",
-                      "tend to be larger than the true effect: say how you adjusted it, or use safeguard power below if it comes",
-                      "from one study.")),
+                      paste0("tend to be larger than the true effect: say how you adjusted it",
+                        # Safeguard power is offered only where the screen has it (I-03).
+                        if (is.null(safeguard_sizes[[template %||% ""]])) "." else ", or use safeguard power below if it comes from one study."))),
     list(id = "conv_value", label = "The published value", type = "number", required = TRUE, conversion = TRUE,
          path = "effect_justification.conversion.value", shown_if = converting),
     if (isTRUE(template %in% eta_squared_templates)) {
@@ -1035,8 +1135,12 @@ with_conversion <- function(group, template) {
   if (is.null(conversion_choices[[template %||% ""]])) return(group)
   # A field marked no_conversion (the two-group card's point-biserial r)
   # is another way to give the effect, not the one a conversion fills.
+  # On the ANOVAs the conversion fills partial eta-squared, never the
+  # correlation between measurements (population.r), which E8 and E56
+  # also ask for.
+  effect_path <- if (isTRUE(template %in% eta_squared_templates)) "^population\\.eta_squared$" else "^population\\.(d|dz|r|eta_squared|p2)$"
   at <- which(vapply(group$fields, function(f) isTRUE(f$effect) && !isTRUE(f$no_conversion) &&
-    grepl("^population\\.(d|dz|r|eta_squared|p2)$", f$path %||% ""), logical(1)))
+    grepl(effect_path, f$path %||% ""), logical(1)))
   if (length(at) != 1) return(group)
   effect <- group$fields[[at]]
   when <- shown_if_conditions(effect)
@@ -1683,3 +1787,58 @@ answers_text <- function(tree, route_label, history, ep_id, fields, values) {
 # Target power starts empty on every card (8 November 2026), whatever the
 # package's own default, so the user chooses it and says why.
 target_power_source <- "Empty on every card: choose the power your study needs and say why; the result compares 80%, 90% and 95%"
+
+
+# What part an effect field plays in the write-up's effect sentence (I-02,
+# 28 November 2026): "tested", the effect itself (means, a d, proportions,
+# paths); "assumed", a value the calculation needs that isn't the effect
+# (SDs, correlations between measurements, variance components, baseline
+# rates); or "design", a count that describes the design rather than the
+# population (items, raters, occasions), which the write-up leaves out.
+# A field's own `effect_role` overrides the rule.
+effect_role <- function(f) {
+  if (!is.null(f$effect_role)) return(f$effect_role)
+  # Which items have DIF is part of the effect, though a whole number.
+  if ((isTRUE(f$integer) && !identical(f$id, "dif_items")) || identical(f$id, "times")) return("design")
+  # The label as the write-up gives it (results.R), without the screen's
+  # explanations ("Cohen's d: ... / the outcome's total SD").
+  label <- writeup_field_label(f)
+  assumed_ids <- c("base_prob", "base_rate", "med_base_rate", "med_y_baseline", "cat_probabilities", "r2_covariates",
+    "reg_r2_predictor", "r2_reduced", "r2_main", "meta_tau", "meta_omega", "meta_rho", "i2", "zero_prob", "glmm_dispersion",
+    "retention", "eta_r", "icc_group", "icc_site", "icc_grouped", "r_dprime", "r_intercept_slope", "r_x", "r_y")
+  if (f$id %in% assumed_ids) return("assumed")
+  if (grepl("\\bSDs?\\b", label) && !grepl("per SD", label, fixed = TRUE)) return("assumed")
+  if (grepl("correlations? between (the )?(measurements|conditions|timepoints|repeated|combinations|outcomes|two measurements)", label, ignore.case = TRUE)) return("assumed")
+  "tested"
+}
+
+
+# The 2 x 2 screens' cell boxes ("Mean: A level 1, B level 1") are named by
+# the levels the researcher types (I-04, 28 November 2026): `label_names`
+# maps each generic phrase in a label to the field that names it, so the
+# screen (named_labels_js) and the write-up (writeup_effect()) put the
+# names in.
+level_name_phrases <- c("A level 1" = "A_level1", "A level 2" = "A_level2", "B level 1" = "B_level1", "B level 2" = "B_level2",
+  "between level 1" = "A_level1", "between level 2" = "A_level2", "within level 1" = "B_level1", "within level 2" = "B_level2")
+with_level_names <- function(groups) {
+  ids <- vapply(form_fields(groups), function(f) f$id %||% "", "")
+  phrases <- level_name_phrases[level_name_phrases %in% ids]
+  if (!length(phrases)) return(groups)
+  lapply(groups, function(g) {
+    g$fields <- lapply(g$fields, function(f) {
+      found <- phrases[vapply(names(phrases), function(k) grepl(k, f$label %||% "", fixed = TRUE), logical(1))]
+      if (length(found)) f$label_names <- as.list(found)
+      f
+    })
+    g
+  })
+}
+
+# A label with the level names typed so far in place of the generic ones.
+named_label <- function(label, label_names, values) {
+  for (k in names(label_names)) {
+    v <- values[[label_names[[k]]]]
+    if (!blank(v)) label <- gsub(k, trimws(as.character(v)), label, fixed = TRUE)
+  }
+  label
+}

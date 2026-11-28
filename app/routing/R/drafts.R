@@ -16,6 +16,11 @@ read_draft_record <- function(path) {
   if (!is.list(record) || !identical(record$format, "powerkit-draft")) NULL else record
 }
 
+# Questions a screen once asked and no longer does, with when they went.
+# "Number of mediators" left the screens that offer only two mediators on
+# 28 November 2026, where the names box already says M1 and M2.
+retired_draft_fields <- c("n_mediators")
+
 restore_draft <- function(record, tree, forms) {
   bad <- "This draft cannot be reopened by this version of Powerkit."
   if (!is.list(record) || !identical(record$format, "powerkit-draft") || !identical(as.character(record$version), "1")) return(bad)
@@ -39,7 +44,14 @@ restore_draft <- function(record, tree, forms) {
   restored <- tryCatch(restore_from_project(route, tree, forms), error = function(e) bad)
   if (is.character(restored)) return(restored)
   fields <- tryCatch(form_fields(form_groups(forms, restored$endpoint, restored$form_k, restored$start)), error = function(e) NULL)
-  if (is.null(fields) || !all(names(values) %in% vapply(fields, `[[`, "", "id"))) return(bad)
+  if (is.null(fields)) return(bad)
+  ids <- vapply(fields, `[[`, "", "id")
+  # A question a later version no longer asks on this screen is dropped,
+  # so an older draft still opens; any other unknown answer refuses it.
+  retired <- setdiff(retired_draft_fields, ids)
+  values <- values[!names(values) %in% retired]
+  if (!all(names(values) %in% ids)) return(bad)
+  restored$form_values <- restored$form_values[!names(restored$form_values) %in% retired]
   # Validate history structure before it can drive a Back action.
   if (length(restored$history) > 500 || any(!vapply(restored$history, function(h) {
     is.list(h) && is.character(h$node) && length(h$node) == 1 && h$node %in% names(tree$nodes) &&
