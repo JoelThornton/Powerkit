@@ -72,6 +72,11 @@ validate_spec <- function(spec) {
     spec <- conversion$spec
     problems <- conversion$problems
     spec <- apply_point_biserial(spec)
+    if (length(problems) == 0) {
+      marginal <- apply_mcnemar_marginal(spec)
+      spec <- marginal$spec
+      problems <- marginal$problems
+    }
   }
   if (length(problems) == 0) {
     problems <- schema_problems(spec)

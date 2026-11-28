@@ -890,6 +890,8 @@ result_sentences <- function(spec, result) {
   out[] <- safeguard_wording(out, result)
   units <- units_sentence(result)
   if (!is.null(units)) out[["detail"]] <- paste(out[["detail"]], units)
+  if (!is.null(found <- mcnemar_marginal_text(spec))) out[["detail"]] <- paste(out[["detail"]],
+    sprintf("From each condition's share of yes and their correlation, Powerkit worked out the shares who changed, %s.", found))
   if (is_minimum_effect(spec)) out[["detail"]] <- paste(out[["detail"]], minimum_effect_sentence(spec))
   clusters <- cluster_sentence(result)
   if (!is.null(clusters)) out[["detail"]] <- paste(out[["detail"]], clusters)
@@ -1248,6 +1250,19 @@ cluster_baseline_writeup <- function(s, spec) {
 # the engine worked out from them, and for the smallest detectable effect,
 # that effect as a difference in the outcome's units (both from the
 # engine's result).
+# McNemar's test given by each condition's share of yes and their
+# correlation: the discordant shares the engine works out from them
+# (implied_effect_size(), as on the input screen; pwrss's
+# joint.probs.2x2()), which the test is planned from.
+mcnemar_marginal_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!identical(spec$template, "mcnemar") || !is.list(spec$population$marginal) || is.null(implied)) return(NULL)
+  cells <- implied(spec)
+  if (!identical(cells$kind, "derived") || length(cells$items) < 2) return(NULL)
+  round3 <- function(x) format(round(x, 3), nsmall = 2)
+  sprintf("giving %s who say yes in the first condition only and %s in the second only (the pwrss package's joint.probs.2x2())",
+    round3(cells$items[[1]]$value), round3(cells$items[[2]]$value))
+}
+
 units_sentence <- function(result) {
   u <- result$effect_from_units
   if (is.null(u)) return(NULL)
@@ -4021,6 +4036,9 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   }
   # Paths given as the groups' Cohen's d: the paths found for them.
   if (!is.null(found <- group_d_found_text(result))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # McNemar's test given by each condition's share of yes: the discordant
+  # shares the engine worked out from them.
+  if (!is.null(found <- mcnemar_marginal_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Means and SD: the standardised effect the engine worked out from them.
   u <- result$effect_from_units
   if (!is.null(effect) && !is.null(u) && !identical(result$goal_type, "sensitivity")) {

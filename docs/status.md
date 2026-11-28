@@ -248,7 +248,9 @@ each area, is at the end of
   earlier study's F on the ANOVAs, BUCSS's sample size corrected for
   publication bias and uncertainty beside the plan's own (not on the
   ANCOVAs), or safeguard power from the interval around its partial
-  eta-squared (28 November 2026); the
+  eta-squared (28 November 2026); McNemar's test from each condition's
+  share of yes and their correlation (pwrss's `joint.probs.2x2()`, 28
+  November 2026); the
   smallest detectable effect on the t-tests, the correlation,
   proportions, the ANOVAs (Welch's F by formula; by partial eta-squared
   too), multiple, logistic and Poisson regression, moderated regression,
