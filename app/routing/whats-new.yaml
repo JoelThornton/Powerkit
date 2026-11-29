@@ -8,6 +8,13 @@
 # "Departure 6"; name the analysis instead.
 entries:
   - date: "2026-11-29"
+    title: "More confidence intervals to plan for"
+    text: >-
+      The card for planning a confidence interval's width now covers a
+      difference between two groups' proportions, one group's mean or a
+      change within the same people in the outcome's own units, and kappa,
+      the agreement between raters on a category.
+  - date: "2026-11-29"
     title: "Saying when the smallest sample is already more than enough"
     text: >-
       Some analyses, such as the reliability tests, have a smallest sample
