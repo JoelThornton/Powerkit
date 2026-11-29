@@ -528,6 +528,15 @@ now compare the simulated default with independent references (.4658,
 night. The maintainer chose seed 1500 for that check (`decisions.md`, 14
 November 2026), which gives .051.
 
+The worked examples and tables of Machin, Campbell, Tan and Tan (2009),
+chapters 3, 5, 7, 9, 10, 12 and 14, were compared with the cards that
+match them (29 November 2026): no answer was wrong. Where they differ,
+the book uses a large-sample formula where powerkit uses the exact test,
+or rounds up; its Table 10.1 is the Wald formula, although labelled as
+Wilson's interval. The comparison showed that a design's smallest sample
+(for example 10 for the reliability tests) was reported as the smallest
+giving the target power when it gave more; the result now says so.
+
 ## Known gaps on cards that run
 
 - Simulated data sets are missing for the three-way regression

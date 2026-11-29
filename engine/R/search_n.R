@@ -107,7 +107,7 @@ search_n <- function(spec, backend, power, nrep, seed, cores = 1L, level = 0.95)
   points <- points[order(points$n), ]
   p <- points$rejections / points$nrep
   list(
-    n_required = estimate,
+    n_required = at_design_minimum(estimate, n_min),
     curve = data.frame(n = points$n, power = p, mcse = sqrt(p * (1 - p) / points$nrep)),
     simulations = simulation_record(
       points$n, points$seed, points$rejections, points$nrep, points$n %in% fitted_n,
@@ -298,8 +298,18 @@ search_n_exact <- function(spec, backend, power) {
   ns <- n + step * (-3:3)
   ns <- ns[ns >= n_start]
   list(
-    n_required = list(n = n, lower = n, upper = n),
+    n_required = at_design_minimum(list(n = n, lower = n, upper = n), n_min),
     curve = data.frame(n = ns, power = vapply(ns, backend$exact_power, numeric(1)), mcse = 0),
     simulations = NA
   )
+}
+
+# The design's smallest sample (minimum_n()) can already give more than the
+# target power, for example a reliability design whose minimum is 10 when a
+# test of a large ICC difference needs 3. n is then that minimum, not the
+# smallest n that reaches the target, and `at_minimum` says so, so that
+# the result doesn't call it the smallest sample giving the target power.
+at_design_minimum <- function(n_required, n_min) {
+  if (isTRUE(n_required$n <= n_min)) n_required$at_minimum <- TRUE
+  n_required
 }

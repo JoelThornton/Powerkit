@@ -25,7 +25,10 @@ checked sample size (not necessarily the minimum), \code{lower}/\code{upper}
 are \code{NA}, and \code{power} is the fresh estimate with a selection-adjusted
 one-sided lower bound in \code{power_lower} (\code{power_upper} is 1).
 \code{search_estimate} retains the original curve estimate; \code{verification}
-records the check count, replications, confidence and error budget;
+records the check count, replications, confidence and error budget.
+\code{at_minimum} is \code{TRUE} when \code{n} is the design's smallest sample
+size, which already gives at least the target power (a smaller study
+might too);
 \item \code{sensitivity}: \code{NA} unless the goal is \code{sensitivity}; otherwise a list
 with the smallest detectable \code{effect} (with an \code{effect_description})
 and the \code{power} reached there. For the ANOVAs it also has the \code{scale}
