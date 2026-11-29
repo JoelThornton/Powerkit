@@ -3337,8 +3337,26 @@ forms:
           - {id: Y_label, label: "Yes/no outcome", help: "For example, passed.", type: text, path: variables.Y.label, required: true}
       - input: "The expected discordant proportions"
         fields:
-          - {id: p_first_only, baseline: true, writeup_label: "proportion 'yes' in the first condition only", label: "Proportion of people who say 'yes' in the first condition only", help: "Between 0 and 1.", type: number, path: population.p_first_only, effect: true, min: 0, max: 1}
-          - {id: p_second_only, when_empty: same_as, same_as: p_first_only, writeup_label: "proportion 'yes' in the second condition only", label: "Proportion of people who say 'yes' in the second condition only", help: "Between 0 and 1.", type: number, path: population.p_second_only, effect: true, min: 0, max: 1}
+          # Studies usually report each condition's share of yes rather than
+          # the discordant cells (input-screen review I-11): the engine works
+          # the cells out from those shares and their correlation with
+          # pwrss's joint.probs.2x2(). Not for the smallest detectable
+          # effect, which searches the second discordant share.
+          - {id: p_given, label: "How you'll give the proportions", type: select, required: true,
+             choices: {discordant: "The shares who say yes in one condition only", marginal: "Each condition's share of yes, and how related the answers are"},
+             choices_shown_if: {marginal: [{field: goal, is_not: sensitivity}]},
+             choice_notes: {discordant: "The two cells of the paired table where the answer changed: the numbers McNemar's test uses.", marginal: "What studies usually report. Powerkit works out the shares who changed from these."}}
+          - {id: m_p_first, writeup_label: "share 'yes' in the first condition", label: "Share who say 'yes' in the first condition", help: "Between 0 and 1.", type: number, path: population.marginal.p_first, effect: true, required: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: p_given, is: marginal}}
+          - {id: m_p_second, writeup_label: "share 'yes' in the second condition", label: "Share who say 'yes' in the second condition", help: "Between 0 and 1.", type: number, path: population.marginal.p_second, effect: true, required: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: p_given, is: marginal}}
+          - {id: m_r, writeup_label: "correlation between the conditions' answers", label: "Correlation between the answers in the two conditions (phi)", type: number, path: population.marginal.r, effect: true, required: true, min_exclusive: -1, max_exclusive: 1,
+             help: "How much the same people tend to say yes in both. From an earlier study's paired table, or a pilot. 0 means the answers are unrelated; positive when people who say yes once tend to say yes again.",
+             shown_if: {field: p_given, is: marginal}}
+          - {id: p_first_only, baseline: true, writeup_label: "proportion 'yes' in the first condition only", label: "Proportion of people who say 'yes' in the first condition only", help: "Between 0 and 1.", type: number, path: population.p_first_only, effect: true, min: 0, max: 1,
+             shown_if: {field: p_given, is: discordant}}
+          - {id: p_second_only, when_empty: same_as, same_as: p_first_only, writeup_label: "proportion 'yes' in the second condition only", label: "Proportion of people who say 'yes' in the second condition only", help: "Between 0 and 1.", type: number, path: population.p_second_only, effect: true, min: 0, max: 1,
+             shown_if: {field: p_given, is: discordant}}
       - input: "McNemar's exact test or the chi-square test"
         fields:
           - {id: method, label: "Test version", type: select, path: target_test.method, required: true,

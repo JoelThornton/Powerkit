@@ -99,6 +99,14 @@ pwrss_script_inputs <- function(spec) {
       )
     ),
     mcnemar = c(
+      # Given as each condition's share of yes: the discordant shares from
+      # pwrss's joint.probs.2x2(), as powerkit worked them out.
+      if (is.list(pop$marginal)) c(
+        sprintf("# Each condition's share of %s = %s (%s: %s; %s: %s) and their correlation (phi) %s give",
+          comment_text(v$Y$label), lv("Y", 2), lv("X", 1), r_code(pop$marginal$p_first), lv("X", 2),
+          r_code(pop$marginal$p_second), r_code(pop$marginal$r)),
+        sprintf("# the discordant shares: joint.probs.2x2(prob1 = %s, prob2 = %s, rho = %s)$prob10 and $prob01.",
+          r_code(pop$marginal$p_first), r_code(pop$marginal$p_second), r_code(pop$marginal$r))),
       sprintf(
         "p_first_only <- %s # proportion with %s = %s in %s only (%s, not %s)",
         r_code(pop$p_first_only), comment_text(v$Y$label), lv("Y", 2), lv("X", 1), lv("X", 1), lv("X", 2)

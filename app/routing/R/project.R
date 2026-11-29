@@ -12,6 +12,9 @@
 legacy_claim_values <- function(values) {
   if (identical(values$claim, "all") && is.null(values$all_dependence))
     values$all_dependence <- "independent"
+  # McNemar's screen asks how the proportions are given (28 November
+  # 2026); one saved earlier gave the discordant shares.
+  if (!is.null(values$p_first_only) && is.null(values$p_given)) values$p_given <- "discordant"
   values
 }
 

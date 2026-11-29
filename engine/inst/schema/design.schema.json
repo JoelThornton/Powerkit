@@ -4381,6 +4381,32 @@
             "p_second_only": {
               "description": "Proportion of people who answer 'yes' in the second condition only (no, then yes): the other discordant proportion.",
               "$ref": "#/definitions/proportion"
+            },
+            "marginal": {
+              "description": "Optional: the effect as each condition's share of 'yes' and the correlation (phi) between the two conditions' answers, as studies usually report it. powerkit works out p_first_only and p_second_only from these with pwrss's joint.probs.2x2(), replacing any given.",
+              "type": "object",
+              "required": [
+                "p_first",
+                "p_second",
+                "r"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "p_first": {
+                  "description": "Share of people who answer 'yes' in the first condition.",
+                  "$ref": "#/definitions/proportion"
+                },
+                "p_second": {
+                  "description": "Share of people who answer 'yes' in the second condition.",
+                  "$ref": "#/definitions/proportion"
+                },
+                "r": {
+                  "description": "The correlation (phi) between the answers in the two conditions.",
+                  "type": "number",
+                  "exclusiveMinimum": -1,
+                  "exclusiveMaximum": 1
+                }
+              }
             }
           }
         },
