@@ -1303,7 +1303,7 @@ endpoints:
       - "You give correlations, as for two scores; the yes/no variable's correlation with Y is a point-biserial correlation, and the result shows the difference between the groups it implies."
       - "The two groups are taken as equal in size (InteractionPoweR has no unequal split for interactions)."
       - "Reliability is asked for the score and the outcome only, not for the yes/no variable. When both X and W are yes/no, use the 2 x 2 ANOVA."
-    inputs: ["Which variable is yes/no, and what you call X, W and Y", "Correlations: X with Y, W with Y, the interaction XW with Y, and X with W", "Optional: reliability of the score variable and of Y"]
+    inputs: ["Which variable is yes/no, and what you call X, W and Y", "The interaction's size: the R-squared it adds, or the correlations of X, W and the interaction XW with Y", "Optional: reliability of the score variable and of Y"]
     tier: MVP
     alternatives: ["a latent-variable interaction model that allows for measurement error", "for a randomised condition, comparing the condition's effect at chosen levels of the moderator"]
   E16:

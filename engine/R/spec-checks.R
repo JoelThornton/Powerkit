@@ -2474,8 +2474,12 @@ check_regression_interaction <- function(spec) {
     return(character())
   }
   # Given by its R-squared change (pwrss's F test, as in G*Power): no
-  # correlations to check; the reliability adjustment and yes/no variables
-  # need InteractionPoweR's correlations.
+  # correlations to check; the reliability adjustment needs
+  # InteractionPoweR's correlations. A yes/no X or W is allowed (29
+  # November 2026): the F test of the product term in the fixed-model
+  # regression depends on the predictors only through the R-squared
+  # values, whatever their scale (Cohen's f-squared, as G*Power's fixed-
+  # model R-squared increase takes it).
   if (identical(pop$metric, "r2_change")) {
     problems <- character()
     if ((pop$r2_main %||% 0) + pop$r2_change >= 1) {
@@ -2484,9 +2488,6 @@ check_regression_interaction <- function(spec) {
     if (any(vapply(c("X", "W", "Y"), function(v) !is.null(spec$variables[[v]]$reliability), logical(1)))) {
       problems <- c(problems, paste0("Reliability is used with the correlations (InteractionPoweR); with the R-squared change ",
         "the measures are taken as measured. Remove 'reliability', or give the correlations instead."))
-    }
-    if (any(vapply(c("X", "W"), function(v) identical(spec$variables[[v]]$type, "binary"), logical(1)))) {
-      problems <- c(problems, "The R-squared change route is for two scores; for a yes/no X or W, give the correlations.")
     }
     return(problems)
   }

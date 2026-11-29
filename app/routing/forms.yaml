@@ -1337,7 +1337,10 @@ forms:
     methods_name: "a moderated regression with a yes/no predictor or moderator"
     sensitivity: true
     tool: InteractionPoweR
-    known_differences: ["1"]
+    known_differences: ["1", "7"]
+    # As on E9: Known difference 1 is the simulation's (correlations); 7
+    # is the R-squared change route's (pwrss's fixed-model formula).
+    known_differences_if_metric: {"1": correlation, "7": r2_change}
     directional: false
     base: {spec_version: "0.1", design: regression_interaction, template: two_way,
            variables: {X: {type: continuous}, W: {type: continuous}, "Y": {type: continuous}}, population: {metric: correlation},
@@ -1358,22 +1361,38 @@ forms:
           - {id: W_levels, label: "W's two groups, separated by a comma", type: levels, path: variables.W.levels, required: true,
              shown_if: {field: binary_role, is: W}}
           - {id: Y_label, label: "Y (the outcome)", type: text, path: variables.Y.label, required: true}
-      - input: "Correlations: X with Y, W with Y, the interaction XW with Y, and X with W"
+      - input: "The interaction's size: the R-squared it adds, or the correlations of X, W and the interaction XW with Y"
         fields:
-          - {id: r_X_Y, label: "Correlation of X with Y (for a yes/no X, the point-biserial correlation)", type: number, path: population.r_X_Y, effect: true, min: -1, max: 1}
-          - {id: r_W_Y, label: "Correlation of W with Y (for a yes/no W, the point-biserial correlation)", type: number, path: population.r_W_Y, effect: true, min: -1, max: 1}
-          - {id: r_XW_Y, optional_for: [sensitivity], label: "Correlation of the interaction XW with Y", type: number, path: population.r_XW_Y, effect: true, min: -1, max: 1}
-          - {id: r_X_W, label: "Correlation of X with W (0 when X is a randomised condition)", type: number, path: population.r_X_W, effect: true, min: -1, max: 1}
+          # Papers rarely report the interaction's correlation with Y; they
+          # report the R-squared it adds (input-screen review I-09, 28
+          # November 2026). As on E9, that route plans with pwrss's F test
+          # of the product term, which treats the yes/no variable like any
+          # other predictor.
+          - {id: interaction_metric, label: "What do you have for the interaction?", type: select, required: true, path: population.metric,
+             choices: {r2_change: "The R-squared the interaction adds (its R-squared change), as papers report it", correlation: "Correlations of X, W and the interaction XW with Y, and of X with W"},
+             help: "These inputs use different planning methods, so their answers can differ.",
+             choice_notes: {r2_change: "Uses a fixed-model regression formula, with the interaction's R-squared change and the R-squared without it. It does not simulate newly sampled predictors.", correlation: "Simulates studies with newly sampled predictors and a 50/50 split of the yes/no variable."}}
+          - {id: r_X_Y, label: "Correlation of X with Y (for a yes/no X, the point-biserial correlation)", type: number, path: population.r_X_Y, effect: true, min: -1, max: 1, shown_if: {field: interaction_metric, is: correlation}}
+          - {id: r_W_Y, label: "Correlation of W with Y (for a yes/no W, the point-biserial correlation)", type: number, path: population.r_W_Y, effect: true, min: -1, max: 1, shown_if: {field: interaction_metric, is: correlation}}
+          - {id: r_XW_Y, optional_for: [sensitivity], label: "Correlation of the interaction XW with Y", type: number, path: population.r_XW_Y, effect: true, min: -1, max: 1, shown_if: {field: interaction_metric, is: correlation}}
+          - {id: r_X_W, label: "Correlation of X with W (0 when X is a randomised condition)", type: number, path: population.r_X_W, effect: true, min: -1, max: 1, shown_if: {field: interaction_metric, is: correlation}}
+          - {id: r2_change, writeup_label: "R-squared change for the interaction", label: "R-squared the interaction adds (its R-squared change)", type: number, path: population.r2_change, effect: true,
+             min_exclusive: 0, max_exclusive: 1, shown_if: {field: interaction_metric, is: r2_change},
+             help: "The increase in R-squared when the product of X and W is added to a model with X and W. A published value tends to be too large."}
+          - {id: r2_main, writeup_label: "R-squared of X and W", label: "R-squared of X and W without the interaction", type: number, path: population.r2_main, in_effect_text: true,
+             optional: true, min: 0, max_exclusive: 1, shown_if: {field: interaction_metric, is: r2_change},
+             help: "Empty means X and W explain none of the outcome before the interaction is added. For the same interaction R-squared change, this can give a larger planned sample than entering a positive value. Empty means 0."}
       - input: "Optional: reliability of the score variable and of Y"
         fields:
           # Not for the yes/no variable: misclassification isn't the same as
           # unreliable scores (decided 16 October 2026; judgement call B8,
           # decided 29 October 2026).
           - {id: rel_X, label: "Reliability of X", help: "Empty means perfectly reliable.", type: number, path: variables.X.reliability, optional: true, min_exclusive: 0, max: 1,
-             shown_if: {field: binary_role, is: W}}
+             shown_if: [{field: binary_role, is: W}, {field: interaction_metric, is: correlation}]}
           - {id: rel_W, label: "Reliability of W", help: "Empty means perfectly reliable.", type: number, path: variables.W.reliability, optional: true, min_exclusive: 0, max: 1,
-             shown_if: {field: binary_role, is: X}}
-          - {id: rel_Y, label: "Reliability of Y", help: "Empty means perfectly reliable.", type: number, path: variables.Y.reliability, optional: true, min_exclusive: 0, max: 1}
+             shown_if: [{field: binary_role, is: X}, {field: interaction_metric, is: correlation}]}
+          - {id: rel_Y, label: "Reliability of Y", help: "Empty means perfectly reliable.", type: number, path: variables.Y.reliability, optional: true, min_exclusive: 0, max: 1,
+             shown_if: {field: interaction_metric, is: correlation}}
 
   E31:
     methods_name: "a three-way regression interaction"

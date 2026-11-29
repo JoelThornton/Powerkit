@@ -290,7 +290,8 @@ each area, is at the end of
   effect is one number: multiple regression (R-squared, partial R-squared
   or the R-squared increase), logistic and Poisson regression (the odds
   or rate ratio, weaker meaning closer to 1), the ANOVAs from partial
-  eta-squared, the interaction's R-squared change, one proportion, two
+  eta-squared, the interaction's R-squared change (also with a yes/no
+  variable, 29 November 2026), one proportion, two
   proportions and two correlations. Not yet: an ANOVA or ANCOVA given by
   its means (a pattern, not one number) and the simulated designs.
 
