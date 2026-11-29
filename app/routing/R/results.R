@@ -4252,7 +4252,7 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   main <- c(main, critical_effect_sentence(result))
   if (is_meta(spec)) main <- meta_units(main)
   if (is_dyadic(spec)) main <- dyad_units(main)
-  main <- c(screening_mcnemar_words(screening_units(main, result)), screening_writeup(result, spec))
+  if (!is.null(screening_record(result))) main <- c(screening_mcnemar_words(screening_units(main, result)), screening_writeup(result, spec))
   if (identical(spec$template, "its")) main <- its_units(main, spec)
   if (identical(spec$goal$unit, "items")) main <- items_units(main, spec)
   if (identical(spec$goal$unit, "observations")) main <- observation_units(main, spec)
