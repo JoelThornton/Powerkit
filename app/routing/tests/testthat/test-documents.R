@@ -42,7 +42,7 @@ test_that("the replication plan's write-up (with the notes) and the planning doc
   labs <- as.character(replication_workspace_ui(tree))
   expect_match(labs, "pkPrintDocument(&#39;rep_document&#39;)", fixed = TRUE)
   expect_no_match(labs, "window.print()", fixed = TRUE)
-  results <- paste(readLines(file.path(routing_dir, "R", "results.R")), collapse = "\n")
+  results <- paste(c(readLines(file.path(routing_dir, "R", "results.R")), readLines(file.path(routing_dir, "R", "results-precision.R"))), collapse = "\n")
   expect_match(results, 'document_menu("planning_document", "download_planning_docx", "download_planning_document",\n        "Print or save PDF"', fixed = TRUE)
   app <- paste(readLines(file.path(routing_dir, "app.R")), collapse = "\n")
   rep <- paste(readLines(file.path(routing_dir, "R", "replication.R")), collapse = "\n")
@@ -175,7 +175,7 @@ test_that("a document's formats are one button with a menu", {
 test_that("Word downloads are offered for the replication plan's write-up and the planning document", {
   labs <- as.character(replication_workspace_ui(tree))
   expect_match(labs, 'id="rep_docx"', fixed = TRUE)
-  results <- paste(readLines(file.path(routing_dir, "R", "results.R")), collapse = "\n")
+  results <- paste(c(readLines(file.path(routing_dir, "R", "results.R")), readLines(file.path(routing_dir, "R", "results-precision.R"))), collapse = "\n")
   expect_match(results, 'document_menu("planning_document", "download_planning_docx", "download_planning_document"', fixed = TRUE)
   app <- paste(readLines(file.path(routing_dir, "app.R")), collapse = "\n")
   expect_match(paste(readLines(file.path(routing_dir, "R", "replication.R")), collapse = "\n"), "output$rep_docx <- downloadHandler(", fixed = TRUE)

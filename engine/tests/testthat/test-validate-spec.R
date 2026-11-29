@@ -58,7 +58,7 @@ test_that("there is an example for every template", {
     # Prediction model development and validation (pmsampsize, pmvalsampsize).
     "development", "validation",
     # Precision planning (a confidence-interval width).
-    "two_groups", "proportion", "mean_difference", "odds_ratio", "icc", "regression_coefficient",
+    "two_groups", "proportion", "mean_difference", "odds_ratio", "icc", "regression_coefficient", "sensitivity_specificity", "auc",
     # Variance tests, simulated (engine only).
     "one_variance", "two_variances",
     # Generic tests (engine only).

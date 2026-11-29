@@ -35,7 +35,7 @@ test_that("the documents are only for downloading, and the analysis file moved o
 })
 
 test_that("each result panel uses the box once and has no second Save project", {
-  results <- paste(readLines(file.path(routing_dir, "R", "results.R")), collapse = "\n")
+  results <- paste(c(readLines(file.path(routing_dir, "R", "results.R")), readLines(file.path(routing_dir, "R", "results-precision.R"))), collapse = "\n")
   expect_identical(lengths(regmatches(results, gregexpr("keep_result_ui(can_export", results, fixed = TRUE))), 2L)
   expect_identical(lengths(regmatches(results, gregexpr("documents_ui(", results, fixed = TRUE))), 2L)
   expect_false(grepl('download_button("download_project"', results, fixed = TRUE))

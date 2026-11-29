@@ -4987,7 +4987,7 @@ forms:
              default: wilson, default_source: "presize's default (prec_sens(method = \"wilson\"), presize 0.3.11)",
              help: "Each is a proportion's interval, among the people with the condition (sensitivity) or without it (specificity). presize's help suggests Wilson's interval for fewer than 40 people and Agresti-Coull for more, and offers the Wald interval only because it is widely used."}
           - {id: auc_method, label: "How the AUC's standard error is worked out", type: select, path: target_test.method, required: true, shown_if: {field: estimate, is: auc},
-             choices: {hanley_mcneil: "Hanley and McNeil's (presize's prec_auc())", obuchowski: "Obuchowski and McClish's binormal formula (as in Machin and colleagues' Sample Size Tables for Clinical Studies)"},
+             choices: {hanley_mcneil: "Hanley and McNeil's (presize)", obuchowski: "Obuchowski and McClish's binormal formula (as in Machin and colleagues' Sample Size Tables for Clinical Studies)"},
              default: hanley_mcneil, default_source: "presize's prec_auc() (Hanley and McNeil, 1982)",
              help: "The two give different sample sizes for the same AUC: For the same AUC they ask for different numbers of people: Obuchowski and McClish's from about 10% fewer (an AUC near 0.6) to about a third more (an AUC near 0.9, with half the sample having the condition). In simulated studies of normally distributed scores both standard errors came out a little larger than the AUC's real spread, Hanley and McNeil's by less, so its sample size is the closer of the two. Choose Obuchowski and McClish's to match Machin and colleagues' tables."}
 
