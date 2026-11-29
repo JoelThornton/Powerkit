@@ -1408,7 +1408,7 @@ forms:
            target_test: {effect: three_way_interaction, method: ols_t}}
     names: [X, W, Z, "Y"]
     groups:
-      - input: "The three-way interaction's size: the R-squared it adds, or the correlations and its coefficient"
+      - input: "The three-way interaction's size: the R-squared it adds, or the correlations of X, W, Z and their products with Y and the coefficient of the product of the standardised X, W and Z"
         fields:
           # Papers rarely report the products' correlations with Y; they
           # report the R-squared the three-way term adds (input-screen review

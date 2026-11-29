@@ -1665,7 +1665,7 @@ endpoints:
       - "You give the R-squared the three-way term adds, as regression output reports it, or the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; with the correlations, reliabilities below 1 allow for measurement error."
       - "Power comes from a formula, without simulating studies: InteractionPoweR's for the correlations, the fixed-model regression formula for the R-squared change. Studies that sample the predictors afresh have a little less power than these give: in a checked example about 5% more people were needed, as the result says."
       - "All four variables are scores; a yes/no X, W or Z isn't covered yet."
-    inputs: ["The three-way interaction's size: the R-squared it adds, or the correlations and its coefficient", "Optional: reliability of X, W, Z and Y"]
+    inputs: ["The three-way interaction's size: the R-squared it adds, or the correlations of X, W, Z and their products with Y and the coefficient of the product of the standardised X, W and Z", "Optional: reliability of X, W, Z and Y"]
     tier: v2
     alternatives: ["a two-way interaction, if the third variable is a covariate rather than a moderator"]
   E32:
