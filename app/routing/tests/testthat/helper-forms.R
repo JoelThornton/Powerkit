@@ -121,9 +121,9 @@ form_examples <- list(
           modifyList(closing_ok, list(goal = "power"))),
   E51 = c(list(comparison = "overlapping_correlations", X_label = "Wellbeing", Y_label = "Self-control", Z_label = "Grit",
                r_X_Y = "0.4", r_X_Z = "0.2", r_Y_Z = "0.5", alternative = "two_sided"), closing_ok),
-  E52 = c(list(Y_label = "Reaction time", var = "1", var0 = "1.5", alternative = "less"), closing_ok),
+  E52 = c(list(Y_label = "Reaction time", sd_y = "1", sd_fixed = "1.224744871391589", alternative = "less"), closing_ok),
   E53 = c(list(G_label = "Group", G_level1 = "Trained", G_level2 = "Untrained", Y_label = "Reaction time",
-               var1 = "1.5", var2 = "1", alternative = "two_sided", method = "f_var"), closing_ok),
+               var_sd1 = "1.224744871391589", var_sd2 = "1", alternative = "two_sided", method = "f_var"), closing_ok),
   E64 = c(list(A_label = "Dose", A_levels = "None, Low, High", Y_label = "Wellbeing",
                metric = "raw", means = "10, 11, 13", sd = "6", score_shape = "normal", group_ratio = "1, 1, 2",
                alternative = "greater"), closing_ok),
@@ -196,7 +196,7 @@ sem_examples$occasions <- c(list(question = "invariance", over = "occasions", le
 
 # E57: two variances in the same people (the Pitman-Morgan test).
 form_examples$E57 <- c(list(X_label = "Session", X_level1 = "Before training", X_level2 = "After training",
-                            Y_label = "Reaction time (ms)", var1 = "2500", var2 = "1600", pm_r = "0.6",
+                            Y_label = "Reaction time (ms)", var_sd1 = "50", var_sd2 = "40", pm_r = "0.6",
                             alternative = "two_sided"), closing_ok)
 
 # E59: three groups compared on three outcomes (one-way MANOVA).

@@ -2320,7 +2320,7 @@ endpoints:
     card_points:
       - "Compares how spread out one group's scores are (their variance, the SD squared) with a fixed value, such as a published norm."
       - "Calculated exactly."
-    inputs: ["Your outcome's name", "The expected variance and the fixed value"]
+    inputs: ["Your outcome's name", "The expected SD and the fixed value"]
     tier: v2
     alternatives: ["the one-sample t-test, if your hypothesis is about the average rather than the spread"]
   E53:
@@ -2337,7 +2337,7 @@ endpoints:
       - "Groups of equal size only."
       - "Three tests: the Brown-Forsythe test (chosen to start with), Levene's test, or the F test. You choose on the input screen."
       - "The F test is calculated exactly and assumes normal scores; with skewed or heavy-tailed scores it finds differences that aren't there. The Brown-Forsythe and Levene tests don't assume normal scores, and are simulated on the score shape you choose."
-    inputs: ["Names of the two groups and the outcome", "The expected variance in each group", "The F test, Levene's test or the Brown-Forsythe test"]
+    inputs: ["Names of the two groups and the outcome", "The expected SD in each group", "The F test, Levene's test or the Brown-Forsythe test"]
     tier: v2
     alternatives: ["the independent-samples t-test, if your hypothesis is about the average rather than the spread"]
   E57:
@@ -2353,7 +2353,7 @@ endpoints:
       - "Compares how spread out the same people's scores are on two occasions or in two conditions, for example whether reaction times become more consistent after training."
       - "Because the same people give both measurements, the test (Pitman and Morgan's) allows for how strongly the two correlate: you give that correlation too."
       - "The answer is simulated, so it carries a little random error."
-    inputs: ["Names of the two measurements and the outcome", "The expected variance at each measurement, and how strongly the two correlate"]
+    inputs: ["Names of the two measurements and the outcome", "The expected SD at each measurement, and how strongly the two correlate"]
     tier: v2
     alternatives: ["the paired t-test, if your hypothesis is about the average rather than the spread"]
   E59:

@@ -894,6 +894,8 @@ result_sentences <- function(spec, result) {
     sprintf("From each condition's share of yes and their correlation, Powerkit worked out the shares who changed, %s.", found))
   if (!is.null(found <- mediation_correlation_text(spec))) out[["detail"]] <- paste(out[["detail"]],
     sprintf("From the correlations you entered, Powerkit worked out the paths, %s.", found))
+  if (!is.null(found <- variance_sds_text(spec))) out[["detail"]] <- paste(out[["detail"]],
+    sprintf("The test compares variances: %s.", found))
   if (is_minimum_effect(spec)) out[["detail"]] <- paste(out[["detail"]], minimum_effect_sentence(spec))
   clusters <- cluster_sentence(result)
   if (!is.null(clusters)) out[["detail"]] <- paste(out[["detail"]], clusters)
@@ -1276,6 +1278,19 @@ mediation_correlation_text <- function(spec, implied = engine_function("implied_
   if (!length(paths)) return(NULL)
   sprintf("giving standardised paths %s (the psych package's lmCor())",
     paste(vapply(paths, function(i) sprintf("%s = %s", sub("^path ", "", i$name), format(round(i$value, 3), nsmall = 2)), ""), collapse = ", "))
+}
+
+# The variance tests given by SDs: the variances (each SD squared) and
+# their ratio, as the engine works them out (implied_effect_size(), as on
+# the input screen).
+variance_sds_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!isTRUE(spec$template %in% c("one_variance", "two_variances", "paired_variances")) ||
+      !is.list(spec$population$from_sds) || is.null(implied)) return(NULL)
+  found <- implied(spec)
+  if (!identical(found$kind, "derived") || length(found$items) < 3) return(NULL)
+  num <- function(x) format(signif(x, 4))
+  sprintf("the SDs squared give a %s of %s and %s of %s, a variance ratio of %s",
+    found$items[[1]]$name, num(found$items[[1]]$value), found$items[[2]]$name, num(found$items[[2]]$value), num(found$items[[3]]$value))
 }
 
 units_sentence <- function(result) {
@@ -4067,6 +4082,8 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   if (!is.null(found <- mcnemar_marginal_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Mediation from a correlation table: the paths worked out from it.
   if (!is.null(found <- mediation_correlation_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # The variance tests given by SDs: the variances they square to.
+  if (!is.null(found <- variance_sds_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Means and SD: the standardised effect the engine worked out from them.
   u <- result$effect_from_units
   if (!is.null(effect) && !is.null(u) && !identical(result$goal_type, "sensitivity")) {

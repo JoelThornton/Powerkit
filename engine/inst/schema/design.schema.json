@@ -5979,6 +5979,25 @@
             "metric": {
               "const": "variance"
             },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd', Y's expected SD, and 'sd0', the fixed SD it is compared with. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd",
+                "sd0"
+              ],
+              "properties": {
+                "sd": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd0": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
             "var": {
               "description": "Expected variance of Y in the population.",
               "$ref": "#/definitions/variance"
@@ -6029,6 +6048,25 @@
           "properties": {
             "metric": {
               "const": "variance"
+            },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd1' in the first group and 'sd2' in the second. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd1",
+                "sd2"
+              ],
+              "properties": {
+                "sd1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
             },
             "var1": {
               "description": "Variance of Y in the first group.",
@@ -6093,6 +6131,25 @@
           "properties": {
             "metric": {
               "const": "variance"
+            },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd1' at the first measurement and 'sd2' at the second. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd1",
+                "sd2"
+              ],
+              "properties": {
+                "sd1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
             },
             "var1": {
               "description": "Variance of Y in the first measurement.",
