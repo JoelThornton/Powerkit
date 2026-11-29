@@ -20,10 +20,26 @@
 #                                    smoothed logit interval by default,
 #                                    presize's own default), the second
 #                                    group's odds over the first's
-#   ICC                              (the expected width only: presize gives
-#                                    no limits)
 #   ICC                              presize's prec_icc() (k ratings of each
-#                                    subject)
+#                                    subject; the expected width only:
+#                                    presize gives no limits)
+#   risk difference                  presize's prec_riskdiff() (Newcombe's
+#                                    interval by default, presize's own
+#                                    default), two equal groups, the second
+#                                    group's proportion minus the first's
+#   mean (raw units)                 presize's prec_mean() (the t interval)
+#   paired mean difference           presize's prec_mean() on the
+#                                    differences
+#   kappa                            kappaSize's CIBinary(), CI3Cats(),
+#                                    CI4Cats(), CI5Cats() (Donner and
+#                                    Rotondi's goodness-of-fit approach) for
+#                                    an interval from kappa - width / 2 to
+#                                    kappa + width / 2; at a given n, the
+#                                    narrowest such width for which they
+#                                    need no more than n (29 November 2026).
+#                                    Not presize's prec_kappa(): presize
+#                                    0.3.11 passes kappaSize twice the alpha
+#                                    asked for (docs/upstream-questions.md).
 #   regression coefficient           MBESS's ss.aipe.reg.coef() for the
 #                                    standardised coefficient; the width at
 #                                    a given n is the narrowest width for
@@ -42,16 +58,23 @@ precision_mbess <- function(spec) spec$template %in% c("two_groups", "one_group"
 
 precision_regression <- function(spec) identical(spec$template, "regression_coefficient")
 
+precision_kappa <- function(spec) identical(spec$template, "kappa")
+
+# The templates whose n is the total of two equal groups.
+precision_two_groups <- function(spec) spec$template %in% c("two_groups", "mean_difference", "odds_ratio", "risk_difference")
+
 precision_effect <- function(spec) {
   pop <- spec$population
   switch(spec$template, two_groups = pop$d, one_group = pop$d, paired = pop$dz, correlation = pop$r, proportion = pop$p,
     mean_difference = pop$difference, odds_ratio = (pop$p2 / (1 - pop$p2)) / (pop$p1 / (1 - pop$p1)), icc = pop$icc,
-    regression_coefficient = pop$b)
+    regression_coefficient = pop$b, risk_difference = pop$p2 - pop$p1, mean = pop$mean,
+    paired_mean_difference = pop$difference, kappa = pop$kappa)
 }
 
 precision_effect_name <- function(spec) {
   switch(spec$template, two_groups = "d", one_group = "d", paired = "d_z", correlation = "r", proportion = "p",
-    mean_difference = "mean difference", odds_ratio = "odds ratio", icc = "ICC", regression_coefficient = "standardised b")
+    mean_difference = "mean difference", odds_ratio = "odds ratio", icc = "ICC", regression_coefficient = "standardised b",
+    risk_difference = "risk difference", mean = "mean", paired_mean_difference = "mean difference", kappa = "kappa")
 }
 
 precision_conf_level <- function(spec) 1 - spec$target_test$alpha
@@ -98,14 +121,16 @@ check_precision <- function(spec) {
   if (identical(spec$template, "proportion") && has_width && goal$width >= 1) {
     problems <- c(problems, "A proportion's interval can't be 1 or more wide: 'goal > width' should be below 1.")
   }
+  if (identical(spec$template, "risk_difference") && has_width && goal$width >= 2) {
+    problems <- c(problems, "A risk difference's interval can't be 2 or more wide: 'goal > width' should be below 2.")
+  }
+  if (precision_kappa(spec)) problems <- c(problems, check_precision_kappa(spec))
   if (has_n) {
-    smallest <- switch(spec$template, two_groups = 4L, mean_difference = 4L, odds_ratio = 4L, correlation = 5L,
-      regression_coefficient = as.integer(spec$population$predictors %||% 1) + 3L, 3L)
+    # kappaSize's search starts above 10 subjects.
+    smallest <- switch(spec$template, two_groups = 4L, mean_difference = 4L, odds_ratio = 4L, risk_difference = 4L,
+      correlation = 5L, kappa = 11L, regression_coefficient = as.integer(spec$population$predictors %||% 1) + 3L, 3L)
     if (goal$n < smallest) problems <- c(problems, sprintf("'goal > n' should be at least %d for this interval.", smallest))
-    if (spec$template %in% c("mean_difference", "odds_ratio") && goal$n %% 2 != 0) {
-      problems <- c(problems, "For two groups, 'goal > n' is the total and should be even: two equal groups.")
-    }
-    if (identical(spec$template, "two_groups") && goal$n %% 2 != 0) {
+    if (precision_two_groups(spec) && goal$n %% 2 != 0) {
       problems <- c(problems, "For two groups, 'goal > n' is the total and should be even: two equal groups.")
     }
   }
@@ -118,6 +143,28 @@ check_precision <- function(spec) {
   problems
 }
 
+# Kappa: the categories and their shares, and an interval kappaSize can
+# plan for (its limits strictly between 0 and 1).
+check_precision_kappa <- function(spec) {
+  pop <- spec$population
+  problems <- character(0)
+  levels <- spec$variables$Y$levels
+  props <- unlist(pop$proportions)
+  if (!is.null(levels) && length(levels) != length(props)) {
+    problems <- c(problems, sprintf("'population > proportions' needs one share for each of Y's %d categories.", length(levels)))
+  }
+  if (length(props) && abs(sum(props) - 1) >= 0.001) {
+    problems <- c(problems, "'population > proportions' should add up to 1: the share of subjects in each category.")
+  }
+  width <- spec$goal$width
+  if (!is.null(width) && !is.null(pop$kappa) && (pop$kappa - width / 2 <= 0 || pop$kappa + width / 2 >= 1)) {
+    problems <- c(problems, sprintf(paste0(
+      "kappaSize plans an interval from kappa minus half the width to kappa plus half, inside 0 to 1: ",
+      "with kappa %s, 'goal > width' should be below %s."), format(pop$kappa), format(2 * min(pop$kappa, 1 - pop$kappa))))
+  }
+  problems
+}
+
 # The calculation: list(n, width, lower, upper, effect, ...). For a width
 # goal, n is the total and width the width expected at it.
 precision_calculate <- function(spec) {
@@ -126,6 +173,7 @@ precision_calculate <- function(spec) {
   effect <- precision_effect(spec)
   if (precision_mbess(spec)) precision_mbess_calculate(spec, effect, level, goal) else
     if (precision_regression(spec)) precision_regression_calculate(spec, effect, level, goal) else
+    if (precision_kappa(spec)) precision_kappa_calculate(spec, effect, level, goal) else
     precision_presize_calculate(spec, effect, level, goal)
 }
 
@@ -164,7 +212,7 @@ precision_presize_calculate <- function(spec, effect, level, goal) {
   pop <- spec$population
   template <- spec$template
   # Two equal groups: presize's n1 is per group, and powerkit's n the total.
-  two <- template %in% c("mean_difference", "odds_ratio")
+  two <- precision_two_groups(spec)
   call <- function(n = NULL, conf.width = NULL) {
     call_backend("presize", quietly(switch(template,
       correlation = presize::prec_cor(r = effect, conf.level = level, method = method, n = n, conf.width = conf.width),
@@ -175,7 +223,14 @@ precision_presize_calculate <- function(spec, effect, level, goal) {
       # passed in reverse so that it is the second group's over the first's.
       odds_ratio = presize::prec_or(p1 = pop$p2, p2 = pop$p1, n1 = if (!is.null(n)) n / 2, conf.width = conf.width,
         conf.level = level, method = method),
-      icc = presize::prec_icc(rho = pop$icc, k = pop$raters, n = n, conf.width = conf.width, conf.level = level)
+      icc = presize::prec_icc(rho = pop$icc, k = pop$raters, n = n, conf.width = conf.width, conf.level = level),
+      # As for the odds ratio, the groups go in reverse: presize's risk
+      # difference is its p1 minus its p2.
+      risk_difference = presize::prec_riskdiff(p1 = pop$p2, p2 = pop$p1, n1 = if (!is.null(n)) n / 2, conf.width = conf.width,
+        conf.level = level, method = method),
+      mean = presize::prec_mean(mean = pop$mean, sd = pop$sd, n = n, conf.width = conf.width, conf.level = level),
+      paired_mean_difference = presize::prec_mean(mean = pop$difference, sd = pop$sd_difference, n = n,
+        conf.width = conf.width, conf.level = level)
     )))
   }
   exact_prop <- identical(template, "proportion") && identical(method, "exact")
@@ -227,7 +282,8 @@ precision_exact_prop_n <- function(p, level, width, start) {
 
 precision_presize_function <- function(spec) {
   switch(spec$template, correlation = "prec_cor", proportion = "prec_prop", mean_difference = "prec_meandiff",
-    odds_ratio = "prec_or", icc = "prec_icc")
+    odds_ratio = "prec_or", icc = "prec_icc", risk_difference = "prec_riskdiff", mean = "prec_mean",
+    paired_mean_difference = "prec_mean")
 }
 
 # A standardised regression coefficient: MBESS's ss.aipe.reg.coef() (the
@@ -257,6 +313,58 @@ precision_regression_calculate <- function(spec, effect, level, goal) {
     n = n, lower = effect - width / 2, upper = effect + width / 2, width = width,
     function_used = "MBESS::ss.aipe.reg.coef", package = "MBESS"
   )
+}
+
+# Kappa (kappaSize): the number of subjects for which the expected
+# interval runs from kappa - width / 2 to kappa + width / 2. kappaSize's
+# CI functions take the two-sided alpha (1 - the confidence level) and,
+# for two categories, the share in the second.
+precision_kappa_function <- function(spec) {
+  c("CIBinary", "CI3Cats", "CI4Cats", "CI5Cats")[length(spec$population$proportions) - 1]
+}
+
+precision_kappa_n <- function(spec, width, level) {
+  pop <- spec$population
+  props <- unlist(pop$proportions)
+  if (length(props) == 2) props <- props[2]
+  fun <- getExportedValue("kappaSize", precision_kappa_function(spec))
+  out <- call_backend("kappaSize", quietly(fun(kappa0 = pop$kappa, kappaL = pop$kappa - width / 2,
+    kappaU = pop$kappa + width / 2, props = props, raters = pop$raters, alpha = 1 - level)))
+  as.integer(out$n)
+}
+
+precision_kappa_calculate <- function(spec, effect, level, goal) {
+  if (!is.null(goal$width)) {
+    width <- goal$width
+    n <- precision_kappa_n(spec, width, level)
+  } else {
+    n <- as.integer(goal$n)
+    width <- precision_kappa_width(spec, n, level)
+  }
+  list(
+    n = n, lower = effect - width / 2, upper = effect + width / 2, width = width,
+    function_used = paste0("kappaSize::", precision_kappa_function(spec)), package = "kappaSize"
+  )
+}
+
+# The narrowest width for which kappaSize needs no more than n subjects.
+# kappaSize counts up from 11 subjects, so the bracket is found by
+# halving from the widest interval it allows, which keeps every call's
+# count near n.
+precision_kappa_width <- function(spec, n, level) {
+  needs <- function(w) precision_kappa_n(spec, w, level) - n
+  high <- 2 * min(spec$population$kappa, 1 - spec$population$kappa) * (1 - 1e-6)
+  if (needs(high) > 0) {
+    abort_run(sprintf(paste0(
+      "With %d subjects, kappaSize's interval for a kappa of %s would reach past 0 or 1, which it can't plan for: ",
+      "try more subjects."), n, format(spec$population$kappa)))
+  }
+  low <- high / 2
+  while (needs(low) <= 0) {
+    high <- low
+    low <- low / 2
+  }
+  stats::uniroot(function(w) needs(w) - 0.5, c(low, high), tol = 1e-8)$root
 }
 
 run_precision <- function(spec, seed) {
@@ -320,7 +428,9 @@ run_precision <- function(spec, seed) {
 # The R script: the same package call, and a check that it reproduces
 # powerkit's answer (export_script()).
 precision_script <- function(spec, result) {
-  if (spec$template %in% c("mean_difference", "odds_ratio", "icc", "regression_coefficient")) {
+  if (precision_kappa(spec)) return(precision_script_kappa(spec, result))
+  if (spec$template %in% c("mean_difference", "odds_ratio", "icc", "regression_coefficient", "risk_difference", "mean",
+      "paired_mean_difference")) {
     return(precision_script_more(spec, result))
   }
   pr <- result$precision
@@ -422,6 +532,14 @@ precision_script_more <- function(spec, result) {
       sprintf("p2 <- %s # the chance of 'yes' in the second group", r_code(pop$p2)),
       sprintf("method <- %s", r_code(precision_presize_method(spec))),
       "# presize's odds ratio is its p1's odds over p2's, so the groups go in reversed: group 2's odds over group 1's."),
+    risk_difference = c(sprintf("p1 <- %s # the chance of 'yes' in the first group", r_code(pop$p1)),
+      sprintf("p2 <- %s # the chance of 'yes' in the second group", r_code(pop$p2)),
+      sprintf("method <- %s", r_code(precision_presize_method(spec))),
+      "# presize's risk difference is its p1 minus its p2, so the groups go in reversed: group 2's proportion minus group 1's."),
+    mean = c(sprintf("mean <- %s # the expected mean, in the outcome's units", r_code(pop$mean)),
+      sprintf("sd <- %s # the outcome's SD", r_code(pop$sd))),
+    paired_mean_difference = c(sprintf("difference <- %s # the expected mean of the paired differences", r_code(pop$difference)),
+      sprintf("sd_difference <- %s # the SD of the paired differences", r_code(pop$sd_difference))),
     icc = c(sprintf("icc <- %s # the expected ICC", r_code(pop$icc)),
       sprintf("raters <- %s # ratings of each subject", r_code(pop$raters))),
     regression_coefficient = c(sprintf("b <- %s # the expected standardised coefficient", r_code(pop$b)),
@@ -432,8 +550,11 @@ precision_script_more <- function(spec, result) {
   presize_call <- function(size_arg) switch(template,
     mean_difference = sprintf("prec_meandiff(delta = difference, sd1 = sd, %s, conf.level = conf_level, variance = \"equal\")", size_arg),
     odds_ratio = sprintf("prec_or(p1 = p2, p2 = p1, %s, conf.level = conf_level, method = method)", size_arg),
-    icc = sprintf("prec_icc(rho = icc, k = raters, %s, conf.level = conf_level)", size_arg))
-  two <- template %in% c("mean_difference", "odds_ratio")
+    icc = sprintf("prec_icc(rho = icc, k = raters, %s, conf.level = conf_level)", size_arg),
+    risk_difference = sprintf("prec_riskdiff(p1 = p2, p2 = p1, %s, conf.level = conf_level, method = method)", size_arg),
+    mean = sprintf("prec_mean(mean = mean, sd = sd, %s, conf.level = conf_level)", size_arg),
+    paired_mean_difference = sprintf("prec_mean(mean = difference, sd = sd_difference, %s, conf.level = conf_level)", size_arg))
+  two <- precision_two_groups(spec)
   reg_call <- function(width_arg, assurance_arg = "") sprintf(
     "ss.aipe.reg.coef(Rho2.Y_X = r2, Rho2.j_X.without.j = r2_predictor, p = predictors, b.j = b, width = %s, sigma.Y = 1, sigma.X = 1, conf.level = conf_level%s, Suppress.Statement = TRUE)",
     width_arg, assurance_arg)
@@ -478,6 +599,56 @@ precision_script_more <- function(spec, result) {
       "cat(sprintf(\"n = %d: expected interval %.4f to %.4f (width %.4f)\\n\", n, lower, upper, upper - lower))",
     "",
     if (identical(template, "icc")) "reproduced <- list(n = n, width = width)" else "reproduced <- list(n = n, width = upper - lower)",
+    sprintf("powerkit_result <- list(n = %s, width = %s)", r_code(pr$n), r_code(pr$width)),
+    "",
+    comparison_section()
+  )
+}
+
+# The script for kappa: kappaSize's CI function for the interval from
+# kappa - width / 2 to kappa + width / 2, and at a given n the narrowest
+# such width for which it needs no more than n.
+precision_script_kappa <- function(spec, result) {
+  pr <- result$precision
+  goal <- spec$goal
+  pop <- spec$population
+  props <- unlist(pop$proportions)
+  fun <- precision_kappa_function(spec)
+  kappa_call <- function(width_arg) sprintf(
+    "%s(kappa0 = kappa, kappaL = kappa - %s / 2, kappaU = kappa + %s / 2, props = props, raters = raters, alpha = 1 - conf_level)$n",
+    fun, width_arg, width_arg)
+  c(
+    script_header(spec, result, "kappaSize", sprintf("%s (the confidence interval's width, not power)", pr$function_used)),
+    "library(kappaSize)",
+    "",
+    "# Inputs ----",
+    sprintf("kappa <- %s # the expected kappa", r_code(pop$kappa)),
+    sprintf("props <- %s # %s", r_code(if (length(props) == 2) props[2] else props),
+      if (length(props) == 2) "the share of subjects in the second category" else "the share of subjects in each category"),
+    sprintf("raters <- %s # raters who rate every subject", r_code(pop$raters)),
+    sprintf("conf_level <- %s # the confidence level", r_code(pr$conf_level)),
+    if (!is.null(goal$width)) sprintf("width <- %s # the full width wanted (upper limit minus lower)", r_code(goal$width)),
+    "",
+    "# Sample size and interval ----",
+    if (is.null(goal$width)) {
+      c(sprintf("n <- %s # subjects rated", r_code(pr$n)),
+        "# The narrowest width for which kappaSize needs no more than n subjects.",
+        sprintf("needs <- function(w) %s - n", kappa_call("w")),
+        "high <- 2 * min(kappa, 1 - kappa) * (1 - 1e-6)",
+        "low <- high / 2",
+        "while (needs(low) <= 0) {",
+        "  high <- low",
+        "  low <- low / 2",
+        "}",
+        "width <- uniroot(function(w) needs(w) - 0.5, c(low, high), tol = 1e-8)$root")
+    } else {
+      sprintf("n <- %s", kappa_call("width"))
+    },
+    "lower <- kappa - width / 2",
+    "upper <- kappa + width / 2",
+    "cat(sprintf(\"n = %d: expected interval %.4f to %.4f (width %.4f)\\n\", n, lower, upper, upper - lower))",
+    "",
+    "reproduced <- list(n = n, width = upper - lower)",
     sprintf("powerkit_result <- list(n = %s, width = %s)", r_code(pr$n), r_code(pr$width)),
     "",
     comparison_section()

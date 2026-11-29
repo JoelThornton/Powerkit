@@ -59,6 +59,7 @@ test_that("there is an example for every template", {
     "development", "validation",
     # Precision planning (a confidence-interval width).
     "two_groups", "proportion", "mean_difference", "odds_ratio", "icc", "regression_coefficient",
+    "risk_difference", "mean", "paired_mean_difference",
     # Variance tests, simulated (engine only).
     "one_variance", "two_variances",
     # Generic tests (engine only).

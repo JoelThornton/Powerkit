@@ -4553,7 +4553,11 @@ precision_estimate_text <- function(spec) {
     mean_difference = sprintf("the difference in mean %s between %s and %s", v$Y$label, v$X$levels[[1]], v$X$levels[[2]]),
     odds_ratio = sprintf("the odds ratio of %s, %s against %s", v$Y$label, v$X$levels[[2]], v$X$levels[[1]]),
     icc = sprintf("the ICC of %s", v$Y$label),
-    regression_coefficient = sprintf("the standardised coefficient of %s for %s", v$X$label, v$Y$label))
+    regression_coefficient = sprintf("the standardised coefficient of %s for %s", v$X$label, v$Y$label),
+    risk_difference = sprintf("the difference in the proportion %s between %s and %s", v$Y$label, v$X$levels[[2]], v$X$levels[[1]]),
+    mean = sprintf("the mean %s", v$Y$label),
+    paired_mean_difference = sprintf("the mean change in %s from %s to %s", v$Y$label, v$X$levels[[1]], v$X$levels[[2]]),
+    kappa = sprintf("kappa (the raters' agreement on %s)", v$Y$label))
 }
 
 precision_interval_name <- function(spec) {
@@ -4562,7 +4566,8 @@ precision_interval_name <- function(spec) {
     proportion = switch(spec$target_test$method, wilson = "Wilson", agresti_coull = "Agresti-Coull", exact = "exact (Clopper-Pearson)", wald = "Wald"),
     correlation = if (identical(spec$target_test$method, "pearson")) "Fisher's z" else NULL,
     odds_ratio = switch(spec$target_test$method, indip_smooth = "independence-smoothed logit", gart = "Gart's logit", woolf = "Woolf's logit"),
-    mean_difference = "t", regression_coefficient = "t", icc = NULL,
+    risk_difference = switch(spec$target_test$method, newcombe = "Newcombe hybrid score", mn = "Miettinen-Nurminen", ac = "Agresti-Caffo", wald = "Wald"),
+    mean_difference = "t", regression_coefficient = "t", mean = "t", paired_mean_difference = "t", icc = NULL, kappa = NULL,
     "noncentral t")
   if (is.null(kind)) sprintf("%s confidence interval", level) else sprintf("%s %s confidence interval", level, kind)
 }
@@ -4570,9 +4575,10 @@ precision_interval_name <- function(spec) {
 precision_number <- function(x) format(round(x, 3), nsmall = 2)
 
 precision_people <- function(spec, n) {
-  if (spec$template %in% c("two_groups", "mean_difference", "odds_ratio")) sprintf("%s participants in total (%s per group)", whole(n), whole(n / 2)) else
+  if (spec$template %in% c("two_groups", "mean_difference", "odds_ratio", "risk_difference")) sprintf("%s participants in total (%s per group)", whole(n), whole(n / 2)) else
     if (identical(spec$template, "icc")) sprintf("%s people, each rated %s times", whole(n), whole(spec$population$raters)) else
-    if (identical(spec$template, "paired")) sprintf("%s pairs of scores", whole(n)) else sprintf("%s participants", whole(n))
+    if (identical(spec$template, "kappa")) sprintf("%s subjects, each rated by %s raters", whole(n), whole(spec$population$raters)) else
+    if (spec$template %in% c("paired", "paired_mean_difference")) sprintf("%s pairs of scores", whole(n)) else sprintf("%s participants", whole(n))
 }
 
 precision_sentences <- function(spec, result) {

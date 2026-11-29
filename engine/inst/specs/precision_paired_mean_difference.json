@@ -1,0 +1,37 @@
+{
+  "spec_version": "0.1",
+  "design": "precision",
+  "template": "paired_mean_difference",
+  "variables": {
+    "X": {
+      "type": "within_factor",
+      "label": "Time",
+      "levels": [
+        "Before",
+        "After"
+      ]
+    },
+    "Y": {
+      "type": "continuous",
+      "label": "Blood pressure"
+    }
+  },
+  "population": {
+    "metric": "raw",
+    "difference": 6.6,
+    "sd_difference": 6
+  },
+  "effect_justification": {
+    "type": "smallest_effect_of_interest",
+    "source": "Example only: the SD of the changes is expected to be 6; the interval for the mean change should be no wider than 5.12."
+  },
+  "target_test": {
+    "effect": "confidence_interval",
+    "method": "t",
+    "alpha": 0.05
+  },
+  "goal": {
+    "type": "precision",
+    "width": 5.12
+  }
+}

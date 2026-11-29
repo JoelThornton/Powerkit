@@ -225,8 +225,11 @@ each area, is at the end of
   with, Departure 23) and the correlation card (McShane & Böckenholt,
   2014, through pwr; 0.025 on Fisher's z, Departure 24), each result
   showing the answer at no, small, medium and large variation;
-  precision planning (a confidence interval's width, by MBESS
-  and presize) as a goal beside power. Bayes factor versions exist for
+  precision planning (a confidence interval's width, by MBESS,
+  presize and kappaSize: standardised and raw means and differences,
+  correlations, proportions and their differences, odds ratios, ICCs,
+  kappa and regression coefficients; the risk difference, raw means and
+  kappa since 29 November 2026) as a goal beside power. Bayes factor versions exist for
   fifteen designs, with the usual default priors, each stated in the write-up and the design finder without naming the program it comes from; p-value results of the
   exact ones offer "Add a Bayes factor?", and Bayes factor t-test results
   show three prior widths, a sequential plan and an uncertain effect.

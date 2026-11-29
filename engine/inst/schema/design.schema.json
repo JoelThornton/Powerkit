@@ -10496,7 +10496,11 @@
               "mean_difference",
               "odds_ratio",
               "icc",
-              "regression_coefficient"
+              "regression_coefficient",
+              "risk_difference",
+              "mean",
+              "paired_mean_difference",
+              "kappa"
             ]
           },
           "goal": {
@@ -10663,6 +10667,66 @@
             },
             "then": {
               "$ref": "#/definitions/template_precision_regression_coefficient"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "risk_difference"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_risk_difference"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "mean"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_mean"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "paired_mean_difference"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_paired_mean_difference"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "kappa"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_kappa"
             }
           }
         ]
@@ -11666,6 +11730,254 @@
                 "t"
               ]
             }
+          }
+        }
+      }
+    },
+    "template_precision_risk_difference": {
+      "description": "The confidence interval for the difference between two groups' proportions (presize's prec_riskdiff()): Newcombe's hybrid score interval by default (presize's own default), or Miettinen and Nurminen's, Agresti and Caffo's, or the Wald interval. The difference is the second group's proportion minus the first's. goal > n is the total of both groups, two equal groups.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/variable_binary"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_binary"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "p1",
+            "p2"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "probability"
+            },
+            "p1": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "The expected proportion of 'yes' in the first group."
+            },
+            "p2": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "The expected proportion of 'yes' in the second group."
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "newcombe",
+                "mn",
+                "ac",
+                "wald"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_mean": {
+      "description": "The confidence interval for one group's mean in the outcome's own units (presize's prec_mean(), the t interval). goal > n is the number of participants.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Y": {
+              "$ref": "#/definitions/variable_continuous"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "mean",
+            "sd"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "raw"
+            },
+            "mean": {
+              "type": "number",
+              "description": "The expected mean, in the outcome's units (the interval's width does not depend on it)."
+            },
+            "sd": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "The outcome's SD."
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "t"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_paired_mean_difference": {
+      "description": "The confidence interval for the mean difference between two paired measurements in the outcome's own units (presize's prec_mean() on the differences, the t interval). goal > n is the number of pairs.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/two_level_within_factor"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_continuous"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "difference",
+            "sd_difference"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "raw"
+            },
+            "difference": {
+              "type": "number",
+              "description": "The expected mean of the differences (second measurement minus first), in the outcome's units."
+            },
+            "sd_difference": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "The SD of the differences between the two measurements."
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "t"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_kappa": {
+      "description": "The confidence interval for kappa, the agreement of two to six raters on a categorical rating (two to five categories, Y's levels), from kappaSize (CIBinary(), CI3Cats(), CI4Cats(), CI5Cats(): Donner and Rotondi's goodness-of-fit approach). The interval planned for runs from kappa - width / 2 to kappa + width / 2, inside 0 to 1; at a given n, the width is the narrowest for which kappaSize needs no more than n subjects. population > proportions is the share of subjects in each category. goal > n is the number of subjects rated.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Y": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/variable_binary"
+                },
+                {
+                  "$ref": "#/definitions/variable_categorical"
+                }
+              ]
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "kappa",
+            "proportions",
+            "raters"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "kappa"
+            },
+            "kappa": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "The kappa expected in the study."
+            },
+            "proportions": {
+              "description": "The proportion of subjects in each category, in the order of Y's levels; they add up to 1.",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1
+              }
+            },
+            "raters": {
+              "description": "The number of raters who rate every subject (2 to 6, as kappaSize allows).",
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "kappa_chi_square"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
           }
         }
       }

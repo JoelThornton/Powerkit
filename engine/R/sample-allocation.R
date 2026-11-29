@@ -5,7 +5,7 @@ sample_allocation <- function(spec) {
   weights <- function(w, unit = "group") list(kind = "weights", weights = as.numeric(w), unit = unit)
   single <- list(kind = "single", unit = NA_character_)
   template <- spec$template %||% ""
-  if (identical(spec$design, "precision") && template %in% c("two_groups", "mean_difference", "odds_ratio")) {
+  if (identical(spec$design, "precision") && template %in% c("two_groups", "mean_difference", "odds_ratio", "risk_difference")) {
     return(weights(c(1, 1)))
   }
   if (template %in% c("independent_t", "two_proportions", "two_correlations", "two_variances",
