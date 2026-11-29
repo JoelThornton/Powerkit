@@ -307,7 +307,12 @@ route_backend <- function(spec, seed = NULL, rounded = TRUE) {
     } else {
       interactionpower_backend(spec, seed)
     },
-    "regression_interaction/three_way" = interactionpower_3way_backend(spec),
+    "regression_interaction/three_way" = if (interaction_r2_change(spec)) {
+      # Given by its R-squared change: pwrss's F test, as for two-way.
+      pwrss_backend(spec, seed)
+    } else {
+      interactionpower_3way_backend(spec)
+    },
     # Moderation by a factor with three or more groups, simulated with
     # Spower (lm()).
     "regression_interaction/group_moderator" = spower_backend(spec, seed),

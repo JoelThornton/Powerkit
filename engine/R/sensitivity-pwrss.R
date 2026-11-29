@@ -100,7 +100,8 @@ pwrss_search_plan <- function(spec) {
         script = c("r2_change <<- x", "partial <<- r2_change / (1 - r2_main)"),
         effect = function(x) x, effect_script = "found",
         effect_name = "r2_change",
-        what = sprintf("R-squared the interaction adds, with X and W explaining %s without it", format(signif(main, 3)))
+        what = sprintf(if (identical(spec$template, "three_way")) "R-squared the three-way interaction adds, with X, W, Z and their two-way products explaining %s without it" else
+          "R-squared the interaction adds, with X and W explaining %s without it", format(signif(main, 3)))
       )
     },
     anova_eta_squared = list(

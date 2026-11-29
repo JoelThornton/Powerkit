@@ -2115,6 +2115,7 @@ explore_effect <- function(spec) {
       one("r2_full", "R-squared with all the predictors", round(reduced + 0.005, 3), round(min(0.95, reduced + 0.5), 3), null = reduced)
     },
     "regression_interaction/two_way" = if (identical(pop$metric, "r2_change")) one("r2_change", "R-squared change", 0.002, 0.2),
+    "regression_interaction/three_way" = if (identical(pop$metric, "r2_change")) one("r2_change", "R-squared change", 0.002, 0.2),
     "logistic_regression/single_predictor" = ratio_range("odds_ratio", "Odds ratio"),
     "poisson_regression/single_predictor_count" = if (identical(spec$target_test$method, "wald_z")) ratio_range("rate_ratio", "Rate ratio"),
     NULL)

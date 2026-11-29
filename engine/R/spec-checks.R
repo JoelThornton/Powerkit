@@ -2470,10 +2470,10 @@ check_regression_interaction <- function(spec) {
   # Three-way interactions: InteractionPoweR builds the full correlation
   # matrix of the seven terms itself, and the backend refuses an impossible
   # one in plain English (interactionpower_3way_power()).
-  if (identical(spec$template, "three_way")) {
+  if (identical(spec$template, "three_way") && !identical(pop$metric, "r2_change")) {
     return(character())
   }
-  # Given by its R-squared change (pwrss's F test, as in G*Power): no
+  # Given by its R-squared change (two-way or three-way) (pwrss's F test, as in G*Power): no
   # correlations to check; the reliability adjustment needs
   # InteractionPoweR's correlations. A yes/no X or W is allowed (29
   # November 2026): the F test of the product term in the fixed-model
@@ -2485,7 +2485,7 @@ check_regression_interaction <- function(spec) {
     if ((pop$r2_main %||% 0) + pop$r2_change >= 1) {
       problems <- c(problems, "'population > r2_main' plus 'r2_change' must be below 1: together they are the model's R-squared.")
     }
-    if (any(vapply(c("X", "W", "Y"), function(v) !is.null(spec$variables[[v]]$reliability), logical(1)))) {
+    if (any(vapply(c("X", "W", "Z", "Y"), function(v) !is.null(spec$variables[[v]]$reliability), logical(1)))) {
       problems <- c(problems, paste0("Reliability is used with the correlations (InteractionPoweR); with the R-squared change ",
         "the measures are taken as measured. Remove 'reliability', or give the correlations instead."))
     }
@@ -3575,7 +3575,7 @@ target_effect_is_zero <- function(spec) {
       factor_correlation = pop$r,
       latent_regression = pop$slopes[[pop$tested %||% 1L]]
     ),
-    regression_interaction = if (identical(spec$template, "three_way")) pop$b_XWZ else if (identical(spec$template, "group_moderator")) diff(range(as.numeric(unlist(pop$r_xy)))) else if (identical(pop$metric, "r2_change")) pop$r2_change else pop$r_XW_Y,
+    regression_interaction = if (identical(pop$metric, "r2_change")) pop$r2_change else if (identical(spec$template, "three_way")) pop$b_XWZ else if (identical(spec$template, "group_moderator")) diff(range(as.numeric(unlist(pop$r_xy)))) else if (identical(pop$metric, "r2_change")) pop$r2_change else pop$r_XW_Y,
     mediation = if (identical(spec$template, "multicategorical")) mcx_tested_effect(spec) else
       if (identical(spec$template, "binary_mediator")) binm_tested_effect(spec) else
       if (identical(spec$template, "ordinal_mediator")) ordm_tested_effect(spec) else
