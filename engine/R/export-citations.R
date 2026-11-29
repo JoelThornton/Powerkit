@@ -241,7 +241,8 @@ supporting_software <- function(backend, used = character(), psych_roles = chara
 psych_roles <- function(result) {
   c(
     if (identical(result$effect_conversion$package$name, "psych")) "converted the effect size entered into the one the calculation uses",
-    if (identical(result$safeguard$package$name, "psych")) "computed the confidence interval safeguard power starts from"
+    if (identical(result$safeguard$package$name, "psych")) "computed the confidence interval safeguard power starts from",
+    if (!is.null(result$paths_from_correlations)) "worked out the paths from the correlations entered"
   )
 }
 

@@ -100,6 +100,41 @@ generated_fields <- function(kind, generator, k) {
   )
 }
 
+# Simple, parallel and serial mediation from a correlation table
+# (input-screen review I-10, 28 November 2026): papers usually report the
+# correlations of X, the mediators and Y rather than standardised paths.
+# The paths group first asks how the effects are given, with nothing
+# chosen; the paths and residual correlations are asked for one answer,
+# every correlation between the model's variables for the other, and the
+# engine works out the paths (psych's lmCor()). Not for the smallest
+# detectable effect, which searches the paths.
+with_correlation_route <- function(groups, form, k) {
+  ms <- if (is.null(form$mediators)) "M" else mediator_roles(k)
+  nodes <- c("X", ms, "Y")
+  is_path <- function(f) grepl("^population\\.(paths|residual_correlations)\\.", f$path %||% "")
+  at <- which(vapply(groups, function(g) any(vapply(g$fields, is_path, logical(1))), logical(1)))
+  if (!length(at)) return(groups)
+  route <- list(id = "paths_given", label = "How you'll give the effects", type = "select", required = TRUE,
+    choices = list(paths = "Standardised paths", correlations = "A table of correlations between X, the mediators and Y"),
+    choices_shown_if = list(correlations = list(list(field = "goal", is_not = "sensitivity"))),
+    choice_notes = list(paths = "The standardised regression coefficients of the model.",
+      correlations = "What papers usually report. Powerkit works out the paths from them."))
+  for (i in at) groups[[i]]$fields <- lapply(groups[[i]]$fields, function(f) {
+    if (is_path(f)) f$shown_if <- list(field = "paths_given", is = "paths")
+    f
+  })
+  pairs <- utils::combn(nodes, 2, simplify = FALSE)
+  correlations <- lapply(pairs, function(p) list(
+    id = paste0("cr_", p[1], "_", p[2]), label = sprintf("Correlation of %s with %s", p[1], p[2]),
+    writeup_label = sprintf("correlation of %s with %s", p[1], p[2]),
+    type = "number", path = sprintf("population.correlations.%s<->%s", p[1], p[2]), effect = TRUE, required = TRUE,
+    min_exclusive = -1, max_exclusive = 1, shown_if = list(field = "paths_given", is = "correlations")))
+  first <- at[[1]]
+  groups[[first]]$fields <- c(list(route), groups[[first]]$fields, correlations)
+  groups[[first]]$input <- "The effects: standardised paths, or the correlations they come from"
+  groups
+}
+
 # The names group, for forms whose card doesn't list variable names.
 names_group <- function(form, k) {
   roles <- unlist(form$names)
@@ -173,6 +208,7 @@ form_groups <- function(forms, ep_id, k = 2, start = list()) {
     }
     with_prior_prompt(with_threshold_reason(with_conversion(with_eta_squared(g, form$base$template, form$base$target_test$method), form$base$template)))
   })
+  if (isTRUE(form$correlation_route)) groups <- with_correlation_route(groups, form, k)
   groups <- unlist(lapply(groups, split_route_question), recursive = FALSE)
   # Mediation with X in three or more groups (E42) is planned for the
   # Monte Carlo interval only, so it keeps its own draws setting and offers
