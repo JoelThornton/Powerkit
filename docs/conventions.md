@@ -2813,6 +2813,34 @@ Wired into the app on 18 October 2026 (E25, E26).*
   `known_differences`, key "17").
 - **Methods paragraph:** `known_differences_methods`, key "17".
 
+### 18. The ROC area's interval: Hanley and McNeil's standard error, where Machin et al.'s tables use Obuchowski and McClish's
+
+- **What differs:** the screening measure card (E79) plans the width of
+  the confidence interval for the area under the ROC curve (AUC) with
+  presize's `prec_auc()`, the standard error of Hanley and McNeil (1982),
+  by default. Machin, Campbell, Tan and Tan (2009, Section 13.4, Equations
+  13.19 and 13.20, Table 13.6) and their software SSS use Obuchowski and
+  McClish's (1997) binormal standard error with equal SDs, which the card
+  offers as an option (chosen by the maintainer, 29 November 2026), and
+  which pROC computes internally for its `power.roc.test()`.
+- **Size:** for the book's Example 13.5 (an AUC of about 0.79 from a
+  sensitivity of 0.45 and a specificity of 0.90 at one cut-off, 40% with
+  the condition, a 95% interval 0.1 wide), 410 people by Obuchowski and
+  McClish's formula (164 with the condition; SSS gives 410) and 352 by
+  Hanley and McNeil's. Across AUCs of 0.6 to 0.95 and prevalences of 0.1
+  to 0.5 the book's formula needs from about 9% fewer people (AUC 0.6,
+  prevalence 0.1) to about 34% more (AUC 0.9, prevalence 0.5). In
+  simulated studies of normal scores with equal SDs both standard errors
+  were larger than the spread of the Mann-Whitney AUC across studies,
+  Hanley and McNeil's by less (`test-validation-diagnostic-precision.R`,
+  "AUC: both standard errors are close to, and not below, the spread of
+  AUCs in simulated normal scores"; `test-backend-diagnostic-precision.R`
+  checks the formula against pROC's).
+- **Shown to users:** on every E79 AUC result planned by Hanley and
+  McNeil's method (`app/routing/forms.yaml`, `known_differences`, key
+  "18", limited to that method).
+- **Methods paragraph:** `known_differences_methods`, key "18".
+
 ## Not departures, but worth stating
 
 - **One tail counted for some yes/no outcomes in clustered trials, and for

@@ -285,6 +285,13 @@ form_examples$E46 <- list(estimate = "proportion", Y_label = "Reports burnout", 
   goal = "precision_n", width = "0.1", conf_level = "0.95",
   just_type = "smallest_effect_of_interest", just_source = "Example only")
 
+# E79: a screening measure's sensitivity and specificity (presize; the
+# AUC is in test-results-diagnostic.R).
+form_examples$E79 <- list(estimate = "sensitivity_specificity", X_label = "PHQ-9 of 10 or more", Y_label = "Major depression on a clinical interview",
+  prevalence = "0.2", sensitivity = "0.85", specificity = "0.8", plan_for = "both", p_method = "wilson",
+  goal = "precision_n", width = "0.1", conf_level = "0.95",
+  just_type = "prior_study", just_source = "Example only")
+
 # E77: developing a prediction model of a yes/no outcome (pmsampsize).
 form_examples$E77 <- list(purpose = "development", outcome = "binary", Y_label = "Relapse within a year", parameters = "20", bin_metric = "c_statistic",
   c_statistic = "0.8", prevalence = "0.2", goal = "criteria", shrinkage = "0.9",

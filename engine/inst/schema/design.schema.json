@@ -598,6 +598,14 @@
         "method": {
           "type": "string"
         },
+        "estimate": {
+          "description": "Precision for a screening measure's sensitivity and specificity (design precision, template sensitivity_specificity) only: which interval the sample size is planned for. 'both' (the default) plans for both, so the sample size is the larger of the two; 'sensitivity' or 'specificity' plans for that one, and the other's width at that sample size is still reported.",
+          "enum": [
+            "both",
+            "sensitivity",
+            "specificity"
+          ]
+        },
         "path": {
           "description": "Mediation only: the indirect path being tested, e.g. 'X->M1->M2->Y'.",
           "type": "string"
@@ -10496,7 +10504,9 @@
               "mean_difference",
               "odds_ratio",
               "icc",
-              "regression_coefficient"
+              "regression_coefficient",
+              "sensitivity_specificity",
+              "auc"
             ]
           },
           "goal": {
@@ -10663,6 +10673,36 @@
             },
             "then": {
               "$ref": "#/definitions/template_precision_regression_coefficient"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "sensitivity_specificity"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_sensitivity_specificity"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "auc"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_auc"
             }
           }
         ]
@@ -10906,6 +10946,162 @@
                 "wald"
               ]
             }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_sensitivity_specificity": {
+      "description": "The confidence intervals for a screening or diagnostic measure's sensitivity (among people with the condition) and specificity (among people without it), each a proportion's interval from presize's prec_sens() and prec_spec() (Wilson's interval by default, presize's own default, or Agresti-Coull, the exact (Clopper-Pearson) or the Wald interval): the number with the condition needed for sensitivity's interval is divided by the prevalence, and the number without it needed for specificity's by one minus the prevalence. n is the total recruited.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/variable_binary"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_binary"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "sensitivity",
+            "specificity",
+            "prevalence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "proportion"
+            },
+            "sensitivity": {
+              "description": "The expected sensitivity: the proportion of people with the condition whom the measure marks positive.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "specificity": {
+              "description": "The expected specificity: the proportion of people without the condition whom the measure marks negative.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "prevalence": {
+              "description": "The proportion of the people recruited who have the condition (by the reference standard), expected in the population the measure will be used in. The sample size is the number to recruit so that the expected numbers with and without the condition give the intervals wanted.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "wilson",
+                "agresti_coull",
+                "exact",
+                "wald"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_auc": {
+      "description": "The confidence interval for the area under the ROC curve (the AUC, the chance that a randomly chosen person with the condition scores higher on the measure than one without it). 'hanley_mcneil' (the default): presize's prec_auc(), the standard error of Hanley and McNeil (1982), with a normal (Wald) interval. 'obuchowski': the binormal standard error of Obuchowski and McClish (1997) with equal SDs in the two groups, as given by Machin, Campbell, Tan and Tan (2009, Equations 13.19 and 13.20), written in the engine. n is the total recruited.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/variable_continuous"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_binary"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "prevalence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "auc"
+            },
+            "auc": {
+              "description": "The expected area under the ROC curve, above 0.5 (a measure no better than chance has 0.5). Give either this or the sensitivity and specificity expected at one cut-off.",
+              "type": "number",
+              "exclusiveMinimum": 0.5,
+              "exclusiveMaximum": 1
+            },
+            "sensitivity": {
+              "description": "Instead of 'auc': the sensitivity expected at one cut-off, with 'specificity'. The AUC is then that of the binormal ROC curve with equal SDs through this point, pnorm((qnorm(sensitivity) + qnorm(specificity)) / sqrt(2)) (Machin et al., 2009, Section 13.4).",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "specificity": {
+              "description": "Instead of 'auc': the specificity expected at the same cut-off, with 'sensitivity'.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "prevalence": {
+              "description": "The proportion of the people recruited who have the condition (by the reference standard), expected in the population the measure will be used in. The sample size is the number to recruit so that the expected numbers with and without the condition give the intervals wanted.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "auc"
+              ]
+            },
+            {
+              "required": [
+                "sensitivity",
+                "specificity"
+              ]
+            }
+          ]
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "hanley_mcneil",
+                "obuchowski"
+              ]
+            },
+            "estimate": false
           }
         },
         "goal": {

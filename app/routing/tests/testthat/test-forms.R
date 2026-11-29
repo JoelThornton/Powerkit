@@ -95,7 +95,7 @@ test_that("other settings start at the wrapped tool's default or, for alpha, its
   shrinkage <- Filter(function(f) f$id == "shrinkage", fields_for("E77"))[[1]]
   expect_equal(shrinkage[["default"]], 0.9)
   expect_match(shrinkage$default_source, "pmsampsize", fixed = TRUE)
-  for (ep in setdiff(form_ids, c("E46", "E58", "E73", "E77"))) {
+  for (ep in setdiff(form_ids, c("E46", "E58", "E73", "E77", "E79"))) {
     # Empty on every card (8 November 2026), with the usual level one
     # click away and an optional reason.
     f <- alpha(ep)
@@ -165,7 +165,7 @@ test_that("the example values build the spec the engine expects", {
     expect_length(form_problems(fields, v), 0)
     spec <- build_spec(forms, ep, fields, v)
     # The generic tests (E50) have no sample size to find.
-    goal <- if (ep == "E50") list(type = "power") else if (ep == "E46") list(width = 0.1, type = "precision") else
+    goal <- if (ep == "E50") list(type = "power") else if (ep %in% c("E46", "E79")) list(width = 0.1, type = "precision") else
       if (ep == "E77") list(shrinkage = 0.9, type = "criteria") else list(type = "sample_size", power = 0.8)
     got <- spec$goal
     # Within-person moderation (E41) counts observations.

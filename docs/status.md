@@ -64,7 +64,13 @@ mediation with X in three or more groups (E42) or a yes/no or
 ordered-category mediator (E39), count, multinomial and yes/no outcomes on E32, within-person
 moderation (E41), Yuen's trimmed-means t-tests (E2, E3), the
 Bland-Altman limits of agreement (E69), and Bayes factor versions of
-regression (E24), ANCOVA (E23) and the three-factor ANOVA (E56). The
+regression (E24), ANCOVA (E23) and the three-factor ANOVA (E56), and,
+as an exception to the pause that the maintainer asked for, a screening
+measure's accuracy (E79, 29 November 2026): the sample size for precise
+intervals for its sensitivity and specificity at a cut-off, or for its
+ROC area, with the prevalence asked for (tests of a sensitivity against
+a set value and comparisons of two measures come next, `next.md` item 13
+(b)). The
 multinomial test (E48) and JASP's A/B test (E5) are decided and queued
 (`next.md` item 2). Still uncovered: mediation of a categorical outcome
 and within-person mediation.
