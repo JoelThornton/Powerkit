@@ -242,6 +242,9 @@ precision_calculate <- function(spec) {
   effect <- precision_effect(spec)
   if (precision_mbess(spec)) precision_mbess_calculate(spec, effect, level, goal) else
     if (precision_regression(spec)) precision_regression_calculate(spec, effect, level, goal) else
+    if (precision_kappa(spec)) precision_kappa_calculate(spec, effect, level, goal) else
+    if (identical(spec$template, "sensitivity_specificity")) diagnostic_calculate(spec, level, goal) else
+    if (identical(spec$template, "auc")) auc_calculate(spec, level, goal) else
     precision_presize_calculate(spec, effect, level, goal)
 }
 
@@ -500,6 +503,11 @@ run_precision <- function(spec, seed) {
 # The R script: the same package call, and a check that it reproduces
 # powerkit's answer (export_script()).
 precision_script <- function(spec, result) {
+  if (precision_kappa(spec)) return(precision_script_kappa(spec, result))
+  if (identical(spec$template, "sensitivity_specificity")) return(diagnostic_script(spec, result))
+  if (identical(spec$template, "auc")) return(auc_script(spec, result))
+  if (spec$template %in% c("mean_difference", "odds_ratio", "icc", "regression_coefficient", "risk_difference", "mean",
+      "paired_mean_difference")) {
     return(precision_script_more(spec, result))
   }
   pr <- result$precision
