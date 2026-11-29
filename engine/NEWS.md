@@ -1,3 +1,38 @@
+# powerkit 0.81.51
+
+* Engine: when a design's smallest sample size (`minimum_n()`: for
+  example 10 for the reliability tests and survival, 20 for dyadic and
+  IRT designs) already gives at least the target power, the required n is
+  that minimum, not the smallest n that reaches the target. `run_spec()`
+  now says so with `n_required$at_minimum = TRUE` (`at_design_minimum()`
+  in `search_n.R`, for the exact and the simulated searches). Found by
+  comparing the ICC test with Machin, Campbell, Tan and Tan (2009),
+  Table 14.6, where 42 cells need 3 to 9 subjects and powerkit gave 10.
+* App: the result's power sentence, the methods paragraph and the ethics
+  and funding text no longer call such an N "the smallest number giving at
+  least the target power"; they say it is the smallest sample powerkit
+  plans for the design, and that a smaller study might also reach the
+  target (`design_minimum_note()`).
+
+* Engine: simple, parallel and serial mediation (`process_4`, `process_6`)
+  can take a correlation table of X, the mediators and Y
+  (`population > correlations`, keyed 'A<->B') in place of standardised
+  paths, as papers report them. `validate_spec()` works out the paths, each
+  variable's standardised regression coefficients on those before it in
+  the model, with psych's `lmCor()`, and for parallel mediators the
+  residual correlations, their partial correlations given X, with
+  `partial.r()`. A table that is incomplete or can't hold in one set of
+  people is refused in plain words. The result's new
+  `paths_from_correlations` records the paths, psych is cited for them,
+  and `implied_effect_size()` returns them with the indirect effects
+  (`mediation-correlations.R`, `test-mediation-correlations.R`).
+* App: the simple, parallel and serial mediation screens ask how the
+  effects are given, with nothing chosen: standardised paths, or a table
+  of correlations between X, the mediators and Y (not for the smallest
+  detectable effect). The input screen, the result and the write-up show
+  the paths worked out. An analysis saved earlier opens on the paths
+  (`test-mediation-table.R`).
+
 # powerkit 0.81.50
 
 * Engine: a McNemar spec can give the effect as each condition's share of

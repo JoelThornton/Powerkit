@@ -892,6 +892,8 @@ result_sentences <- function(spec, result) {
   if (!is.null(units)) out[["detail"]] <- paste(out[["detail"]], units)
   if (!is.null(found <- mcnemar_marginal_text(spec))) out[["detail"]] <- paste(out[["detail"]],
     sprintf("From each condition's share of yes and their correlation, Powerkit worked out the shares who changed, %s.", found))
+  if (!is.null(found <- mediation_correlation_text(spec))) out[["detail"]] <- paste(out[["detail"]],
+    sprintf("From the correlations you entered, Powerkit worked out the paths, %s.", found))
   if (is_minimum_effect(spec)) out[["detail"]] <- paste(out[["detail"]], minimum_effect_sentence(spec))
   clusters <- cluster_sentence(result)
   if (!is.null(clusters)) out[["detail"]] <- paste(out[["detail"]], clusters)
@@ -1261,6 +1263,19 @@ mcnemar_marginal_text <- function(spec, implied = engine_function("implied_effec
   round3 <- function(x) format(round(x, 3), nsmall = 2)
   sprintf("giving %s who say yes in the first condition only and %s in the second only (the pwrss package's joint.probs.2x2())",
     round3(cells$items[[1]]$value), round3(cells$items[[2]]$value))
+}
+
+# Mediation given by a correlation table of X, the mediators and Y: the
+# standardised paths the engine works out from it (implied_effect_size(),
+# as on the input screen; psych's lmCor()).
+mediation_correlation_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!identical(spec$design, "mediation") || !is.list(spec$population$correlations) || is.null(implied)) return(NULL)
+  found <- implied(spec)
+  if (!identical(found$kind, "derived")) return(NULL)
+  paths <- Filter(function(i) startsWith(i$name, "path "), found$items)
+  if (!length(paths)) return(NULL)
+  sprintf("giving standardised paths %s (the psych package's lmCor())",
+    paste(vapply(paths, function(i) sprintf("%s = %s", sub("^path ", "", i$name), format(round(i$value, 3), nsmall = 2)), ""), collapse = ", "))
 }
 
 units_sentence <- function(result) {
@@ -4049,6 +4064,8 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   # McNemar's test given by each condition's share of yes: the discordant
   # shares the engine worked out from them.
   if (!is.null(found <- mcnemar_marginal_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # Mediation from a correlation table: the paths worked out from it.
+  if (!is.null(found <- mediation_correlation_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Means and SD: the standardised effect the engine worked out from them.
   u <- result$effect_from_units
   if (!is.null(effect) && !is.null(u) && !identical(result$goal_type, "sensitivity")) {

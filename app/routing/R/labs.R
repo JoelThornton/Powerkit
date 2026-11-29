@@ -1225,7 +1225,7 @@ bayes_curves_plot <- function(plan) {
 # (28 November 2026); these tools work in the effect size itself, so they
 # answer it as the engine's own effect-size inputs.
 labs_route_starts <- list(effect_units = "standardised", chisq_metric = "proportion", interaction_metric = "r2_change",
-  x_effects = "paths", r2_given = "r2", manova_metric = "raw", p_given = "discordant")
+  x_effects = "paths", r2_given = "r2", manova_metric = "raw", p_given = "discordant", paths_given = "paths")
 labs_route_values <- function(fields, values) {
   ids <- vapply(fields, `[[`, "", "id")
   for (id in intersect(names(labs_route_starts), ids)) if (is.null(values[[id]])) values[[id]] <- labs_route_starts[[id]]

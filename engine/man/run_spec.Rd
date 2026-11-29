@@ -67,6 +67,11 @@ the correction for publication bias and uncertainty (an ANOVA whose
 effect is one earlier study's F); otherwise \code{\link[=replication_bucss]{replication_bucss()}}'s
 list, BUCSS's sample sizes at 50\% and 80\% assurance. The plan's own
 result still uses the estimate as published.
+\item \code{paths_from_correlations}: \code{NULL} unless a mediation spec gives a
+correlation table (population > correlations); otherwise the
+standardised \code{paths} (and, for parallel mediators,
+\code{residual_correlations}) worked out from it with psych's lmCor()
+and partial.r(), and that \code{package}.
 \item \code{clusters}: \code{NULL} unless the design is clustered (design
 \code{cluster_trial}); otherwise \code{\link[=cluster_summary]{cluster_summary()}}'s list for the n
 analysed: the number of groups, the design effect and the effective

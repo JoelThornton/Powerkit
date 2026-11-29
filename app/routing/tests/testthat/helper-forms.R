@@ -299,7 +299,7 @@ for (ep in c("E10", "E16", "E11", "E12", "E13", "E14", "E17", "E38", "E40")) {
 # "How you'll give the effect" has no starting choice (28 November 2026):
 # the examples take the way in they were written for, on the screens that
 # ask it.
-route_starts <- list(effect_units = "standardised", interaction_metric = "r2_change", x_effects = "paths", p_given = "discordant",
+route_starts <- list(effect_units = "standardised", interaction_metric = "r2_change", x_effects = "paths", p_given = "discordant", paths_given = "paths",
   r2_given = "r2", manova_metric = "raw", chisq_metric = "proportion")
 route_start_screens <- local({
   # Sourced by the test suite (from tests/testthat) and by
@@ -308,7 +308,8 @@ route_start_screens <- local({
   y <- yaml::read_yaml(path)
   lapply(y$forms, function(form) {
     s <- unlist(form)
-    intersect(names(route_starts), s[grepl("(^|\\.)id$", names(s))])
+    # The mediation screens' route question is made in R/forms.R.
+    c(intersect(names(route_starts), s[grepl("(^|\\.)id$", names(s))]), if (isTRUE(form$correlation_route)) "paths_given")
   })
 })
 with_route_starts <- function(examples) {

@@ -1410,6 +1410,7 @@ forms:
 
   E10:
     methods_name: "a simple mediation model"
+    correlation_route: true
     sensitivity: true
     tool: power4mome
     departures: ["6", "8"]
@@ -2283,6 +2284,7 @@ forms:
 
   E11:
     methods_name: "a parallel mediation model"
+    correlation_route: true
     sensitivity: true
     tool: power4mome
     departures: ["6", "7", "8"]
@@ -2318,6 +2320,7 @@ forms:
 
   E12:
     methods_name: "a serial mediation model"
+    correlation_route: true
     sensitivity: true
     tool: power4mome
     departures: ["6", "8"]
