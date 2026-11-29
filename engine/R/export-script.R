@@ -1985,6 +1985,7 @@ spower_script_inputs <- function(spec) {
       sprintf("r <- %s # correlation between every pair of outcomes", r_code(pop$r))
     ),
     paired_variances = c(
+      variance_sds_comment(pop),
       sprintf("var1 <- %s # variance of %s in %s", r_code(pop$var1), comment_text(v$Y$label), lv("X", 1)),
       sprintf("var2 <- %s # variance of %s in %s", r_code(pop$var2), comment_text(v$Y$label), lv("X", 2)),
       sprintf("rho12 <- %s # correlation between the two measurements", r_code(pop$r))
@@ -1997,13 +1998,17 @@ spower_script_inputs <- function(spec) {
       ratio_line
     ),
     one_variance = c(
+      variance_sds_comment(pop),
       sprintf("variance <- %s # expected variance of %s", r_code(pop$var), comment_text(v$Y$label)),
       sprintf("variance_null <- %s # the fixed variance it is compared with", r_code(pop$var0))
     ),
-    two_variances = sprintf(
-      "variances <- %s # variance of %s in %s, then in %s",
-      r_code(c(pop$var1, pop$var2)), comment_text(v$Y$label),
-      comment_text(unlist(v$G$levels)[1]), comment_text(unlist(v$G$levels)[2])
+    two_variances = c(
+      variance_sds_comment(pop),
+      sprintf(
+        "variances <- %s # variance of %s in %s, then in %s",
+        r_code(c(pop$var1, pop$var2)), comment_text(v$Y$label),
+        comment_text(unlist(v$G$levels)[1]), comment_text(unlist(v$G$levels)[2])
+      )
     ),
     factorial = c(
       sprintf(

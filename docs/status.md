@@ -246,7 +246,7 @@ each area, is at the end of
 
 - **Effect sizes:** the commonest cards take what researchers have: a
   published t, F, r, d or odds ratio, partial eta-squared, Cohen's w, the
-  R-squared change; safeguard power for an effect from one study or a
+  R-squared change, the variance tests' SDs (29 November 2026); safeguard power for an effect from one study or a
   pilot, or small telescopes for a replication (Simonsohn, 2015); for one
   earlier study's F on the ANOVAs, BUCSS's sample size corrected for
   publication bias and uncertainty beside the plan's own (not on the

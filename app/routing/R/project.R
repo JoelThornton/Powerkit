@@ -22,6 +22,18 @@ legacy_claim_values <- function(values) {
   # Moderation with a yes/no variable asks what you have for the
   # interaction (29 November 2026); one saved earlier gave the correlations.
   if (!is.null(values$r_XW_Y) && is.null(values$interaction_metric)) values$interaction_metric <- "correlation"
+  # The variance tests ask for SDs (29 November 2026): a variance saved
+  # earlier opens as its square root.
+  as_sd <- function(x) {
+    v <- suppressWarnings(as.numeric(x))
+    if (length(v) == 1 && is.finite(v) && v > 0) format(sqrt(v), digits = 15) else x
+  }
+  for (pair in list(c("var", "sd_y"), c("var0", "sd_fixed"), c("var1", "var_sd1"), c("var2", "var_sd2"))) {
+    if (!is.null(values[[pair[1]]]) && is.null(values[[pair[2]]])) {
+      values[[pair[2]]] <- as_sd(values[[pair[1]]])
+      values[[pair[1]]] <- NULL
+    }
+  }
   values
 }
 

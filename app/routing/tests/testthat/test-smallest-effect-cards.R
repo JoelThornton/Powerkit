@@ -70,7 +70,7 @@ test_that("the dependent correlations, variances, Hotelling and MANOVA cards fin
   cases <- list(
     E51 = list(extra = list(r_X_Z = ""), label = "second correlation"),
     E52 = list(extra = list(var = ""), label = "variance ratio"),
-    E53 = list(extra = list(var1 = ""), label = "variance ratio"),
+    E53 = list(extra = list(var_sd1 = ""), label = "variance ratio"),
     E60 = list(extra = list(), label = "Mahalanobis distance"),
     E59 = list(extra = list(A_levels = "Control, Treatment", means = "20, 18, 22\n18, 16.5, 20"), label = "Mahalanobis distance")
   )
