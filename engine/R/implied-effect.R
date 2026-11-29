@@ -29,10 +29,11 @@
 #'   ANCOVA) and `equal_groups` (`TRUE` when the design has unequal groups
 #'   and the value is the one for equal groups). For mediation, two
 #'   proportions, a table of proportions, a one-factor MANOVA, a cluster
-#'   trial and a 2 x 2 logistic table, a list with `kind = "derived"` and
-#'   `items`, each with a `name` and a `value`: the indirect effects, the
-#'   odds ratio, difference and Cohen's h, Cohen's w, Pillai's V, the
-#'   design effect, or the interaction odds ratio.
+#'   trial, a 2 x 2 logistic table and McNemar's test given by each
+#'   condition's share of yes, a list with `kind = "derived"` and `items`,
+#'   each with a `name` and a `value`: the indirect effects, the odds
+#'   ratio, difference and Cohen's h, Cohen's w, Pillai's V, the design
+#'   effect, the interaction odds ratio, or the discordant shares.
 #' @export
 #' @examples
 #' implied_effect_size(list(
@@ -114,7 +115,8 @@ is_proportion_open <- function(x) is_finite_number(x) && length(x) == 1 && x > 0
 # ES.h()); a table of proportions gives Cohen's w (pwr's ES.w2() for a
 # test of independence, the goodness-of-fit w the engine passes to pwrss);
 # a MANOVA's means give Pillai's V (pillai_v_from_means(), Faul et al.,
-# 2007); a cluster trial gives its design effect (cluster_summary()).
+# 2007); a cluster trial gives its design effect (cluster_summary()); McNemar's
+# test given by each condition's share of yes gives the discordant shares.
 implied_derived <- function(spec) {
   pop <- spec$population
   item <- function(name, value) if (is_finite_number(value)) list(name = name, value = unname(value))
@@ -131,6 +133,15 @@ implied_derived <- function(spec) {
     return(out(item("odds ratio (group 2 against group 1)", odds[2] / odds[1]),
       item("difference in proportions (group 2 minus group 1)", pop$p2 - pop$p1),
       item("Cohen's h", pwr::ES.h(pop$p2, pop$p1))))
+  }
+  # McNemar's test given by each condition's share of yes: the discordant
+  # shares the test is planned from (mcnemar_discordant(), pwrss's
+  # joint.probs.2x2()).
+  if (identical(spec$template, "mcnemar") && is.list(pop$marginal)) {
+    cells <- mcnemar_discordant(pop$marginal$p_first, pop$marginal$p_second, pop$marginal$r)
+    if (is.character(cells)) return(NULL)
+    return(out(item("share who say yes in the first condition only", cells$p_first_only),
+      item("in the second only", cells$p_second_only), item("in both", cells$p_both)))
   }
   if (identical(spec$design, "basic_test") && identical(pop$metric, "proportion") &&
       spec$template %in% c("chi_square_independence", "chi_square_gof")) {

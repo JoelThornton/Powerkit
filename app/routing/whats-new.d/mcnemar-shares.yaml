@@ -1,0 +1,8 @@
+entries:
+  - date: "2026-11-28"
+    title: "McNemar's test from each condition's share of yes"
+    text: >-
+      Papers usually report how many said yes in each condition, not how
+      many changed their answer. McNemar's screen now takes each
+      condition's share of yes and how related the answers are, and shows
+      the shares who changed that these give.

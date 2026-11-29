@@ -419,7 +419,7 @@ implied_effect_shown <- function(fields, base = list()) {
   # table's Cohen's w, a MANOVA's Pillai's V, a cluster trial's design
   # effect, a 2 x 2 logistic table's interaction odds ratio.
   if (isTRUE(base$design %in% c("mediation", "cluster_trial")) ||
-      isTRUE(base$template %in% c("two_proportions", "chi_square_independence", "chi_square_gof", "manova")) ||
+      isTRUE(base$template %in% c("two_proportions", "chi_square_independence", "chi_square_gof", "manova", "mcnemar")) ||
       (identical(base$design, "logistic_regression") && identical(base$template, "factorial"))) return(TRUE)
   any(vapply(fields, function(f) isTRUE(f$route_question) ||
     (identical(f$id, "effect_units") && "raw" %in% names(f$choices) && grepl("^population\\.metric$", f$path %||% "")), logical(1)))
