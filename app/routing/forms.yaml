@@ -163,7 +163,7 @@ assumption_fields: [sd_ratio, welch_sd_ratio, raw_sd, raw_sd1, raw_sd2, raw_sd_d
 # values and 1,000 replications: 1 to 19 seconds, the longest a
 # correlation's sample size). E9 runs in the background with a progress bar
 # and a Cancel button (below). E10-E14 run as set under `simulations`.
-calculates: [E45, E1, E2, E3, E4, E76, E5, E6, E7, E8, E9, E18, E19, E20, E21, E23, E24, E25, E26, E27, E28, E34, E36, E37, E48, E49, E50, E51, E52, E53, E54, E55, E56, E57, E31, E29, E47, E22, E15, E59, E60, E61, E64, E66, E46, E79, E77, E44, E43, E69, E70, E32, E30, E35, E71, E72, E58, E73, E39, E78]
+calculates: [E45, E1, E2, E3, E4, E76, E5, E6, E7, E8, E9, E18, E19, E20, E21, E23, E24, E25, E26, E27, E28, E34, E36, E37, E48, E49, E50, E51, E52, E53, E54, E55, E56, E57, E31, E29, E47, E22, E15, E59, E60, E61, E64, E66, E46, E79, E80, E77, E44, E43, E69, E70, E32, E30, E35, E71, E72, E58, E73, E39, E78]
 
 # End points that run in a separate R process, with an estimated progress
 # bar and a Cancel button: the usual run time in seconds for each goal,
@@ -590,6 +590,7 @@ replication_effects:
   E50: {none: "This card starts from a noncentrality parameter rather than an effect, so a replication's goals are planned on the card for the design it came from."}
   E46: {none: "Planning for a confidence interval's width estimates an effect rather than testing it; a replication is planned for the same precision on this card."}
   E79: {none: "A study of a screening measure's accuracy estimates its sensitivity, specificity or AUC rather than testing an effect; a replication is planned for the same precision on this card."}
+  E80: {none: "A test of a screening measure's sensitivity or specificity is replicated on this card, with the original study's values and the prevalence in the new sample."}
   E64: {multi_df: "the difference between the two groups the hypothesis is about (card E29 or a rank test on card E2)"}
   E66: {effect: "the odds ratio per step of the ordered groups (the trend's slope)", scale: log}
 
@@ -4989,7 +4990,91 @@ forms:
           - {id: auc_method, label: "How the AUC's standard error is worked out", type: select, path: target_test.method, required: true, shown_if: {field: estimate, is: auc},
              choices: {hanley_mcneil: "Hanley and McNeil's (presize)", obuchowski: "Obuchowski and McClish's binormal formula (as in Machin and colleagues' Sample Size Tables for Clinical Studies)"},
              default: hanley_mcneil, default_source: "presize's prec_auc() (Hanley and McNeil, 1982)",
-             help: "The two give different sample sizes for the same AUC: For the same AUC they ask for different numbers of people: Obuchowski and McClish's from about 10% fewer (an AUC near 0.6) to about a third more (an AUC near 0.9, with half the sample having the condition). In simulated studies of normally distributed scores both standard errors came out a little larger than the AUC's real spread, Hanley and McNeil's by less, so its sample size is the closer of the two. Choose Obuchowski and McClish's to match Machin and colleagues' tables."}
+             help: "For the same AUC the two ask for different numbers of people: Obuchowski and McClish's from about 10% fewer (an AUC near 0.6) to about a third more (an AUC near 0.9, with half the sample having the condition). In simulated studies of normally distributed scores both standard errors came out a little larger than the AUC's real spread, Hanley and McNeil's by less, so its sample size is the closer of the two. Choose Obuchowski and McClish's to match Machin and colleagues' tables."}
+
+  # Testing a screening measure's sensitivity or specificity (29 November
+  # 2026): against a benchmark, or two measures compared in different
+  # people or in the same people. The tests are the engine's own
+  # one-proportion, two-proportion and McNemar tests (E25, E5, E26), run
+  # on the people with the condition (for a sensitivity) or without it
+  # (for a specificity); target_test > accuracy and population >
+  # prevalence give the number to recruit (engine R/screening.R; Machin et
+  # al., 2009, Equation 13.16).
+  E80:
+    methods_name: "a test of a screening measure's sensitivity or specificity"
+    tool: pwrss
+    # The prevalence already sets how many to recruit; the engine doesn't
+    # combine it with attrition yet.
+    no_attrition: true
+    directional: true
+    # Of McNemar's tests, only the exact test has a one-sided version.
+    direction_shown_if: [{field: m_method, is_not: mcnemar_chisq}, {field: m_method, is_not: mcnemar_chisq_corrected}]
+    known_differences: ["2"]
+    known_differences_if_method: {"2": [exact_binomial, binom_test, z_test, z_test_corrected, fisher_exact, mcnemar_exact]}
+    base: {spec_version: "0.1", design: basic_test, template: one_proportion,
+           variables: {"Y": {type: binary, levels: ["Not flagged", "Flagged"]}}, population: {metric: proportion}}
+    groups:
+      - input: "What you want to test"
+        fields:
+          - {id: comparison, label: "What will the study test?", type: select, path: template, required: true,
+             choices: {one_proportion: "One measure's sensitivity or specificity against a set value (a benchmark)",
+                       two_proportions: "Two measures compared, each given to different people",
+                       mcnemar: "Two measures compared, both given to the same people"},
+             help: "Giving both measures to everyone compares them within each person, so it usually needs far fewer people.",
+             sets: {one_proportion: [{path: target_test.effect, value: proportion_vs_constant}],
+                    two_proportions: [{path: variables.X.type, value: binary}, {path: target_test.effect, value: proportion_difference}],
+                    mcnemar: [{path: variables.X.type, value: within_factor}, {path: target_test.effect, value: paired_proportion_difference},
+                              {path: population.p_first_only, value: 0}, {path: population.p_second_only, value: 0}]}}
+          - {id: accuracy, label: "Which is tested?", type: select, path: target_test.accuracy, required: true,
+             choices: {sensitivity: "Sensitivity: the share of people with the condition whom the measure flags",
+                       specificity: "Specificity: the share of people without the condition whom it doesn't flag"},
+             help: "A sensitivity is tested only on the people with the condition, a specificity only on those without it. To plan for both, run the plan for each and recruit the larger number."}
+      - input: "Names"
+        fields:
+          - {id: Y_label, label: "The measure, with its cut-off", help: "For example, PHQ-9 of 10 or more.", type: text, path: variables.Y.label, required: true,
+             shown_if: {field: comparison, is: one_proportion}}
+          - {id: X_label, label: "What the two measures are", help: "For example, depression screen.", type: text, path: variables.X.label, required: true,
+             shown_if: {field: comparison, is_not: one_proportion}}
+          - {id: X_level1, label: "Measure 1", help: "For example, PHQ-9 of 10 or more.", type: text, path: variables.X.levels.1, required: true,
+             shown_if: {field: comparison, is_not: one_proportion}}
+          - {id: X_level2, label: "Measure 2", help: "For example, PHQ-2 of 3 or more.", type: text, path: variables.X.levels.2, required: true,
+             shown_if: {field: comparison, is_not: one_proportion}}
+          - {id: Y_label2, label: "The condition, as the reference standard decides it", help: "For example, major depression on a clinical interview.", type: text, path: variables.Y.label, required: true,
+             shown_if: {field: comparison, is_not: one_proportion}}
+      - input: "The values you expect"
+        fields:
+          - {id: prevalence, writeup_label: "expected prevalence", label: "Share of the people you will recruit who have the condition", type: number, path: population.prevalence, required: true, min_exclusive: 0, max_exclusive: 1,
+             help: "In the sample you will recruit, not in the general population: a clinic sample can have many more cases than the community. A smaller share means more people to recruit for the same number with the condition."}
+          - {id: p, writeup_label: "expected value", label: "The value you expect", help: "The sensitivity (or specificity) you expect the measure to have, from a previous study in a similar setting. Between 0 and 1.", type: number, path: population.p, effect: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: comparison, is: one_proportion}}
+          - {id: p0, writeup_label: "benchmark", label: "The set value it is tested against (the benchmark)", help: "For example, the lowest sensitivity that would make the measure worth using, or a published value for an existing measure. Between 0 and 1.", type: number, path: population.p0, required: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: comparison, is: one_proportion}}
+          - {id: p1, writeup_label: "measure 1's expected value", label: "Measure 1's expected sensitivity (or specificity)", help: "Between 0 and 1.", type: number, path: population.p1, effect: true, baseline: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: comparison, is: two_proportions}}
+          - {id: p2, writeup_label: "measure 2's expected value", label: "Measure 2's expected sensitivity (or specificity)", help: "Between 0 and 1.", type: number, path: population.p2, effect: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: comparison, is: two_proportions}}
+          - {id: m_p_first, writeup_label: "measure 1's expected value", label: "Measure 1's expected sensitivity (or specificity)", help: "Between 0 and 1.", type: number, path: population.marginal.p_first, effect: true, required: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: comparison, is: mcnemar}}
+          - {id: m_p_second, writeup_label: "measure 2's expected value", label: "Measure 2's expected sensitivity (or specificity)", help: "Between 0 and 1.", type: number, path: population.marginal.p_second, effect: true, required: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: comparison, is: mcnemar}}
+          - {id: m_r, writeup_label: "correlation between the two measures' results", label: "How related the two measures' results are, among the people tested (phi)", type: number, path: population.marginal.r, effect: true, required: true, min_exclusive: -1, max_exclusive: 1,
+             shown_if: {field: comparison, is: mcnemar},
+             help: "Whether the people one measure flags tend to be the ones the other flags too. 0 means unrelated, which Machin and colleagues' formula assumes; measures of the same thing usually agree more than that, and then fewer people are needed. From a study that gave both measures, or run the plan at 0 and at a plausible higher value."}
+      - input: "The test"
+        fields:
+          - {id: o_method, label: "Test version", type: select, path: target_test.method, required: true, shown_if: {field: comparison, is: one_proportion},
+             choices: {exact_binomial: "Exact binomial test, alpha / 2 in each tail", binom_test: "Exact binomial test, p-value as R's binom.test() gives it", z_test: "z test of one proportion, without continuity correction (R's prop.test(correct = FALSE))", z_test_corrected: "z test of one proportion, with continuity correction (R's prop.test(), its default)"},
+             default: exact_binomial, default_source: "the exact binomial test pwrss computes (power.exact.oneprop(), pwrss 1.3.3), as Machin and colleagues' software does for this design",
+             help: "Choose the test you will run. One-sided, the two exact tests are the same test."}
+          - {id: t_method, label: "Test version", type: select, path: target_test.method, required: true, shown_if: {field: comparison, is: two_proportions},
+             choices: {z_test: "Two-proportion z test (uncorrected)", z_test_corrected: "Two-proportion test (continuity-corrected)", fisher_exact: "Fisher's exact test"},
+             default: z_test, default_source: "the z test of Machin and colleagues' Equation 13.17, and the test pwr's formulas cover for two independent proportions",
+             help: "Choose the test you will run. R's prop.test() applies the continuity correction by default, which needs more people."}
+          - {id: m_method, label: "Test version", type: select, path: target_test.method, required: true, shown_if: {field: comparison, is: mcnemar},
+             choices: {mcnemar_exact: "McNemar's exact test", mcnemar_chisq: "McNemar's chi-square test (uncorrected)", mcnemar_chisq_corrected: "McNemar's chi-square test (continuity-corrected)"},
+             default: mcnemar_exact, default_source: "McNemar's exact test, pwrss's exact power (power.exact.mcnemar(method = \"exact\"), pwrss 1.3.3)",
+             help: "Choose the test you will run. Machin and colleagues' formula (their Equation 13.18) is for the uncorrected chi-square test; the exact test can need a few more people.",
+             choice_notes: {mcnemar_chisq: "Powerkit simulates its power with Spower, so the answer carries a little random error.", mcnemar_chisq_corrected: "R's mcnemar.test() default. Powerkit simulates its power with Spower."}}
 
   # Prediction model development (15 November 2026): the minimum sample
   # size for developing a multivariable prediction model, by the criteria of

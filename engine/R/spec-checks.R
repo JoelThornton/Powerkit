@@ -53,7 +53,7 @@ population_problems <- function(spec) {
   )
   # Precision planning has no test to check, only its interval and goal.
   if (identical(spec$design, "precision")) {
-    return(c(check_labels(spec), check_precision(spec)))
+    return(c(check_labels(spec), check_precision(spec), check_screening(spec)))
   }
   # Prediction model development has criteria, not a test.
   if (identical(spec$design, "prediction_model")) {
@@ -77,6 +77,7 @@ population_problems <- function(spec) {
     heterogeneity_problems(spec),
     check_justified_alpha(spec),
     check_precision(spec),
+    check_screening(spec),
     check_prediction_model(spec),
     check_proportions_formula_allowed(spec),
     check_correlation_formula_allowed(spec),

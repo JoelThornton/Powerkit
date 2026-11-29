@@ -135,6 +135,7 @@ export_script <- function(spec, result, file = NULL) {
     ))
   )
   lines <- add_recruitment_section(lines, spec, result)
+  lines <- add_screening_section(lines, spec, result)
   lines <- c(lines, simulated_data_section(spec, simulated_data_n(spec, result), result$provenance$seed))
   lines <- c(lines, evidence_section(result$provenance$evidence))
   text <- paste(c(lines, ""), collapse = "\n")

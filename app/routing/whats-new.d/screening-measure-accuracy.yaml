@@ -10,3 +10,14 @@ entries:
       condition, and the result says how likely a study that size is to
       end up with too few of them. Find it from the question "What is your
       study trying to do?".
+  - date: "2026-11-29"
+    title: "Test a screening measure's sensitivity, or compare two measures"
+    text: >-
+      A second card, "Test whether a measure picks out people well
+      enough, or better than another", gives the sample size for testing
+      a sensitivity or specificity against a set value, or for comparing
+      two measures given to different people or to the same people. It
+      says how many people with the condition the test needs and how many
+      to recruit for them. After choosing "Check how well a measure picks
+      out people with a condition", a new question asks whether you want
+      to estimate the measure's accuracy or test it.

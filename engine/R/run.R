@@ -281,6 +281,16 @@
 #'     `groups_recruit`: each group's analysed n divided by
 #'     (1 - attrition) and rounded up. This common heuristic ignores how
 #'     missing data will be handled (Rubin, 2025, doi:10.1002/ijop.70017);
+#'   * `screening`: `NA` unless `target_test > accuracy` is given (a
+#'     screening measure's sensitivity or specificity, tested on the
+#'     templates `one_proportion`, `two_proportions` or `mcnemar`);
+#'     otherwise a list with the `accuracy`, the `prevalence`, the `share`
+#'     of recruits counted (the prevalence, or one minus it for a
+#'     specificity), `n_counted` (the n with, or without, the condition)
+#'     and its `groups_counted`, `n_recruit` and `groups_recruit` (each
+#'     group's number divided by the share, rounded up: Machin et al.,
+#'     2009, Equation 13.16), and `chance_short`, each group's binomial
+#'     chance of fewer counted than planned at that number recruited;
 #'   * `details`: `NULL` for a simulated result, a sensitivity analysis or
 #'     a backend that doesn't report them; otherwise the test at the n
 #'     analysed, as the backend package reports it: its `statistic` ("t",
@@ -436,6 +446,7 @@ run_spec <- function(spec) {
       effect_conversion = conversion_record(spec),
       group_d = group_d_record(spec),
       recruitment = recruitment_target(spec, n_analysed),
+      screening = screening_target(spec, n_analysed),
       clusters = cluster_summary(spec, n_analysed),
       sem = sem_summary(spec),
       bayes = bayes_summary(spec, n_analysed, backend, nrep, seed),

@@ -606,6 +606,13 @@
             "specificity"
           ]
         },
+        "accuracy": {
+          "description": "A screening or diagnostic measure's accuracy tested (basic_test templates one_proportion, two_proportions and mcnemar) only: whether the proportion tested is a sensitivity (its share of people with the condition flagged) or a specificity (its share of people without it not flagged). With it, goal > n counts people with the condition (for a sensitivity) or without it (for a specificity), population > prevalence is required, and the result's `screening` gives the total to recruit: each group's number divided by the prevalence (or one minus it), rounded up, as Machin, Campbell, Tan and Tan (2009, Equation 13.16) do.",
+          "enum": [
+            "sensitivity",
+            "specificity"
+          ]
+        },
         "path": {
           "description": "Mediation only: the indirect path being tested, e.g. 'X->M1->M2->Y'.",
           "type": "string"
@@ -2261,6 +2268,12 @@
               "description": "Bayes factor test only: uncertainty about each group's proportion, as the SD of a beta design prior with mean p1 (and, for group 2, p2); 0, the default, is exactly these proportions. Power is then averaged over it: the study's assurance. Must be below sqrt(p (1 - p)) for both.",
               "type": "number",
               "minimum": 0
+            },
+            "prevalence": {
+              "description": "With target_test > accuracy only: the expected share of the people recruited who have the condition, as the reference standard decides it, in the sample being recruited.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
             }
           }
         },
@@ -4331,6 +4344,12 @@
               "description": "Bayes factor test only: the uncertainty about the expected proportion, as the SD of a beta design prior with mean p (0, the default, plans for exactly p).",
               "type": "number",
               "minimum": 0
+            },
+            "prevalence": {
+              "description": "With target_test > accuracy only: the expected share of the people recruited who have the condition, as the reference standard decides it, in the sample being recruited.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
             }
           }
         },
@@ -4415,6 +4434,12 @@
                   "exclusiveMaximum": 1
                 }
               }
+            },
+            "prevalence": {
+              "description": "With target_test > accuracy only: the expected share of the people recruited who have the condition, as the reference standard decides it, in the sample being recruited.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
             }
           }
         },

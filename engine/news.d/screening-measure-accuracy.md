@@ -26,3 +26,17 @@
   prints as 148 rather than 143).
 * The app's precision result screen moved from `results.R` to
   `results-precision.R`, and shows known differences beside departures.
+* Testing a screening measure's sensitivity or specificity (new card
+  E80): `target_test > accuracy` ("sensitivity" or "specificity") and
+  `population > prevalence` on the basic_test templates `one_proportion`,
+  `two_proportions` and `mcnemar`. The test is the template's own, on the
+  people with (or without) the condition; the result's new `screening`
+  record gives the number to recruit (each group's number divided by its
+  share of recruits, rounded up: Machin et al., 2009, Equation 13.16) and
+  each group's binomial chance of falling short. `sample_structure()`
+  counts "participants with the condition" (or without), exported scripts
+  reproduce the number to recruit, and saved results keep the record. New
+  `R/screening.R`, tests in `test-screening.R` and the validation file
+  `test-validation-screening-tests.R` (in the basic chunk). Attrition with
+  a prevalence, and either field without the other, are refused in plain
+  words.

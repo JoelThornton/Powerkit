@@ -83,6 +83,16 @@ or the goal's n) and its \code{groups_analysed}, and \code{n_recruit} and
 \code{groups_recruit}: each group's analysed n divided by
 (1 - attrition) and rounded up. This common heuristic ignores how
 missing data will be handled (Rubin, 2025, doi:10.1002/ijop.70017);
+\item \code{screening}: \code{NA} unless \code{target_test > accuracy} is given (a
+screening measure's sensitivity or specificity, tested on the
+templates \code{one_proportion}, \code{two_proportions} or \code{mcnemar});
+otherwise a list with the \code{accuracy}, the \code{prevalence}, the \code{share}
+of recruits counted (the prevalence, or one minus it for a
+specificity), \code{n_counted} (the n with, or without, the condition)
+and its \code{groups_counted}, \code{n_recruit} and \code{groups_recruit} (each
+group's number divided by the share, rounded up: Machin et al.,
+2009, Equation 13.16), and \code{chance_short}, each group's binomial
+chance of fewer counted than planned at that number recruited;
 \item \code{details}: \code{NULL} for a simulated result, a sensitivity analysis or
 a backend that doesn't report them; otherwise the test at the n
 analysed, as the backend package reports it: its \code{statistic} ("t",

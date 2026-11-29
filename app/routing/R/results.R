@@ -892,6 +892,12 @@ result_sentences <- function(spec, result) {
   if (!is.null(units)) out[["detail"]] <- paste(out[["detail"]], units)
   if (!is.null(found <- mcnemar_marginal_text(spec))) out[["detail"]] <- paste(out[["detail"]],
     sprintf("From each condition's share of yes and their correlation, Powerkit worked out the shares who changed, %s.", found))
+  # A screening measure's test: n counts the people with (or without) the
+  # condition, and the number to recruit follows.
+  if (!is.null(screening_record(result))) {
+    out[] <- screening_mcnemar_words(screening_units(out, result))
+    out[["headline"]] <- paste(out[["headline"]], screening_recruit_sentence(result, spec))
+  }
   if (is_minimum_effect(spec)) out[["detail"]] <- paste(out[["detail"]], minimum_effect_sentence(spec))
   clusters <- cluster_sentence(result)
   if (!is.null(clusters)) out[["detail"]] <- paste(out[["detail"]], clusters)
@@ -2588,6 +2594,9 @@ technical_details_ui <- function(result) {
 # maintainer's decision of 17 October 2026). The engine works out the
 # number to recruit (run_spec()'s `recruitment`); this only words it.
 recruitment_lines <- function(result, spec = NULL) {
+  # A screening measure's test counts the people with (or without) the
+  # condition; the number to recruit depends on the prevalence.
+  if (is.list(result$screening)) return(screening_recruitment_lines(result, spec))
   sample_unit <- sample_description(spec)$unit
   r <- result$recruitment
   if (!is.list(r)) return(NULL)
@@ -4181,6 +4190,7 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   main <- c(main, critical_effect_sentence(result))
   if (is_meta(spec)) main <- meta_units(main)
   if (is_dyadic(spec)) main <- dyad_units(main)
+  main <- c(screening_mcnemar_words(screening_units(main, result)), screening_writeup(result, spec))
   if (identical(spec$template, "its")) main <- its_units(main, spec)
   if (identical(spec$goal$unit, "items")) main <- items_units(main, spec)
   if (identical(spec$goal$unit, "observations")) main <- observation_units(main, spec)
@@ -4453,6 +4463,7 @@ ethics_text <- function(spec, result, fields, values) {
   if (is_bayes_test(spec)) body <- gsub("not chosen by a power analysis", "not chosen by a Bayes factor design analysis", body, fixed = TRUE)
   if (is_meta(spec)) body <- meta_units(body)
   if (is_dyadic(spec)) body <- dyad_units(body)
+  body <- c(screening_units(body, result), screening_ethics_sentence(result))
   if (identical(spec$template, "its")) body <- its_units(body, spec)
   if (identical(spec$goal$unit, "items")) body <- items_units(body, spec)
   if (identical(spec$goal$unit, "observations")) body <- observation_units(body, spec)

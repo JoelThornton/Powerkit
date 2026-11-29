@@ -104,7 +104,7 @@ validation_chunks <- function() {
   list(
     corrected_counts = "test-validation-corrected-counts.R",
     replication = "test-validation-replication.R",
-    basic = c("test-validation-basic-tests.R", "test-validation-justified-alpha.R", "test-validation-critical-effect.R"),
+    basic = c("test-validation-basic-tests.R", "test-validation-justified-alpha.R", "test-validation-critical-effect.R", "test-validation-screening-tests.R"),
     welch_spreads = "test-validation-welch-spreads.R",
     variances = c("test-validation-variance-tests.R", "test-validation-mcnemar-chisq.R"),
     rmcorr = "test-validation-rmcorr.R",

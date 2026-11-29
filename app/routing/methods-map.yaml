@@ -110,6 +110,7 @@ endpoints:
   E45: model
   E46: ci
   E79: ci
+  E80: z
   E47: model
   E48: chi2
   E49: z
@@ -154,6 +155,8 @@ relations:
   - {from: E69, to: E46, label: "planned for a precise ICC instead of a test is"}
   - {from: E27, to: E77, label: "built to predict each person's risk, rather than to test one predictor, is"}
   - {from: E25, to: E79, label: "estimated among the people with a condition, as a screening measure's sensitivity, is"}
+  - {from: E25, to: E80, label: "tested among the people with a condition, as a screening measure's sensitivity, is"}
+  - {from: E80, to: E79, label: "estimated with a confidence interval rather than tested is"}
   - {from: E2, to: E-bayes, label: "judged by a Bayes factor instead of a p-value is"}
   - {from: E2, to: E61, label: "pooled across many studies is"}
   # ANOVA family

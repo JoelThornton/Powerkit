@@ -1,4 +1,4 @@
-## 2026-11-29 · A screening measure's accuracy: precision first, and both AUC methods
+## 2026-11-29 · A screening measure's accuracy: estimated or tested, and both AUC methods
 
 The first part of diagnostic accuracy (`next.md` item 13 (b); roadmap B63)
 is a card of its own, "Check how well a measure picks out people with a
@@ -6,13 +6,11 @@ condition" (E79), reached from the aim question. It plans for the width
 of confidence intervals, not for power: a validation study of a
 questionnaire against a clinical interview usually reports its
 sensitivity, specificity and AUC with intervals, rather than testing them
-against a set value. Tests of a sensitivity against a set value, and
-comparisons of two measures in different or the same people (Machin,
-Campbell, Tan and Tan, 2009, Equations 13.15 to 13.18), follow in a
-second pull request; the one- and two-proportion and McNemar's tests the
-engine already has reproduce the book's examples on the people with the
-condition (the exact one-proportion test gives 73 with the condition, the
-book's exact 133 in all at a prevalence of 0.55).
+against a set value. A second card (E80) tests a sensitivity or
+specificity against a set value, or compares two measures in different or
+the same people (Machin, Campbell, Tan and Tan, 2009, Equations 13.15 to
+13.18). The aim leads to a question of its own (A1) that chooses between
+the two.
 
 - **The prevalence is always asked for.** Sensitivity is estimated only
   from the people with the condition and specificity only from the rest,
@@ -34,3 +32,24 @@ book's exact 133 in all at a prevalence of 0.55).
   plan a normal range of a clinical measurement, which behavioural
   researchers rarely need; test norms are planned from their own
   sampling designs.
+- **Tests of a sensitivity or specificity reuse the engine's tests.** A
+  sensitivity is a proportion among the people with the condition, so the
+  one-proportion, two-proportion and McNemar tests (cards E25, E5 and E26)
+  run unchanged on those people, with `target_test > accuracy` and the
+  prevalence giving the number to recruit (no new maths). The defaults are
+  those cards': the exact binomial test (which gives the book's exact
+  total of 133 in its Example 13.3), the uncorrected z test (the book's
+  Equation 13.17, 200 in its Example 13.4) and McNemar's exact test.
+- **Two measures in the same people: the correlation is asked for, not
+  assumed.** The book's Equation 13.18 assumes the two measures' results
+  are unrelated among the people with the condition. Measures of the same
+  condition usually agree more than that, and then fewer people are
+  needed, so the card asks for that correlation (phi), with 0 described as
+  the cautious value the formula assumes. At 0 the uncorrected chi-square
+  test needs about the formula's number (27 with the condition against
+  25.6 in Example 13.4); the exact test needs 30. The book's software
+  gives a smaller total for this example (80 in all) that these methods
+  don't reproduce; its published values are left for the maintainer to
+  transcribe and compare.
+- **Attrition isn't offered with a prevalence yet**: the two would
+  compound, and the engine refuses the pair rather than choose an order.
