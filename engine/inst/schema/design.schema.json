@@ -12427,6 +12427,25 @@
                 "exclusiveMaximum": 1
               }
             },
+            "from_hazard_ratio": {
+              "description": "Optional: the effect as trials report it, group 1's proportion with the event by population > time ('p_event1', or population > p_event's first) and the hazard ratio of group 2 against group 1 ('hazard_ratio'). validate_spec() fills population > p_event from them under proportional hazards (Machin et al., 2009, Equation 8.4), replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hazard_ratio"
+              ],
+              "properties": {
+                "p_event1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                "hazard_ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
             "accrual": {
               "description": "How long recruitment takes, in the same unit (default 0: everyone starts together). People are recruited at an even rate over it.",
               "type": "number",

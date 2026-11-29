@@ -2113,7 +2113,7 @@ endpoints:
     card_points:
       - "Two questions about the time until something happens, such as relapse, dropout or disengagement, where some people may not reach the event before the study ends: whether two groups differ in how soon it happens (the log-rank test), and whether a measured score predicts how soon (a Cox regression)."
       - "Power depends on how many events you observe, not on how many people take part. A rare event, or a short follow-up, needs many more people."
-      - "For two groups you give the proportion of each who have had the event by a given time, how long recruitment takes and how long people are followed; Powerkit assumes the event's rate stays the same over time in each group (exponential times), as Hmisc's cpower() does. For a score you give its hazard ratio per SD and the proportion who will have the event."
+      - "For two groups you give the proportion of each who have had the event by a given time (or group 1's proportion and the hazard ratio, as trials report it), how long recruitment takes and how long people are followed; Powerkit assumes the event's rate stays the same over time in each group (exponential times), as Hmisc's cpower() does. For a score you give its hazard ratio per SD and the proportion who will have the event."
       - "Both are large-sample formulas, two-sided. Not calculated here yet: one-sided tests, dropout before the event that differs between groups, and hazards that change over time."
     tier: v2
     alternatives: ["a Cox regression of the group with other predictors", "a comparison of restricted mean survival times", "a parametric survival model, such as a Weibull model"]

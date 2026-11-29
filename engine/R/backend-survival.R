@@ -227,6 +227,11 @@ survival_script <- function(spec, result) {
     if (log_rank) {
       c(
         sprintf("time <- %s # the time at which the proportions with the event are given", r_code(inputs$time)),
+        if (is.list(spec$population$from_hazard_ratio)) c(
+          sprintf("# Group 1's proportion with the event (%s) and the hazard ratio entered (%s) give group 2's,",
+            format(inputs$p[1]), format(spec$population$from_hazard_ratio$hazard_ratio)),
+          "# 1 - (1 - p1)^HR, under proportional hazards (Machin et al., 2009, Equation 8.4)."
+        ),
         sprintf("p_event <- %s # proportion with the event by then: group 1, group 2", r_code(inputs$p)),
         sprintf("accrual <- %s # how long recruitment takes", r_code(inputs$accrual)),
         sprintf("follow_up <- %s # the shortest follow-up", r_code(inputs$follow_up)),

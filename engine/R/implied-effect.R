@@ -30,12 +30,14 @@
 #'   and the value is the one for equal groups). For mediation, two
 #'   proportions, a table of proportions, a one-factor MANOVA, a cluster
 #'   trial, a 2 x 2 logistic table, McNemar's test given by each
-#'   condition's share of yes and the variance tests given by SDs, a list
+#'   condition's share of yes, the variance tests given by SDs and the
+#'   log-rank test given by a hazard ratio, a list
 #'   with `kind = "derived"` and `items`, each with a `name` and a `value`:
 #'   the indirect effects (from a correlation table, the paths first), the
 #'   odds ratio, difference and Cohen's h, Cohen's w, Pillai's V, the
-#'   design effect, the interaction odds ratio, the discordant shares, or
-#'   the variances and their ratio.
+#'   design effect, the interaction odds ratio, the discordant shares, the
+#'   variances and their ratio, or for the log-rank test given by a hazard
+#'   ratio, group 2's proportion with the event.
 #' @export
 #' @examples
 #' implied_effect_size(list(
@@ -155,6 +157,13 @@ implied_derived <- function(spec) {
     if (is.character(cells)) return(NULL)
     return(out(item("share who say yes in the first condition only", cells$p_first_only),
       item("in the second only", cells$p_second_only), item("in both", cells$p_both)))
+  }
+  # The log-rank test given by a hazard ratio: group 2's proportion with
+  # the event by the time point (Machin et al., 2009, Equation 8.4).
+  if (identical(spec$template, "log_rank") && is.list(pop$from_hazard_ratio)) {
+    p2 <- log_rank_p2_from_hr(pop$from_hazard_ratio$p_event1 %||% as.numeric(unlist(pop$p_event))[1], pop$from_hazard_ratio$hazard_ratio)
+    if (is.character(p2)) return(NULL)
+    return(out(item("group 2's proportion with the event by then", p2)))
   }
   # The variance tests given by SDs: the variances (each SD squared) and
   # their ratio, the effect the tests are planned from.
