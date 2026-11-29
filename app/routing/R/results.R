@@ -896,6 +896,7 @@ result_sentences <- function(spec, result) {
     sprintf("From the correlations you entered, Powerkit worked out the paths, %s.", found))
   if (!is.null(found <- variance_sds_text(spec))) out[["detail"]] <- paste(out[["detail"]],
     sprintf("The test compares variances: %s.", found))
+  if (!is.null(found <- hazard_ratio_text(spec))) out[["detail"]] <- paste(out[["detail"]], paste0(found, "."))
   if (is_minimum_effect(spec)) out[["detail"]] <- paste(out[["detail"]], minimum_effect_sentence(spec))
   clusters <- cluster_sentence(result)
   if (!is.null(clusters)) out[["detail"]] <- paste(out[["detail"]], clusters)
@@ -1291,6 +1292,17 @@ variance_sds_text <- function(spec, implied = engine_function("implied_effect_si
   num <- function(x) format(signif(x, 4))
   sprintf("the SDs squared give a %s of %s and %s of %s, a variance ratio of %s",
     found$items[[1]]$name, num(found$items[[1]]$value), found$items[[2]]$name, num(found$items[[2]]$value), num(found$items[[3]]$value))
+}
+
+# The log-rank test given by a hazard ratio: group 2's proportion with the
+# event, as the engine works it out under proportional hazards
+# (implied_effect_size(), as on the input screen; Machin et al., 2009).
+hazard_ratio_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!identical(spec$template, "log_rank") || !is.list(spec$population$from_hazard_ratio) || is.null(implied)) return(NULL)
+  found <- implied(spec)
+  if (!identical(found$kind, "derived") || !length(found$items)) return(NULL)
+  sprintf("the hazard ratio of %s gives group 2's proportion with the event by then as %s, assuming the hazard ratio stays the same over time (Machin et al., 2009)",
+    format(spec$population$from_hazard_ratio$hazard_ratio), format(round(found$items[[1]]$value, 3), nsmall = 2))
 }
 
 units_sentence <- function(result) {
@@ -4084,6 +4096,8 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   if (!is.null(found <- mediation_correlation_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # The variance tests given by SDs: the variances they square to.
   if (!is.null(found <- variance_sds_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # The log-rank test given by a hazard ratio: group 2's proportion.
+  if (!is.null(found <- hazard_ratio_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Means and SD: the standardised effect the engine worked out from them.
   u <- result$effect_from_units
   if (!is.null(effect) && !is.null(u) && !identical(result$goal_type, "sensitivity")) {

@@ -1982,11 +1982,22 @@ forms:
           - {id: lr_time, writeup_label: "time", label: "Time at which the event shares are known", type: number, path: population.time, required: true, min_exclusive: 0,
              shown_if: {field: question, is: log_rank},
              help: "A time by which you know roughly how many have had the event, for example 12 for 12 months. Use the same unit (days, weeks, months) for every time on this screen."}
+          # Trials report a hazard ratio (input-screen review I-12, 28
+          # November 2026); the engine turns it into group 2's proportion
+          # under proportional hazards (population > from_hazard_ratio).
+          - {id: lr_given, label: "How you'll give the difference between the groups", type: select, required: true,
+             shown_if: {field: question, is: log_rank},
+             choices: {proportions: "Each group's proportion with the event by then", hazard_ratio: "Group 1's proportion with the event, and the hazard ratio"},
+             choices_shown_if: {hazard_ratio: [{field: goal, is_not: sensitivity}]},
+             choice_notes: {proportions: "The two proportions the test is planned from.", hazard_ratio: "What trials usually report. Powerkit works out group 2's proportion from these, assuming the hazard ratio stays the same over time."}}
           - {id: p_event1, writeup_label: "proportion with the event in group 1", label: "Proportion of group 1 who have had the event by then", help: "Between 0 and 1.", type: number, path: population.p_event.1, effect: true, baseline: true, min_exclusive: 0, max_exclusive: 1,
              shown_if: {field: question, is: log_rank}}
           - {id: p_event2, optional_for: [sensitivity], when_empty: same_as, same_as: p_event1, writeup_label: "proportion with the event in group 2", label: "Proportion of group 2 who have had the event by then", type: number, path: population.p_event.2, effect: true, min_exclusive: 0, max_exclusive: 1,
-             shown_if: {field: question, is: log_rank},
+             shown_if: [{field: question, is: log_rank}, {field: lr_given, is: proportions}],
              help: "Group 2's proportion by then, for example 0.25 where group 1's is 0.40."}
+          - {id: lr_hazard_ratio, writeup_label: "hazard ratio (group 2 against group 1)", label: "Hazard ratio of group 2 against group 1", type: number, path: population.from_hazard_ratio.hazard_ratio, effect: true, required: true, min_exclusive: 0,
+             shown_if: [{field: question, is: log_rank}, {field: lr_given, is: hazard_ratio}],
+             help: "Group 2's rate of the event divided by group 1's, as a Cox model or a trial report gives it: below 1 means the event comes later in group 2."}
           - {id: accrual, writeup_label: "recruitment period", label: "How long recruitment takes", type: number, path: population.accrual, required: true, min: 0,
              shown_if: {field: question, is: log_rank},
              default: 0, default_source: "0: everyone starts together (cpower() takes accrual = 0 for this, Hmisc 5.3-0)",

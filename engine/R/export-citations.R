@@ -52,6 +52,10 @@ export_citations <- function(result, format = c("text", "bibtex"), file = NULL, 
       same_as = if (!is.null(method_ref) && same_doi(method_ref, package_cit)) paste0(package, "_package")
     ),
     predictors = measured_predictors_item(result$provenance, formula_key, entries),
+    conversion = if (!is.null(result$hazard_ratio_conversion)) {
+      key <- result$hazard_ratio_conversion$reference
+      list(label = "The published relation powerkit used to turn the hazard ratio into group 2's proportion with the event", ref = entries[[key]], key = key)
+    },
     powerkit = list(
       label = "powerkit, the package that set up and checked the analysis (from its DESCRIPTION)",
       citation = package_citation("powerkit"),

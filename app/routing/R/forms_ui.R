@@ -419,7 +419,7 @@ implied_effect_shown <- function(fields, base = list()) {
   # table's Cohen's w, a MANOVA's Pillai's V, a cluster trial's design
   # effect, a 2 x 2 logistic table's interaction odds ratio, the variance
   # tests' variances from the SDs entered.
-  if (isTRUE(base$design %in% c("mediation", "cluster_trial")) ||
+  if (isTRUE(base$design %in% c("mediation", "cluster_trial", "survival")) ||
       isTRUE(base$template %in% c("two_proportions", "chi_square_independence", "chi_square_gof", "manova", "mcnemar",
         "one_variance", "two_variances", "paired_variances")) ||
       (identical(base$design, "logistic_regression") && identical(base$template, "factorial"))) return(TRUE)
