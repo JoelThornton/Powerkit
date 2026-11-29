@@ -1,7 +1,0 @@
-entries:
-  - date: "2026-11-29"
-    title: "The variance tests take SDs"
-    text: >-
-      The tests comparing variances now ask for SDs, which researchers
-      usually know, instead of variances. Powerkit squares them and shows
-      the variances it used.
