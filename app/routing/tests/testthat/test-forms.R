@@ -70,7 +70,7 @@ test_that("effect sizes start empty and are required; nothing suggests a value",
     }
     # Where the screen first asks how the effect will be given (28 November
     # 2026), that question is what's missing until it is answered.
-    route <- Filter(function(f) f$id %in% c("effect_units", "interaction_metric", "x_effects", "r2_given", "manova_metric", "chisq_metric", "p_given") &&
+    route <- Filter(function(f) f$id %in% c("effect_units", "interaction_metric", "x_effects", "r2_given", "manova_metric", "chisq_metric", "p_given", "paths_given") &&
       field_applies(f, start), form_fields(groups))
     missing <- if (length(route)) route[[1]]$label else "Powerkit doesn't fill in effect sizes"
     expect_true(any(grepl(missing, problems, fixed = TRUE)), label = ep)

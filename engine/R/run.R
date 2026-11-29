@@ -262,6 +262,11 @@
 #'     effect is one earlier study's F); otherwise [replication_bucss()]'s
 #'     list, BUCSS's sample sizes at 50% and 80% assurance. The plan's own
 #'     result still uses the estimate as published.
+#'   * `paths_from_correlations`: `NULL` unless a mediation spec gives a
+#'     correlation table (population > correlations); otherwise the
+#'     standardised `paths` (and, for parallel mediators,
+#'     `residual_correlations`) worked out from it with psych's lmCor()
+#'     and partial.r(), and that `package`.
 #'   * `clusters`: `NULL` unless the design is clustered (design
 #'     `cluster_trial`); otherwise [cluster_summary()]'s list for the n
 #'     analysed: the number of groups, the design effect and the effective
@@ -435,6 +440,7 @@ run_spec <- function(spec) {
       mediation_analysis = mediation_analysis_record(spec),
       effect_conversion = conversion_record(spec),
       group_d = group_d_record(spec),
+      paths_from_correlations = mediation_correlations_record(planned),
       recruitment = recruitment_target(spec, n_analysed),
       clusters = cluster_summary(spec, n_analysed),
       sem = sem_summary(spec),
@@ -463,6 +469,7 @@ run_spec <- function(spec) {
         packages = package_versions(c("powerkit", backend$packages, if (justified_alpha_goal(spec)) "JustifyAlpha",
           if (!is.null(spec$effect_justification$safeguard) && !isTRUE(spec$template %in% safeguard_anova_templates)) "psych",
           if (!is.null(spec$effect_justification$bias_correction)) "BUCSS",
+          if (identical(spec$design, "mediation") && !is.null(spec$population$correlations)) "psych",
           spec_conversion_package(spec))),
         started = format(started, "%Y-%m-%d %H:%M:%S %Z"),
         run_time_seconds = as.numeric(difftime(Sys.time(), started, units = "secs"))

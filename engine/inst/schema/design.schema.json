@@ -4097,6 +4097,10 @@
                   "type": "number"
                 }
               }
+            },
+            "correlations": {
+              "description": "Optional, simple, parallel and serial mediation: the correlations between X, the mediators and Y, keyed 'A<->B' (every pair), as papers report them. powerkit works out the standardised paths from them (each variable regressed on those before it in the model, psych's lmCor()) and, for parallel mediators, the residual correlations (their partial correlations given X, psych's partial.r()), replacing any given.",
+              "$ref": "#/definitions/correlation_map"
             }
           }
         }
@@ -4144,6 +4148,10 @@
             "x_prob": {
               "description": "Yes/no X only: the proportion of people in X's second level (power4mome's rbinary_rs(p1 =)). 0.5 (equal groups) if omitted. The paths from X are per SD of X, as power4mome rescales X to SD 1.",
               "$ref": "#/definitions/proportion"
+            },
+            "correlations": {
+              "description": "Optional, simple, parallel and serial mediation: the correlations between X, the mediators and Y, keyed 'A<->B' (every pair), as papers report them. powerkit works out the standardised paths from them (each variable regressed on those before it in the model, psych's lmCor()) and, for parallel mediators, the residual correlations (their partial correlations given X, psych's partial.r()), replacing any given.",
+              "$ref": "#/definitions/correlation_map"
             }
           }
         }
