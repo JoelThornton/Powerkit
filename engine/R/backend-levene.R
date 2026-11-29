@@ -129,6 +129,7 @@ levene_script <- function(spec, result) {
     "library(Spower)",
     "",
     "# Inputs ----",
+    variance_sds_comment(spec$population),
     sprintf("var1 <- %s # variance of %s in group 1 (%s)", r_code(inputs$var1), comment_text(v$Y$label), levels[1]),
     sprintf("var2 <- %s # variance in group 2 (%s)", r_code(inputs$var2), levels[2]),
     sprintf("allocation_ratio <- %s # size of group 2 relative to group 1", r_code(inputs$ratio)),

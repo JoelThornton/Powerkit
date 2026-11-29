@@ -82,6 +82,16 @@ validate_spec <- function(spec) {
       spec <- table$spec
       problems <- table$problems
     }
+    if (length(problems) == 0) {
+      sds <- apply_variance_sds(spec)
+      spec <- sds$spec
+      problems <- sds$problems
+    }
+    if (length(problems) == 0) {
+      hr <- apply_log_rank_hazard_ratio(spec)
+      spec <- hr$spec
+      problems <- hr$problems
+    }
   }
   if (length(problems) == 0) {
     problems <- schema_problems(spec)

@@ -35,13 +35,15 @@ test_that("the R-squared change gives G*Power's fixed-model power, a little abov
     0.5827, tolerance = 1e-3)
 })
 
-test_that("the R-squared change route refuses what needs the correlations", {
+test_that("the R-squared change route refuses what needs the correlations, and takes a yes/no variable", {
   with_rel <- r2_spec(0.02)
   with_rel$variables$X$reliability <- 0.8
   expect_spec_problem(with_rel, "Reliability is used with the correlations")
   binary <- r2_spec(0.02)
   binary$variables$X <- list(type = "binary", label = "Condition", levels = list("A", "B"))
-  expect_error(validate_spec(binary), class = "powerkit_spec_error")
+  # A yes/no X is taken (input-screen review of 28 November 2026, I-09):
+  # test-interaction-r2-binary.R checks its power.
+  expect_no_error(validate_spec(binary))
   expect_spec_problem(r2_spec(0.5, 0.6), "must be below 1")
   expect_false(simulated_data_available(r2_spec(0.02)))
 })

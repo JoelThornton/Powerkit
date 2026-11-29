@@ -8,6 +8,31 @@
 # "Departure 6"; name the analysis instead.
 entries:
   - date: "2026-11-29"
+    title: "Survival from a hazard ratio"
+    text: >-
+      Trials usually report a hazard ratio. The two-group survival screen
+      now takes it, with the comparison group's proportion with the event,
+      and shows the other group's proportion it gives.
+  - date: "2026-11-29"
+    title: "The variance tests take SDs"
+    text: >-
+      The tests comparing variances now ask for SDs, which researchers
+      usually know, instead of variances. Powerkit squares them and shows
+      the variances it used.
+  - date: "2026-11-29"
+    title: "Moderation with a yes/no variable from its R-squared change"
+    text: >-
+      When one of the two variables in a moderation is yes/no, such as a
+      condition, you can now give the interaction's size as the R-squared
+      it adds, as regression output reports it, instead of a set of
+      correlations.
+  - date: "2026-11-29"
+    title: "Three-way interaction from its R-squared change"
+    text: >-
+      The three-way interaction screen now takes the R-squared the
+      three-way term adds, as regression output reports it, instead of
+      nine correlations and a coefficient.
+  - date: "2026-11-29"
     title: "More confidence intervals to plan for"
     text: >-
       The card for planning a confidence interval's width now covers a

@@ -3840,22 +3840,28 @@
         },
         "population": {
           "required": [
-            "metric",
-            "r_X_Y",
-            "r_W_Y",
-            "r_Z_Y",
-            "r_XW_Y",
-            "r_XZ_Y",
-            "r_WZ_Y",
-            "r_X_W",
-            "r_X_Z",
-            "r_W_Z",
-            "b_XWZ"
+            "metric"
           ],
           "additionalProperties": false,
           "properties": {
             "metric": {
-              "const": "correlation"
+              "description": "'correlation': the interaction is given by InteractionPoweR's correlations and b_XWZ. 'r2_change': by the R-squared the three-way product adds ('r2_change', with 'r2_main'); power then comes from pwrss's F test of the product term, a fixed-model formula.",
+              "enum": [
+                "correlation",
+                "r2_change"
+              ]
+            },
+            "r2_change": {
+              "description": "With metric 'r2_change': the R-squared the product XWZ adds to a model with X, W, Z and their two-way products (the three-way interaction's R-squared change).",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "r2_main": {
+              "description": "With metric 'r2_change': the R-squared of X, W, Z and their two-way products without XWZ. 0 if not given, which gives a slightly smaller effect size, so a slightly larger sample.",
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1
             },
             "r_X_Y": {
               "$ref": "#/definitions/correlation"
@@ -3893,7 +3899,53 @@
               "exclusiveMinimum": -1,
               "exclusiveMaximum": 1
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "metric": {
+                    "const": "r2_change"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "r2_change"
+                ],
+                "properties": {
+                  "r_X_Y": false,
+                  "r_W_Y": false,
+                  "r_Z_Y": false,
+                  "r_XW_Y": false,
+                  "r_XZ_Y": false,
+                  "r_WZ_Y": false,
+                  "r_X_W": false,
+                  "r_X_Z": false,
+                  "r_W_Z": false,
+                  "b_XWZ": false
+                }
+              },
+              "else": {
+                "required": [
+                  "r_X_Y",
+                  "r_W_Y",
+                  "r_Z_Y",
+                  "r_XW_Y",
+                  "r_XZ_Y",
+                  "r_WZ_Y",
+                  "r_X_W",
+                  "r_X_Z",
+                  "r_W_Z",
+                  "b_XWZ"
+                ],
+                "properties": {
+                  "r2_change": false,
+                  "r2_main": false
+                }
+              }
+            }
+          ]
         },
         "target_test": {
           "allOf": [
@@ -5960,6 +6012,25 @@
             "metric": {
               "const": "variance"
             },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd', Y's expected SD, and 'sd0', the fixed SD it is compared with. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd",
+                "sd0"
+              ],
+              "properties": {
+                "sd": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd0": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
             "var": {
               "description": "Expected variance of Y in the population.",
               "$ref": "#/definitions/variance"
@@ -6010,6 +6081,25 @@
           "properties": {
             "metric": {
               "const": "variance"
+            },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd1' in the first group and 'sd2' in the second. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd1",
+                "sd2"
+              ],
+              "properties": {
+                "sd1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
             },
             "var1": {
               "description": "Variance of Y in the first group.",
@@ -6074,6 +6164,25 @@
           "properties": {
             "metric": {
               "const": "variance"
+            },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd1' at the first measurement and 'sd2' at the second. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd1",
+                "sd2"
+              ],
+              "properties": {
+                "sd1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
             },
             "var1": {
               "description": "Variance of Y in the first measurement.",
@@ -12381,6 +12490,25 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "exclusiveMaximum": 1
+              }
+            },
+            "from_hazard_ratio": {
+              "description": "Optional: the effect as trials report it, group 1's proportion with the event by population > time ('p_event1', or population > p_event's first) and the hazard ratio of group 2 against group 1 ('hazard_ratio'). validate_spec() fills population > p_event from them under proportional hazards (Machin et al., 2009, Equation 8.4), replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hazard_ratio"
+              ],
+              "properties": {
+                "p_event1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                "hazard_ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
               }
             },
             "accrual": {

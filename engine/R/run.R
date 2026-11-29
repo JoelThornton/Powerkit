@@ -257,6 +257,10 @@
 #'     `converted` effect with its `effect_name`, `function_used` and
 #'     `package`; `earlier` is `TRUE` when the spec keeps a result an
 #'     earlier powerkit converted differently (`now` is this version's).
+#'   * `hazard_ratio_conversion`: `NULL` unless a log-rank spec gives its
+#'     effect as a hazard ratio (`population > from_hazard_ratio`);
+#'     otherwise `p_event1`, `hazard_ratio`, the `p_event2` they give under
+#'     proportional hazards and the `reference` (a refs.bib key).
 #'   * `safeguard`: `NULL` unless the effect justification uses safeguard
 #'     power; otherwise [safeguard_effect()]'s list for the earlier study's
 #'     estimate, with `lower` the effect size the calculation used.
@@ -454,6 +458,7 @@ run_spec <- function(spec) {
       effect_conversion = conversion_record(spec),
       group_d = group_d_record(spec),
       paths_from_correlations = mediation_correlations_record(planned),
+      hazard_ratio_conversion = log_rank_hazard_ratio_record(planned),
       recruitment = recruitment_target(spec, n_analysed),
       screening = screening_target(spec, n_analysed),
       clusters = cluster_summary(spec, n_analysed),

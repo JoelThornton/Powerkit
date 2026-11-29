@@ -1312,7 +1312,7 @@ endpoints:
       - "You give correlations, as for two scores; the yes/no variable's correlation with Y is a point-biserial correlation, and the result shows the difference between the groups it implies."
       - "The two groups are taken as equal in size (InteractionPoweR has no unequal split for interactions)."
       - "Reliability is asked for the score and the outcome only, not for the yes/no variable. When both X and W are yes/no, use the 2 x 2 ANOVA."
-    inputs: ["Which variable is yes/no, and what you call X, W and Y", "Correlations: X with Y, W with Y, the interaction XW with Y, and X with W", "Optional: reliability of the score variable and of Y"]
+    inputs: ["Which variable is yes/no, and what you call X, W and Y", "The interaction's size: the R-squared it adds, or the correlations of X, W and the interaction XW with Y", "Optional: reliability of the score variable and of Y"]
     tier: MVP
     alternatives: ["a latent-variable interaction model that allows for measurement error", "for a randomised condition, comparing the condition's effect at chosen levels of the moderator"]
   E16:
@@ -1665,16 +1665,16 @@ endpoints:
     technical_name: "Three-way interaction"
     plain_name: "Does an interaction itself depend on a third variable?"
     template: "regression_interaction / three_way"
-    backend: "InteractionPoweR: power_interaction_3way_r2() (analytic, with reliabilities)"
+    backend: "InteractionPoweR: power_interaction_3way_r2() (analytic, with reliabilities); pwrss: power.f.regression() for the R-squared change"
     method: Formula
     status: runs_validation_in_progress
     validation: {file: test-validation-three-way.R, note: "Matches InteractionPoweR called directly, and gives power equal to alpha with no three-way effect, in the engine's tests. Not yet checked against a published example."}
     card_points:
       - "Tests whether the interaction of X and W on Y changes with a third score, Z: the three-way product XWZ, in a regression with every lower-order term."
-      - "You give the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; reliabilities below 1 allow for measurement error."
-      - "Power comes from InteractionPoweR's formula, without simulating studies. Studies that sample the predictors afresh have a little less power than it gives: in a checked example about 5% more people were needed, as the result says."
+      - "You give the R-squared the three-way term adds, as regression output reports it, or the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; with the correlations, reliabilities below 1 allow for measurement error."
+      - "Power comes from a formula, without simulating studies: InteractionPoweR's for the correlations, the fixed-model regression formula for the R-squared change. Studies that sample the predictors afresh have a little less power than these give: in a checked example about 5% more people were needed, as the result says."
       - "All four variables are scores; a yes/no X, W or Z isn't covered yet."
-    inputs: ["Correlations of X, W, Z and Y, and of the products XW, XZ and WZ with Y", "The three-way effect (coefficient of the product of the standardised X, W and Z)", "Optional: reliability of X, W, Z and Y"]
+    inputs: ["The three-way interaction's size: the R-squared it adds, or the correlations of X, W, Z and their products with Y and the coefficient of the product of the standardised X, W and Z", "Optional: reliability of X, W, Z and Y"]
     tier: v2
     alternatives: ["a two-way interaction, if the third variable is a covariate rather than a moderator"]
   E32:
@@ -2122,7 +2122,7 @@ endpoints:
     card_points:
       - "Two questions about the time until something happens, such as relapse, dropout or disengagement, where some people may not reach the event before the study ends: whether two groups differ in how soon it happens (the log-rank test), and whether a measured score predicts how soon (a Cox regression)."
       - "Power depends on how many events you observe, not on how many people take part. A rare event, or a short follow-up, needs many more people."
-      - "For two groups you give the proportion of each who have had the event by a given time, how long recruitment takes and how long people are followed; Powerkit assumes the event's rate stays the same over time in each group (exponential times), as Hmisc's cpower() does. For a score you give its hazard ratio per SD and the proportion who will have the event."
+      - "For two groups you give the proportion of each who have had the event by a given time (or group 1's proportion and the hazard ratio, as trials report it), how long recruitment takes and how long people are followed; Powerkit assumes the event's rate stays the same over time in each group (exponential times), as Hmisc's cpower() does. For a score you give its hazard ratio per SD and the proportion who will have the event."
       - "Both are large-sample formulas, two-sided. Not calculated here yet: one-sided tests, dropout before the event that differs between groups, and hazards that change over time."
     tier: v2
     alternatives: ["a Cox regression of the group with other predictors", "a comparison of restricted mean survival times", "a parametric survival model, such as a Weibull model"]
@@ -2369,7 +2369,7 @@ endpoints:
     card_points:
       - "Compares how spread out one group's scores are (their variance, the SD squared) with a fixed value, such as a published norm."
       - "Calculated exactly."
-    inputs: ["Your outcome's name", "The expected variance and the fixed value"]
+    inputs: ["Your outcome's name", "The expected SD and the fixed value"]
     tier: v2
     alternatives: ["the one-sample t-test, if your hypothesis is about the average rather than the spread"]
   E53:
@@ -2386,7 +2386,7 @@ endpoints:
       - "Groups of equal size only."
       - "Three tests: the Brown-Forsythe test (chosen to start with), Levene's test, or the F test. You choose on the input screen."
       - "The F test is calculated exactly and assumes normal scores; with skewed or heavy-tailed scores it finds differences that aren't there. The Brown-Forsythe and Levene tests don't assume normal scores, and are simulated on the score shape you choose."
-    inputs: ["Names of the two groups and the outcome", "The expected variance in each group", "The F test, Levene's test or the Brown-Forsythe test"]
+    inputs: ["Names of the two groups and the outcome", "The expected SD in each group", "The F test, Levene's test or the Brown-Forsythe test"]
     tier: v2
     alternatives: ["the independent-samples t-test, if your hypothesis is about the average rather than the spread"]
   E57:
@@ -2402,7 +2402,7 @@ endpoints:
       - "Compares how spread out the same people's scores are on two occasions or in two conditions, for example whether reaction times become more consistent after training."
       - "Because the same people give both measurements, the test (Pitman and Morgan's) allows for how strongly the two correlate: you give that correlation too."
       - "The answer is simulated, so it carries a little random error."
-    inputs: ["Names of the two measurements and the outcome", "The expected variance at each measurement, and how strongly the two correlate"]
+    inputs: ["Names of the two measurements and the outcome", "The expected SD at each measurement, and how strongly the two correlate"]
     tier: v2
     alternatives: ["the paired t-test, if your hypothesis is about the average rather than the spread"]
   E59:

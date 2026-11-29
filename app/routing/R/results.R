@@ -894,6 +894,9 @@ result_sentences <- function(spec, result) {
     sprintf("From each condition's share of yes and their correlation, Powerkit worked out the shares who changed, %s.", found))
   if (!is.null(found <- mediation_correlation_text(spec))) out[["detail"]] <- paste(out[["detail"]],
     sprintf("From the correlations you entered, Powerkit worked out the paths, %s.", found))
+  if (!is.null(found <- variance_sds_text(spec))) out[["detail"]] <- paste(out[["detail"]],
+    sprintf("The test compares variances: %s.", found))
+  if (!is.null(found <- hazard_ratio_text(spec))) out[["detail"]] <- paste(out[["detail"]], paste0(found, "."))
   # A screening measure's test: n counts the people with (or without) the
   # condition, and the number to recruit follows.
   if (!is.null(screening_record(result))) {
@@ -1282,6 +1285,30 @@ mediation_correlation_text <- function(spec, implied = engine_function("implied_
   if (!length(paths)) return(NULL)
   sprintf("giving standardised paths %s (the psych package's lmCor())",
     paste(vapply(paths, function(i) sprintf("%s = %s", sub("^path ", "", i$name), format(round(i$value, 3), nsmall = 2)), ""), collapse = ", "))
+}
+
+# The variance tests given by SDs: the variances (each SD squared) and
+# their ratio, as the engine works them out (implied_effect_size(), as on
+# the input screen).
+variance_sds_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!isTRUE(spec$template %in% c("one_variance", "two_variances", "paired_variances")) ||
+      !is.list(spec$population$from_sds) || is.null(implied)) return(NULL)
+  found <- implied(spec)
+  if (!identical(found$kind, "derived") || length(found$items) < 3) return(NULL)
+  num <- function(x) format(signif(x, 4))
+  sprintf("the SDs squared give a %s of %s and %s of %s, a variance ratio of %s",
+    found$items[[1]]$name, num(found$items[[1]]$value), found$items[[2]]$name, num(found$items[[2]]$value), num(found$items[[3]]$value))
+}
+
+# The log-rank test given by a hazard ratio: group 2's proportion with the
+# event, as the engine works it out under proportional hazards
+# (implied_effect_size(), as on the input screen; Machin et al., 2009).
+hazard_ratio_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!identical(spec$template, "log_rank") || !is.list(spec$population$from_hazard_ratio) || is.null(implied)) return(NULL)
+  found <- implied(spec)
+  if (!identical(found$kind, "derived") || !length(found$items)) return(NULL)
+  sprintf("the hazard ratio of %s gives group 2's proportion with the event by then as %s, assuming the hazard ratio stays the same over time (Machin et al., 2009)",
+    format(spec$population$from_hazard_ratio$hazard_ratio), format(round(found$items[[1]]$value, 3), nsmall = 2))
 }
 
 units_sentence <- function(result) {
@@ -2121,6 +2148,7 @@ explore_effect <- function(spec) {
       one("r2_full", "R-squared with all the predictors", round(reduced + 0.005, 3), round(min(0.95, reduced + 0.5), 3), null = reduced)
     },
     "regression_interaction/two_way" = if (identical(pop$metric, "r2_change")) one("r2_change", "R-squared change", 0.002, 0.2),
+    "regression_interaction/three_way" = if (identical(pop$metric, "r2_change")) one("r2_change", "R-squared change", 0.002, 0.2),
     "logistic_regression/single_predictor" = ratio_range("odds_ratio", "Odds ratio"),
     "poisson_regression/single_predictor_count" = if (identical(spec$target_test$method, "wald_z")) ratio_range("rate_ratio", "Rate ratio"),
     NULL)
@@ -4075,6 +4103,10 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   if (!is.null(found <- mcnemar_marginal_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Mediation from a correlation table: the paths worked out from it.
   if (!is.null(found <- mediation_correlation_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # The variance tests given by SDs: the variances they square to.
+  if (!is.null(found <- variance_sds_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # The log-rank test given by a hazard ratio: group 2's proportion.
+  if (!is.null(found <- hazard_ratio_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Means and SD: the standardised effect the engine worked out from them.
   u <- result$effect_from_units
   if (!is.null(effect) && !is.null(u) && !identical(result$goal_type, "sensitivity")) {

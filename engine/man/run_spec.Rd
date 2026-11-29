@@ -59,6 +59,10 @@ the effect from another form; otherwise the form (\code{from},
 \code{converted} effect with its \code{effect_name}, \code{function_used} and
 \code{package}; \code{earlier} is \code{TRUE} when the spec keeps a result an
 earlier powerkit converted differently (\code{now} is this version's).
+\item \code{hazard_ratio_conversion}: \code{NULL} unless a log-rank spec gives its
+effect as a hazard ratio (\code{population > from_hazard_ratio});
+otherwise \code{p_event1}, \code{hazard_ratio}, the \code{p_event2} they give under
+proportional hazards and the \code{reference} (a refs.bib key).
 \item \code{safeguard}: \code{NULL} unless the effect justification uses safeguard
 power; otherwise \code{\link[=safeguard_effect]{safeguard_effect()}}'s list for the earlier study's
 estimate, with \code{lower} the effect size the calculation used.

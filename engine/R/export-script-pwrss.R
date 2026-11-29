@@ -38,7 +38,13 @@ pwrss_script_inputs <- function(spec) {
   )
   switch(
     pwrss_key(spec),
-    interaction_r2_change = c(
+    interaction_r2_change = if (identical(spec$template, "three_way")) c(
+      sprintf("r2_change <- %s # R-squared the interaction %s x %s x %s adds", r_code(pop$r2_change), comment_text(v$X$label), comment_text(v$W$label), comment_text(v$Z$label)),
+      sprintf("r2_main <- %s # R-squared of %s, %s, %s and their two-way products without it", r_code(pop$r2_main %||% 0), comment_text(v$X$label), comment_text(v$W$label), comment_text(v$Z$label)),
+      "# pwrss turns r.squared.change into f^2 = r / (1 - r); the partial R-squared",
+      "# change gives Cohen's f^2 = r2_change / (1 - r2_main - r2_change).",
+      "partial <- r2_change / (1 - r2_main)"
+    ) else c(
       sprintf("r2_change <- %s # R-squared the interaction %s x %s adds", r_code(pop$r2_change), comment_text(v$X$label), comment_text(v$W$label)),
       sprintf("r2_main <- %s # R-squared of %s and %s without the interaction", r_code(pop$r2_main %||% 0), comment_text(v$X$label), comment_text(v$W$label)),
       "# pwrss turns r.squared.change into f^2 = r / (1 - r); the partial R-squared",
@@ -310,7 +316,9 @@ pwrss_script_call_lines <- function(spec, inputs) {
   call <- switch(
     pwrss_key(spec),
     interaction_r2_change = list(head = "power.f.regression( # F test of the interaction term, a fixed model", args = c(
-      "r.squared.change = partial", "k.total = 3 # X, W and their product", "k.tested = 1 # the product",
+      "r.squared.change = partial",
+      if (identical(spec$template, "three_way")) "k.total = 7 # X, W, Z, their three two-way products and XWZ" else "k.total = 3 # X, W and their product",
+      if (identical(spec$template, "three_way")) "k.tested = 1 # the three-way product" else "k.tested = 1 # the product",
       "n = n_total", "alpha = alpha", "verbose = 0"
     )),
     anova_eta_squared = if (isTRUE(eta_anova_design(spec)$mixed)) {

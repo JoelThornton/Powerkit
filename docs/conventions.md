@@ -1070,7 +1070,7 @@ repeated.
 | E52, E53, E57 variance tests | Normal scores for the chi-square and F tests | E53: F, Levene's, Brown-Forsythe (default, Departure 32), shape | Fine |
 | E59 MANOVA | Equal groups, Pillai's trace | Pillai's trace (Hotelling's T² with two groups) or PERMANOVA; shape | Fine |
 | E60 one-sample Hotelling's T² | — | — | Fine |
-| E9, E15, E31 regression interactions | OLS t test of the product term | Reliabilities; R-squared change or correlations (E9) | Fine (Known differences 1 and 17) |
+| E9, E15, E31 regression interactions | OLS t test of the product term | Reliabilities; R-squared change or correlations (E9, E15, E31) | Fine (Known differences 1 and 17) |
 | E10, E11, E12, E16 mediation | Residuals of parallel mediators free (Departure 7) | Maximum likelihood with a Monte Carlo interval (default; Departure 6, Known difference 14), maximum likelihood or ordinary regression (PROCESS-style) with a percentile bootstrap, and a quick joint-significance estimate | Fine |
 | E42, E39 mediation, X in groups or a yes/no or ordered mediator | Monte Carlo interval (E42); delta-method natural indirect effect (E39) | X, M and Y types (E39) | Fine |
 | E13, E14, E17, E38, E40 moderated mediation | Monte Carlo interval; W standardised; the interactions as products of standardised variables (stated on the form since 22 November 2026) | Model, X and W types | Fine |
@@ -2708,21 +2708,38 @@ Wired into the app on 18 October 2026 (E25, E26).*
   instead, and uses lambda = f^2 (N - 3) on N - 3 denominator df (its
   source, InteractionPoweR 0.2.4), so it gives slightly less power for the
   same interaction. Given by its correlations, powerkit simulates instead
-  (Known difference 1), which is slightly lower again.
+  (Known difference 1), which is slightly lower again. The same formula
+  serves a yes/no X or W (E15, since 29 November 2026): the fixed-model F
+  test treats the predictors as given, so its power depends on the
+  R-squared values and N alone, whatever the predictors' distribution
+  [GP-man, 14, 14.5, pp. 36-38]; InteractionPoweR's formula, which assumes
+  continuous normal variables, is not used for it.
+  A three-way interaction given by its R-squared change (E31, since 29
+  November 2026) takes the same formula for the product XWZ in a model
+  with seven terms (X, W, Z, their three two-way products and XWZ):
+  F(1, N - 8), against InteractionPoweR's `power_interaction_3way_r2()`,
+  which differs from it in the same two ways (InteractionPoweR 0.2.4's
+  source: f^2 = (R2_full - R2_null) / (1 - R2_null), lambda = f^2 times
+  its denominator df).
 - **Size:** for r(X,Y) = r(W,Y) = r(X,W) = .2 and r(XW,Y) = .15 (an
   R-squared change of .0225 over .0667): 59.9% against 58.3% at N = 200,
   34.3% against 32.8% at N = 100 and 88.0% against 87.0% at N = 400.
+  Three-way, for every correlation among X, W, Z and Y .2, each two-way
+  product's .1 and b_XWZ .1 (InteractionPoweR's R-squared change .0114
+  over .1062): 61.9% against 60.6% at N = 400, 91.2% against 90.6% at
+  N = 853 and 97.5% against 97.3% at N = 1,200.
 - **Test:** `engine/tests/testthat/test-backend-interaction-r2.R`, "the
   R-squared change gives G*Power's fixed-model power, a little above
-  InteractionPoweR's formula".
-- **Shown to users:** on the moderation result screen when the interaction
-  is given by its R-squared change (`app/routing/forms.yaml`,
-  `known_differences`, key "7").
-- **Methods paragraph:** "Power was calculated by the fixed-model formula
-  for an R-squared increase, as in G*Power; InteractionPoweR's formula,
-  and simulation with the predictors drawn afresh in each sample, give
-  slightly lower power for the same interaction."
-  (`known_differences_methods`, key "7").
+  InteractionPoweR's formula"; three-way,
+  `test-interaction-r2-three-way.R`, "the three-way R-squared change
+  gives the fixed-model power, a little above InteractionPoweR's
+  formula".
+- **Shown to users:** on the moderation and three-way interaction result
+  screens when the interaction is given by its R-squared change
+  (`app/routing/forms.yaml`, `known_differences`, key "7").
+- **Methods paragraph:** `known_differences_methods`, key "7" ("Power
+  was calculated by pwrss's fixed-model formula for an R-squared
+  increase ...").
 
 ### 14. Joint power: PUMP's shifted t gives a little less power than the card with few groups
 

@@ -5,7 +5,7 @@
 
 test_that("paired variances, the trend tests, d', groups' correlations and an interrupted time series find the smallest effect by a simulated search", {
   cases <- list(
-    list(ep = "E57", extra = list(var1 = ""), label = "the smallest variance ratio you could detect", name = "variance ratio = "),
+    list(ep = "E57", extra = list(var_sd1 = ""), label = "the smallest variance ratio you could detect", name = "variance ratio = "),
     list(ep = "E66", extra = list(), label = "the smallest difference between the highest and lowest proportions you could detect",
       name = "difference between the highest and lowest proportions = "),
     list(ep = "E72", extra = list(d2 = ""), label = "the smallest difference in d' you could detect", name = "difference in d' = "),

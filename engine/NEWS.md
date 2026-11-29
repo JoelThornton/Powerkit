@@ -1,3 +1,69 @@
+# powerkit 0.82.3
+
+* Engine: the log-rank test (`survival`, `log_rank`) can be given by group
+  1's proportion with the event and the hazard ratio of group 2 against
+  group 1 (`population > from_hazard_ratio`), as trials report it.
+  `validate_spec()` works out group 2's proportion under proportional
+  hazards, 1 - (1 - p1)^HR (Machin, Campbell, Tan and Tan, 2009, Equation
+  8.4, added to refs.bib; the relation Hmisc's `cpower()` itself assumes),
+  checked against their Example 8.2. The result's new
+  `hazard_ratio_conversion` records it, the citations cite the book, the
+  exported script says how group 2's proportion was found, and
+  `implied_effect_size()` returns it (`survival-hazard-ratio.R`,
+  `test-log-rank-hazard-ratio.R`).
+* App: the two-group survival screen asks how the difference between the
+  groups is given, with nothing chosen: each group's proportion with the
+  event, or group 1's proportion and the hazard ratio (not for the
+  smallest detectable effect). The result and the write-up show group 2's
+  proportion. An analysis saved earlier opens on the two proportions
+  (`test-survival-hazard-ratio.R`).
+
+# powerkit 0.82.2
+
+* Engine: the variance tests (`one_variance`, `two_variances`,
+  `paired_variances`) take the SDs as researchers know them
+  (`population > from_sds`: `sd` and `sd0`, or `sd1` and `sd2`).
+  `validate_spec()` squares them into the variance fields the backends
+  read, so every tool that reads the spec agrees; `implied_effect_size()`
+  returns the variances and their ratio, and the exported scripts name the
+  SDs they square (`variance-sds.R`, `test-variance-sds.R`).
+* App: the one-variance, two-variance and paired-variance screens ask for
+  SDs instead of variances, and the result and write-up show the
+  variances they give. An analysis saved earlier opens with its variances
+  as SDs (`test-variance-sds.R`).
+
+# powerkit 0.82.1
+
+* Engine: moderation with a yes/no X or W (`regression_interaction`,
+  `two_way`) can be given by the interaction's R-squared change
+  (`population > metric = "r2_change"`), which was refused before. The
+  fixed-model F test of the product term (pwrss's `power.f.regression()`,
+  Known difference 7) treats the predictors as given, so its power
+  depends on the R-squared values and N only: a yes/no X gives the same
+  power as a score for the same R-squared change. Reliabilities still need
+  the correlations (`test-interaction-r2-binary.R`).
+* App: the moderation screen with a yes/no variable asks how the
+  interaction's size is given, with nothing chosen: the R-squared it adds
+  (with the main effects' R-squared), or the correlations. An analysis
+  saved earlier opens on the correlations (`test-moderation-r2-binary.R`).
+
+* Engine: a three-way regression interaction (`regression_interaction`,
+  `three_way`) can be given by the R-squared the product XWZ adds
+  (`population > metric = "r2_change"`, with `r2_change` and `r2_main`),
+  as regression output reports it. Power then comes from pwrss's
+  `power.f.regression()`, the F test of the product in a model with seven
+  terms, as the two-way route takes it; it gives slightly more power than
+  InteractionPoweR's formula for the same R-squared values (Known
+  difference 7: 91.2% against 90.6% at N = 853 in the recorded example).
+  Reliabilities still need the correlations. Sensitivity searches the
+  R-squared change, and the exported script makes the same call
+  (`test-interaction-r2-three-way.R`).
+* App: the three-way interaction screen asks how the interaction's size
+  is given, with nothing chosen: the R-squared it adds (with the
+  R-squared without it), or the correlations and the three-way
+  coefficient. Known difference 17's wording now fits both formulas. An
+  analysis saved earlier opens on the correlations (`test-three-way-r2.R`).
+
 # powerkit 0.82.0
 
 * Engine: four more estimates for precision planning (design

@@ -29,12 +29,15 @@
 #'   ANCOVA) and `equal_groups` (`TRUE` when the design has unequal groups
 #'   and the value is the one for equal groups). For mediation, two
 #'   proportions, a table of proportions, a one-factor MANOVA, a cluster
-#'   trial, a 2 x 2 logistic table and McNemar's test given by each
-#'   condition's share of yes, a list with `kind = "derived"` and `items`,
-#'   each with a `name` and a `value`: the indirect effects (from a
-#'   correlation table, the paths first), the odds ratio, difference and
-#'   Cohen's h, Cohen's w, Pillai's V, the design effect, the interaction
-#'   odds ratio, or the discordant shares.
+#'   trial, a 2 x 2 logistic table, McNemar's test given by each
+#'   condition's share of yes, the variance tests given by SDs and the
+#'   log-rank test given by a hazard ratio, a list
+#'   with `kind = "derived"` and `items`, each with a `name` and a `value`:
+#'   the indirect effects (from a correlation table, the paths first), the
+#'   odds ratio, difference and Cohen's h, Cohen's w, Pillai's V, the
+#'   design effect, the interaction odds ratio, the discordant shares, the
+#'   variances and their ratio, or for the log-rank test given by a hazard
+#'   ratio, group 2's proportion with the event.
 #' @export
 #' @examples
 #' implied_effect_size(list(
@@ -154,6 +157,25 @@ implied_derived <- function(spec) {
     if (is.character(cells)) return(NULL)
     return(out(item("share who say yes in the first condition only", cells$p_first_only),
       item("in the second only", cells$p_second_only), item("in both", cells$p_both)))
+  }
+  # The log-rank test given by a hazard ratio: group 2's proportion with
+  # the event by the time point (Machin et al., 2009, Equation 8.4).
+  if (identical(spec$template, "log_rank") && is.list(pop$from_hazard_ratio)) {
+    p2 <- log_rank_p2_from_hr(pop$from_hazard_ratio$p_event1 %||% as.numeric(unlist(pop$p_event))[1], pop$from_hazard_ratio$hazard_ratio)
+    if (is.character(p2)) return(NULL)
+    return(out(item("group 2's proportion with the event by then", p2)))
+  }
+  # The variance tests given by SDs: the variances (each SD squared) and
+  # their ratio, the effect the tests are planned from.
+  if (identical(spec$design, "basic_test") && is.list(pop$from_sds) && !is.null(variance_sd_fields(spec$template %||% ""))) {
+    sds <- vapply(names(variance_sd_fields(spec$template)), function(f) as.numeric(pop$from_sds[[f]] %||% NA)[1], numeric(1))
+    if (!all(is.finite(sds)) || any(sds <= 0)) return(NULL)
+    v <- sds^2
+    words <- switch(spec$template,
+      one_variance = c("expected variance", "the fixed variance", "ratio of the variance to the fixed value"),
+      two_variances = c("variance in group 1", "in group 2", "variance ratio (group 1 to group 2)"),
+      paired_variances = c("variance at the first measurement", "at the second", "variance ratio (first to second)"))
+    return(out(item(words[1], v[1]), item(words[2], v[2]), item(words[3], v[1] / v[2])))
   }
   if (identical(spec$design, "basic_test") && identical(pop$metric, "proportion") &&
       spec$template %in% c("chi_square_independence", "chi_square_gof")) {

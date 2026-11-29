@@ -141,7 +141,7 @@ test_that("every refs.bib entry is copied from citation() or a DOI verified with
       IntHout2014_hksj = "verified", OHagan2005_assurance = "verified",
       SchonbrodtWagenmakers2018_bfda = "verified", Schonbrodt2017_sequential = "verified",
       Perugini2025_critical = "verified", Lakens2022_justification = "verified",
-      MacCallum1996_rmsea = "verified", BlitzsteinHwang2019_probability = "verified",
+      MacCallum1996_rmsea = "verified", Machin2009_tables = "verified", BlitzsteinHwang2019_probability = "verified",
       Hautus1995_loglinear = "verified", MacCallum1999_samplesize = "verified",
       LorenzoSeva2006_congruence = "verified", Hamaker2015_riclpm = "verified",
       Mulder2023_powRICLPM = "verified",

@@ -8,9 +8,14 @@ test_that("E15 (yes/no X or W) asks for reliability of the score and outcome onl
   # The yes/no variable's reliability is never asked: X's only when W is
   # the yes/no one, and W's only when X is.
   fields <- form_fields(form_groups(forms, "E15"))
-  shown_if <- function(id) Filter(function(f) identical(f$id, id), fields)[[1]]$shown_if
-  expect_identical(shown_if("rel_X")$is, "W")
-  expect_identical(shown_if("rel_W")$is, "X")
+  # Since 29 November 2026 the reliabilities are also shown with the
+  # correlations only, so each field has a list of conditions.
+  role_shown <- function(id) {
+    conditions <- Filter(function(f) identical(f$id, id), fields)[[1]]$shown_if
+    Filter(function(cond) identical(cond$field, "binary_role"), conditions)[[1]]$is
+  }
+  expect_identical(role_shown("rel_X"), "W")
+  expect_identical(role_shown("rel_W"), "X")
 })
 
 test_that("E37 says which IRT designs aren't covered (flag F7)", {
