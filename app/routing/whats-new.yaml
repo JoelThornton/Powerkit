@@ -8,6 +8,12 @@
 # "Departure 6"; name the analysis instead.
 entries:
   - date: "2026-11-29"
+    title: "Survival from a hazard ratio"
+    text: >-
+      Trials usually report a hazard ratio. The two-group survival screen
+      now takes it, with the comparison group's proportion with the event,
+      and shows the other group's proportion it gives.
+  - date: "2026-11-29"
     title: "The variance tests take SDs"
     text: >-
       The tests comparing variances now ask for SDs, which researchers
