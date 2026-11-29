@@ -19,6 +19,9 @@ legacy_claim_values <- function(values) {
   # are given (29 November 2026); one saved earlier gave the paths. A
   # screen without the question ignores the answer.
   if (any(grepl("^p_X_M", names(values))) && is.null(values$paths_given)) values$paths_given <- "paths"
+  # Moderation with a yes/no variable asks what you have for the
+  # interaction (29 November 2026); one saved earlier gave the correlations.
+  if (!is.null(values$r_XW_Y) && is.null(values$interaction_metric)) values$interaction_metric <- "correlation"
   values
 }
 

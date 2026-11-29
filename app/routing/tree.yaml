@@ -1303,7 +1303,7 @@ endpoints:
       - "You give correlations, as for two scores; the yes/no variable's correlation with Y is a point-biserial correlation, and the result shows the difference between the groups it implies."
       - "The two groups are taken as equal in size (InteractionPoweR has no unequal split for interactions)."
       - "Reliability is asked for the score and the outcome only, not for the yes/no variable. When both X and W are yes/no, use the 2 x 2 ANOVA."
-    inputs: ["Which variable is yes/no, and what you call X, W and Y", "Correlations: X with Y, W with Y, the interaction XW with Y, and X with W", "Optional: reliability of the score variable and of Y"]
+    inputs: ["Which variable is yes/no, and what you call X, W and Y", "The interaction's size: the R-squared it adds, or the correlations of X, W and the interaction XW with Y", "Optional: reliability of the score variable and of Y"]
     tier: MVP
     alternatives: ["a latent-variable interaction model that allows for measurement error", "for a randomised condition, comparing the condition's effect at chosen levels of the moderator"]
   E16:
@@ -1656,16 +1656,16 @@ endpoints:
     technical_name: "Three-way interaction"
     plain_name: "Does an interaction itself depend on a third variable?"
     template: "regression_interaction / three_way"
-    backend: "InteractionPoweR: power_interaction_3way_r2() (analytic, with reliabilities)"
+    backend: "InteractionPoweR: power_interaction_3way_r2() (analytic, with reliabilities); pwrss: power.f.regression() for the R-squared change"
     method: Formula
     status: runs_validation_in_progress
     validation: {file: test-validation-three-way.R, note: "Matches InteractionPoweR called directly, and gives power equal to alpha with no three-way effect, in the engine's tests. Not yet checked against a published example."}
     card_points:
       - "Tests whether the interaction of X and W on Y changes with a third score, Z: the three-way product XWZ, in a regression with every lower-order term."
-      - "You give the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; reliabilities below 1 allow for measurement error."
-      - "Power comes from InteractionPoweR's formula, without simulating studies. Studies that sample the predictors afresh have a little less power than it gives: in a checked example about 5% more people were needed, as the result says."
+      - "You give the R-squared the three-way term adds, as regression output reports it, or the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; with the correlations, reliabilities below 1 allow for measurement error."
+      - "Power comes from a formula, without simulating studies: InteractionPoweR's for the correlations, the fixed-model regression formula for the R-squared change. Studies that sample the predictors afresh have a little less power than these give: in a checked example about 5% more people were needed, as the result says."
       - "All four variables are scores; a yes/no X, W or Z isn't covered yet."
-    inputs: ["Correlations of X, W, Z and Y, and of the products XW, XZ and WZ with Y", "The three-way effect (coefficient of the product of the standardised X, W and Z)", "Optional: reliability of X, W, Z and Y"]
+    inputs: ["The three-way interaction's size: the R-squared it adds, or the correlations of X, W, Z and their products with Y and the coefficient of the product of the standardised X, W and Z", "Optional: reliability of X, W, Z and Y"]
     tier: v2
     alternatives: ["a two-way interaction, if the third variable is a covariate rather than a moderator"]
   E32:

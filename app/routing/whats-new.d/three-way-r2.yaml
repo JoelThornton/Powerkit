@@ -1,0 +1,7 @@
+entries:
+  - date: "2026-11-29"
+    title: "Three-way interaction from its R-squared change"
+    text: >-
+      The three-way interaction screen now takes the R-squared the
+      three-way term adds, as regression output reports it, instead of
+      nine correlations and a coefficient.

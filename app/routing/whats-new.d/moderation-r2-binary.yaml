@@ -1,0 +1,8 @@
+entries:
+  - date: "2026-11-29"
+    title: "Moderation with a yes/no variable from its R-squared change"
+    text: >-
+      When one of the two variables in a moderation is yes/no, such as a
+      condition, you can now give the interaction's size as the R-squared
+      it adds, as regression output reports it, instead of a set of
+      correlations.

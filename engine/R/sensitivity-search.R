@@ -53,7 +53,7 @@ formula_search_kind <- function(spec) {
   if (identical(spec$design, "survival") && isTRUE(spec$template %in% c("log_rank", "cox_predictor"))) return(spec$template)
   if (identical(spec$design, "mixed_model") && identical(spec$template, "growth_curve")) return("growth_curve")
   if (identical(spec$design, "reliability") && isTRUE(spec$template %in% c("icc", "cronbach_alpha", "kappa"))) return(paste0("reliability_", spec$template))
-  if (identical(spec$design, "regression_interaction") && identical(spec$template, "three_way")) return("three_way")
+  if (identical(spec$design, "regression_interaction") && identical(spec$template, "three_way") && !identical(spec$population$metric, "r2_change")) return("three_way")
   NULL
 }
 

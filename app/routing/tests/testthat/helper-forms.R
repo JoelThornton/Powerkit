@@ -22,7 +22,7 @@ form_examples <- list(
                B_level1 = "Standard", B_level2 = "Self-compassion", Y_label = "Self-criticism score", metric = "raw",
                m11 = "20", m12 = "18", m21 = "30", m22 = "24", sd_mode = "one", sd = "8", effect = "interaction", test_version = "anova_f",
                n11 = "2", n12 = "2", n21 = "1", n22 = "1"), closing_ok),
-  E15 = c(list(binary_role = "X", X_label = "Training", X_levels = "Waitlist, Mindfulness training", W_label = "Trait anxiety",
+  E15 = c(list(interaction_metric = "correlation", binary_role = "X", X_label = "Training", X_levels = "Waitlist, Mindfulness training", W_label = "Trait anxiety",
                Y_label = "Wellbeing", r_X_Y = "0.2", r_W_Y = "-0.3", r_XW_Y = "0.15", r_X_W = "0", rel_W = "0.85"), closing_ok),
   E8 = c(list(test_version = "anova_f", group_sizes = "equal", A_label = "Group", A_level1 = "Waitlist", A_level2 = "Therapy", B_label = "Time",
               B_level1 = "Pre", B_level2 = "Post", Y_label = "Depression score", metric = "standardised",
@@ -258,7 +258,7 @@ form_examples$E44 <- c(list(X_label = "Daily stress", Y_label = "Relationship sa
                             actor = "-0.3", partner = "-0.15", apim_effect = "partner", apim_moderator = "none", r_x = "0.2", r_y = "0.3"), closing_ok)
 
 # E31: a three-way regression interaction.
-form_examples$E31 <- c(list(X_label = "Daily stress", W_label = "Social support", Z_label = "Age", Y_label = "Sleep quality",
+form_examples$E31 <- c(list(interaction_metric = "correlation", X_label = "Daily stress", W_label = "Social support", Z_label = "Age", Y_label = "Sleep quality",
                             r_X_Y = "-0.3", r_W_Y = "0.2", r_Z_Y = "-0.1", r_XW_Y = "0.1", r_XZ_Y = "0.05", r_WZ_Y = "0",
                             r_X_W = "-0.1", r_X_Z = "0.1", r_W_Z = "0", b_XWZ = "0.1", rel_X = "0.8"), closing_ok)
 
