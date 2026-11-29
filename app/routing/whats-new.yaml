@@ -7,6 +7,27 @@
 # sentence or two of text; newest first; no internal codes such as E5 or
 # "Departure 6"; name the analysis instead.
 entries:
+  - date: "2026-11-29"
+    title: "More confidence intervals to plan for"
+    text: >-
+      The card for planning a confidence interval's width now covers a
+      difference between two groups' proportions, one group's mean or a
+      change within the same people in the outcome's own units, and kappa,
+      the agreement between raters on a category.
+  - date: "2026-11-29"
+    title: "Saying when the smallest sample is already more than enough"
+    text: >-
+      Some analyses, such as the reliability tests, have a smallest sample
+      Powerkit plans for. When that sample already gives more power than
+      you asked for, the result and the write-up now say so, instead of
+      calling it the smallest number that reaches your target.
+  - date: "2026-11-29"
+    title: "Mediation from a table of correlations"
+    text: >-
+      Papers usually report how X, the mediators and the outcome correlate,
+      not standardised paths. The simple, parallel and serial mediation
+      screens now take those correlations and show the paths and indirect
+      effects they give.
   - date: "2026-11-28"
     title: "McNemar's test from each condition's share of yes"
     text: >-
@@ -2868,102 +2889,3 @@ entries:
       than only that it is missing. When your effect size comes from a
       previous study and you kept it as published, the screen now asks you
       to say why, so the write-up records it.
-  - date: "2026-10-28"
-    title: "Planning a Bayes factor t-test"
-    text: >-
-      Testing with a Bayes factor instead of a p-value? On the one-sample,
-      paired and two-group t-test screens, choose the Bayes factor t-test
-      as the test version. powerkit works out the chance that your study
-      finds strong evidence for the effect (a Bayes factor past the
-      threshold you set), and what the same study would show if there were
-      no effect.
-  - date: "2026-10-28"
-    title: "Three-factor ANOVA"
-    text: >-
-      powerkit now calculates designs with three factors crossed, such as
-      group by time by task difficulty, with any mix of factors that have
-      different people at each level and factors everyone is measured in.
-      Power the three-way interaction, a two-way interaction or one
-      factor's main effect. In the design finder, answer "Three, crossed"
-      to how many things you varied.
-  - date: "2026-10-28"
-    title: "Rank-based tests: Wilcoxon, Mann-Whitney and Kruskal-Wallis"
-    text: >-
-      Planning a rank-based test instead of a t-test or one-way ANOVA? On
-      those screens, choose the Wilcoxon signed-rank test, the
-      Mann-Whitney test or the Kruskal-Wallis test as the test version, and
-      say what shape you expect the scores to have (bell-shaped, skewed or
-      with more extreme scores). powerkit simulates the rank test itself,
-      so the answer reflects that shape.
-  - date: "2026-10-28"
-    title: "ANCOVA with two factors"
-    text: >-
-      The ANCOVA card now also covers two factors crossed, such as
-      condition by delivery, adjusting for a covariate like the before
-      score. Choose "By two factors crossed" and power either factor or the
-      interaction.
-  - date: "2026-10-28"
-    title: "Two-factor designs with the same people in every condition, and larger designs with different people"
-    text: >-
-      powerkit now calculates two-factor ANOVAs where everyone takes part
-      in every combination of the factors, such as cue by delay in a
-      reaction-time task, from 2 x 2 upwards. It also calculates two-factor
-      designs larger than 2 x 2 with different people in every group, such
-      as feedback by three levels of task difficulty. Choose either factor
-      or the interaction to power.
-  - date: "2026-10-28"
-    title: "Adjusting for a pre-test in grouped studies"
-    text: >-
-      The "People nested in groups" card can now allow for a baseline
-      score, such as a pre-test, that the analysis will adjust for. Say how
-      much of the differences between people, and between the groups'
-      averages, it explains; adjusting for a good baseline usually means
-      you need fewer groups.
-  - date: "2026-10-28"
-    title: "Power when only one condition is delivered in groups"
-    text: >-
-      The "People nested in groups" card now covers studies where people
-      are randomised one by one but one condition is delivered in groups,
-      such as group therapy compared with individual treatment. Choose it
-      under "Who is assigned to the conditions"; it works for a score or a
-      yes/no outcome.
-  - date: "2026-10-28"
-    title: "Opens faster"
-    text: >-
-      powerkit's first page appears sooner when the app has been idle,
-      because it no longer loads every calculation package before showing
-      the start screen; each one now loads when a calculation needs it.
-  - date: "2026-10-28"
-    title: "Yes/no outcomes for people nested in groups"
-    text: >-
-      The "People nested in groups" card now works for a yes/no outcome
-      too, such as passing a test or attending a session. Give the share
-      of "yes" you expect in each condition and how much the groups
-      differ, and powerkit works out the sample size or the power, for
-      groups assigned whole or for people randomised within each group.
-  - date: "2026-10-28"
-    title: "Power for group by time with three or more timepoints"
-    text: >-
-      powerkit now calculates the mixed ANOVA beyond 2 x 2: groups of
-      different people, each measured at three or more timepoints or in
-      several conditions, such as a trial with before, after and follow-up.
-      You choose the effect you care about, usually whether the change over
-      time differs between groups, and the design finder takes you there
-      when one factor is different people and the other is measured in
-      everyone.
-  - date: "2026-10-28"
-    title: "Fewer words on the screens"
-    text: >-
-      The design finder asks only once whether you want to show there's no
-      meaningful effect. Cards and input screens repeat themselves less,
-      and other tools such as G*Power are mentioned only where they would
-      give you a different answer.
-  - date: "2026-10-28"
-    title: "Power for the same people in three or more conditions"
-    text: >-
-      powerkit now calculates the repeated-measures ANOVA with one factor,
-      for studies where everyone takes part in three or more conditions or
-      is measured at three or more timepoints. You enter the mean in each
-      condition, the SD and how strongly people's scores in two conditions
-      are related, and the design finder takes you there when you say the
-      same people are in every condition.

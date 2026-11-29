@@ -207,6 +207,27 @@ test_that("a required N shows the power it actually gives (G5), with an interval
     100 * est$power, 100 * est$power_lower, 100 * est$power_upper), fixed = TRUE)
 })
 
+test_that("a required N at the design's minimum is not called the smallest that reaches the target", {
+  skip_without_run()
+  # ICC 0.9 against 0.1 with four raters needs 3 subjects for 80% power
+  # (Machin et al., 2009, Table 14.6); powerkit plans 10 at least.
+  fields <- form_fields(form_groups(forms, "E69"))
+  values <- modifyList(form_examples$E69, list(icc = "0.9", icc_null = "0.1", icc_raters = "4"))
+  spec <- build_spec(forms, "E69", fields, values)
+  spec$goal <- list(type = "sample_size", power = 0.8)
+  calc <- run_calculation(spec, run, seed = 3L)
+  expect_identical(calc$status, "ok")
+  expect_true(calc$result$n_required$at_minimum)
+  expect_match(actual_power_sentence(calc$spec, calc$result),
+    "That is more than the 80% you aimed for: 10 is the smallest sample Powerkit plans for this design, so a smaller study might also reach your target.", fixed = TRUE)
+  methods <- paste(writeup_text(forms$forms$E69, calc$spec, calc$result, fields, values), collapse = " ")
+  expect_match(methods, "the smallest sample size Powerkit plans for this design, 10 participants in total, is enough", fixed = TRUE)
+  expect_false(grepl("10 participants are needed", methods, fixed = TRUE))
+  ethics <- paste(ethics_text(calc$spec, calc$result, fields, values), collapse = " ")
+  expect_match(ethics, "It is the smallest sample size Powerkit plans for this design, and more than the 80% power we aimed for needs", fixed = TRUE)
+  expect_false(grepl("smallest number giving at least", ethics, fixed = TRUE))
+})
+
 test_that("technical details show the package's df, critical value and noncentrality, or say why not", {
   skip_without_run()
   calc <- run_calculation(light_spec("E7"), run, seed = 3L)

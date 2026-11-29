@@ -77,6 +77,11 @@ validate_spec <- function(spec) {
       spec <- marginal$spec
       problems <- marginal$problems
     }
+    if (length(problems) == 0) {
+      table <- apply_mediation_correlations(spec)
+      spec <- table$spec
+      problems <- table$problems
+    }
   }
   if (length(problems) == 0) {
     problems <- schema_problems(spec)

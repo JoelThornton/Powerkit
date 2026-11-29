@@ -31,9 +31,10 @@
 #'   proportions, a table of proportions, a one-factor MANOVA, a cluster
 #'   trial, a 2 x 2 logistic table and McNemar's test given by each
 #'   condition's share of yes, a list with `kind = "derived"` and `items`,
-#'   each with a `name` and a `value`: the indirect effects, the odds
-#'   ratio, difference and Cohen's h, Cohen's w, Pillai's V, the design
-#'   effect, the interaction odds ratio, or the discordant shares.
+#'   each with a `name` and a `value`: the indirect effects (from a
+#'   correlation table, the paths first), the odds ratio, difference and
+#'   Cohen's h, Cohen's w, Pillai's V, the design effect, the interaction
+#'   odds ratio, or the discordant shares.
 #' @export
 #' @examples
 #' implied_effect_size(list(
@@ -123,6 +124,17 @@ implied_derived <- function(spec) {
   out <- function(...) {
     items <- Filter(Negate(is.null), list(...))
     if (length(items)) list(kind = "derived", items = items)
+  }
+  # A correlation table of X, the mediators and Y: the paths it gives
+  # (mediation_paths_from_correlations(), psych's lmCor()), then the
+  # indirect effects along them.
+  if (identical(spec$design, "mediation") && is.list(pop$correlations) && isTRUE(spec$template %in% mediation_correlation_templates)) {
+    found <- mediation_paths_from_correlations(pop$correlations, mediation_correlation_nodes(spec),
+      serial = identical(spec$template, "process_6"))
+    if (is.character(found)) return(NULL)
+    paths <- lapply(names(found$paths), function(p) item(sprintf("path %s", gsub("->", " -> ", p, fixed = TRUE)), found$paths[[p]]))
+    indirect <- mediation_indirect_items(found$paths, item, out)
+    return(do.call(out, c(paths, indirect$items)))
   }
   if (identical(spec$design, "mediation") && identical(pop$metric, "standardised") && is.list(pop$paths)) {
     return(mediation_indirect_items(pop$paths, item, out))

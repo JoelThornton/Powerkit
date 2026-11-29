@@ -22,6 +22,10 @@ precision_estimate_text <- function(spec) {
     odds_ratio = sprintf("the odds ratio of %s, %s against %s", v$Y$label, v$X$levels[[2]], v$X$levels[[1]]),
     icc = sprintf("the ICC of %s", v$Y$label),
     regression_coefficient = sprintf("the standardised coefficient of %s for %s", v$X$label, v$Y$label),
+    risk_difference = sprintf("the difference in the proportion %s between %s and %s", v$Y$label, v$X$levels[[2]], v$X$levels[[1]]),
+    mean = sprintf("the mean %s", v$Y$label),
+    paired_mean_difference = sprintf("the mean change in %s from %s to %s", v$Y$label, v$X$levels[[1]], v$X$levels[[2]]),
+    kappa = sprintf("kappa (the raters' agreement on %s)", v$Y$label),
     sensitivity_specificity = diagnostic_part_text(spec, switch(spec$target_test$estimate %||% "both", both = "sensitivity and the specificity",
       spec$target_test$estimate)),
     auc = sprintf("the area under the ROC curve of %s for %s", v$X$label, v$Y$label))
@@ -43,7 +47,8 @@ precision_interval_name <- function(spec) {
     odds_ratio = switch(spec$target_test$method, indip_smooth = "independence-smoothed logit", gart = "Gart's logit", woolf = "Woolf's logit"),
     sensitivity_specificity = switch(spec$target_test$method, wilson = "Wilson", agresti_coull = "Agresti-Coull", exact = "exact (Clopper-Pearson)", wald = "Wald"),
     auc = switch(spec$target_test$method, obuchowski = "binormal (Obuchowski and McClish)", "Hanley and McNeil"),
-    mean_difference = "t", regression_coefficient = "t", icc = NULL,
+    risk_difference = switch(spec$target_test$method, newcombe = "Newcombe hybrid score", mn = "Miettinen-Nurminen", ac = "Agresti-Caffo", wald = "Wald"),
+    mean_difference = "t", regression_coefficient = "t", mean = "t", paired_mean_difference = "t", icc = NULL, kappa = NULL,
     "noncentral t")
   if (is.null(kind)) sprintf("%s confidence interval", level) else sprintf("%s %s confidence interval", level, kind)
 }
@@ -55,9 +60,10 @@ precision_people <- function(spec, n) {
     prev <- spec$population$prevalence
     return(sprintf("%s participants in total (about %s with the condition and %s without)", whole(n), whole(round(n * prev)), whole(n - round(n * prev))))
   }
-  if (spec$template %in% c("two_groups", "mean_difference", "odds_ratio")) sprintf("%s participants in total (%s per group)", whole(n), whole(n / 2)) else
+  if (spec$template %in% c("two_groups", "mean_difference", "odds_ratio", "risk_difference")) sprintf("%s participants in total (%s per group)", whole(n), whole(n / 2)) else
     if (identical(spec$template, "icc")) sprintf("%s people, each rated %s times", whole(n), whole(spec$population$raters)) else
-    if (identical(spec$template, "paired")) sprintf("%s pairs of scores", whole(n)) else sprintf("%s participants", whole(n))
+    if (identical(spec$template, "kappa")) sprintf("%s subjects, each rated by %s raters", whole(n), whole(spec$population$raters)) else
+    if (spec$template %in% c("paired", "paired_mean_difference")) sprintf("%s pairs of scores", whole(n)) else sprintf("%s participants", whole(n))
 }
 
 precision_sentences <- function(spec, result) {

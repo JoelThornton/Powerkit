@@ -2198,17 +2198,18 @@ endpoints:
     tools:
       - {name: MBESS, url: "https://cran.r-project.org/package=MBESS", what: "the ss.aipe functions, for a target confidence-interval width."}
       - {name: presize, url: "https://cran.r-project.org/package=presize", what: "precision-based sample sizes for correlations, proportions and more."}
+      - {name: kappaSize, url: "https://cran.r-project.org/package=kappaSize", what: "sample sizes for a confidence interval for kappa, from two to six raters."}
     doc_name: "Precision planning (a target confidence-interval width)"
     technical_name: "Precision analysis"
     plain_name: "Estimate an effect precisely (plan for a confidence-interval width)"
-    template: "precision / two_groups, paired, one_group, correlation, proportion, mean_difference, odds_ratio, icc or regression_coefficient"
-    backend: "MBESS: ss.aipe.smd() and ss.aipe.sm() for Cohen's d, d_z and a standardised mean (with assurance on request), ci.smd() and ci.sm() for the width at a given n; presize: prec_cor() and prec_prop() for a correlation and a proportion (by formula)"
+    template: "precision / two_groups, paired, one_group, correlation, proportion, mean_difference, odds_ratio, icc, regression_coefficient, risk_difference, mean, paired_mean_difference or kappa"
+    backend: "MBESS: ss.aipe.smd() and ss.aipe.sm() for Cohen's d, d_z and a standardised mean (with assurance on request), ci.smd() and ci.sm() for the width at a given n, and ss.aipe.reg.coef() for a regression coefficient; presize: prec_cor(), prec_prop(), prec_meandiff(), prec_or(), prec_icc(), prec_riskdiff() and prec_mean() for a correlation, a proportion, a mean difference, an odds ratio, an ICC, a difference between two proportions and a mean or paired difference; kappaSize: CIBinary(), CI3Cats(), CI4Cats() and CI5Cats() for kappa (all by formula)"
     method: "Formula (no simulation)"
     status: runs_validation_in_progress
     validation: {file: test-validation-precision.R, note: "Matches MBESS and presize called directly, and simulated intervals give the expected width and, with assurance, the chance of a narrow enough interval. Not yet checked against a published example."}
     card_points:
       - "Plans the sample size for how precisely the study estimates its result: the width of its confidence interval, instead of power."
-      - "For Cohen's d between two groups, d_z for paired scores, a standardised mean, a difference between two means in the outcome's own units, a correlation (Pearson's, Spearman's or Kendall's), a proportion, an odds ratio, an intraclass correlation or one predictor's coefficient in a multiple regression."
+      - "For Cohen's d between two groups, d_z for paired scores, a standardised mean, a mean, a difference between two means or a paired difference in the outcome's own units, a correlation (Pearson's, Spearman's or Kendall's), a proportion, a difference between two proportions, an odds ratio, an intraclass correlation, kappa (agreement between raters on a category) or one predictor's coefficient in a multiple regression."
       - "It assumes separate people (or simple pairs of scores). For people within groups, such as pupils in classes, or three or more conditions per person, the interval would be wider than this card says: Powerkit has no precision plan for those designs yet."
       - "Gives the sample size for the width you set, or the width at a given sample size. For d and standardised means you can also ask for a chance (assurance) that the interval is narrow enough."
     inputs: ["What you want to estimate", "Names", "The value you expect", "The kind of interval"]

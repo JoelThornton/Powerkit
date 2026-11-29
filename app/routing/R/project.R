@@ -15,6 +15,10 @@ legacy_claim_values <- function(values) {
   # McNemar's screen asks how the proportions are given (28 November
   # 2026); one saved earlier gave the discordant shares.
   if (!is.null(values$p_first_only) && is.null(values$p_given)) values$p_given <- "discordant"
+  # The simple, parallel and serial mediation screens ask how the effects
+  # are given (29 November 2026); one saved earlier gave the paths. A
+  # screen without the question ignores the answer.
+  if (any(grepl("^p_X_M", names(values))) && is.null(values$paths_given)) values$paths_given <- "paths"
   values
 }
 

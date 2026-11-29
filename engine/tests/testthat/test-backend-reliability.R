@@ -79,6 +79,19 @@ test_that("the ICC's exported script reproduces the exact power with base R alon
   expect_match(export_citations(result), "Donner", fixed = TRUE)
 })
 
+test_that("a required n at the design's minimum says so, rather than passing as the smallest that reaches the target", {
+  # ICC 0.9 against 0.1 with four raters: the F test reaches 80% power with
+  # 3 subjects (Machin et al., 2009, Table 14.6), below the 10 powerkit
+  # plans for a reliability design (minimum_n()).
+  spec <- reliability_spec("reliability_icc", list(type = "sample_size", power = 0.8), icc = 0.9, icc_null = 0.1, raters = 4L)
+  result <- run_spec(spec)
+  expect_equal(result$n_required$n, 10)
+  expect_true(result$n_required$at_minimum)
+  expect_gt(result$curve$power[result$curve$n == 10], 0.99)
+  # Above the minimum, nothing is added.
+  expect_null(run_spec(example_spec("reliability_icc"))$n_required$at_minimum)
+})
+
 test_that("Cronbach's alpha: the required n is statpsych's, and its help example", {
   result <- run_spec(example_spec("reliability_cronbach_alpha"))
   expect_equal(result$provenance$backend, "statpsych")

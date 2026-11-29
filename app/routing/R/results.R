@@ -892,6 +892,8 @@ result_sentences <- function(spec, result) {
   if (!is.null(units)) out[["detail"]] <- paste(out[["detail"]], units)
   if (!is.null(found <- mcnemar_marginal_text(spec))) out[["detail"]] <- paste(out[["detail"]],
     sprintf("From each condition's share of yes and their correlation, Powerkit worked out the shares who changed, %s.", found))
+  if (!is.null(found <- mediation_correlation_text(spec))) out[["detail"]] <- paste(out[["detail"]],
+    sprintf("From the correlations you entered, Powerkit worked out the paths, %s.", found))
   # A screening measure's test: n counts the people with (or without) the
   # condition, and the number to recruit follows.
   if (!is.null(screening_record(result))) {
@@ -1267,6 +1269,19 @@ mcnemar_marginal_text <- function(spec, implied = engine_function("implied_effec
   round3 <- function(x) format(round(x, 3), nsmall = 2)
   sprintf("giving %s who say yes in the first condition only and %s in the second only (the pwrss package's joint.probs.2x2())",
     round3(cells$items[[1]]$value), round3(cells$items[[2]]$value))
+}
+
+# Mediation given by a correlation table of X, the mediators and Y: the
+# standardised paths the engine works out from it (implied_effect_size(),
+# as on the input screen; psych's lmCor()).
+mediation_correlation_text <- function(spec, implied = engine_function("implied_effect_size")) {
+  if (!identical(spec$design, "mediation") || !is.list(spec$population$correlations) || is.null(implied)) return(NULL)
+  found <- implied(spec)
+  if (!identical(found$kind, "derived")) return(NULL)
+  paths <- Filter(function(i) startsWith(i$name, "path "), found$items)
+  if (!length(paths)) return(NULL)
+  sprintf("giving standardised paths %s (the psych package's lmCor())",
+    paste(vapply(paths, function(i) sprintf("%s = %s", sub("^path ", "", i$name), format(round(i$value, 3), nsmall = 2)), ""), collapse = ", "))
 }
 
 units_sentence <- function(result) {
@@ -2442,11 +2457,21 @@ actual_power_sentence <- function(spec, result) {
   }
   if (fitted) {
     return(sprintf(
-      "%s, power is about %.1f%% (95%% interval %.1f%% to %.1f%%, from the curve fitted to the simulations).",
-      who, 100 * at_n, 100 * result$n_required$power_lower, 100 * result$n_required$power_upper
+      "%s, power is about %.1f%% (95%% interval %.1f%% to %.1f%%, from the curve fitted to the simulations).%s",
+      who, 100 * at_n, 100 * result$n_required$power_lower, 100 * result$n_required$power_upper,
+      design_minimum_note(spec, result)
     ))
   }
-  sprintf("%s, power is %.1f%%.", who, 100 * at_n)
+  sprintf("%s, power is %.1f%%.%s", who, 100 * at_n, design_minimum_note(spec, result))
+}
+
+# When the design's smallest sample already gives more than the target
+# power (the engine's n_required$at_minimum), N is that minimum, not the
+# smallest sample that reaches the target: a smaller study might too.
+design_minimum_note <- function(spec, result) {
+  if (!isTRUE(result$n_required$at_minimum) || is.null(spec$goal$power)) return("")
+  sprintf(" That is more than the %s you aimed for: %s is the smallest sample Powerkit plans for this design, so a smaller study might also reach your target.",
+    percent(spec$goal$power), whole(result$n_required$n))
 }
 
 # The critical effect size (Perugini et al., 2025): the smallest observed
@@ -4048,6 +4073,8 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   # McNemar's test given by each condition's share of yes: the discordant
   # shares the engine worked out from them.
   if (!is.null(found <- mcnemar_marginal_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
+  # Mediation from a correlation table: the paths worked out from it.
+  if (!is.null(found <- mediation_correlation_text(spec))) effect <- paste0(effect %||% "", if (!is.null(effect)) "; ", found)
   # Means and SD: the standardised effect the engine worked out from them.
   u <- result$effect_from_units
   if (!is.null(effect) && !is.null(u) && !identical(result$goal_type, "sensitivity")) {
@@ -4123,7 +4150,10 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
       at_n <- result$curve$power[result$curve$n == n]
       reached <- if (length(at_n) == 1 && !simulated(result)) sprintf("; power at this sample size is %.1f%%", 100 * at_n) else ""
       c(sprintf("An a priori power analysis was conducted for %s.", test), basis,
-        sprintf(if (!is.null(result$n_required$verification)) "For a target power of %s%s, the checked sample size is %s participants in total%s%s."
+        if (isTRUE(result$n_required$at_minimum)) {
+          sprintf("For a target power of %s%s, the smallest sample size Powerkit plans for this design, %s participants in total%s, is enough%s.",
+            percent(spec$goal$power), reason, whole(n), group_text(spec, n), reached)
+        } else sprintf(if (!is.null(result$n_required$verification)) "For a target power of %s%s, the checked sample size is %s participants in total%s%s."
           else "For a target power of %s%s, %s participants are needed in total%s%s.",
           percent(spec$goal$power), reason, whole(n), group_text(spec, n), reached))
     },
@@ -4327,7 +4357,9 @@ ethics_text <- function(spec, result, fields, values) {
   pf <- percent
   at_n <- if (identical(result$goal_type, "sample_size") && is.data.frame(result$curve)) result$curve$power[result$curve$n == n]
   achieved <- if (length(at_n) == 1 && is.finite(at_n) && !simulated(result) && !is.null(spec$goal$power)) at_n
-  target_line <- if (!is.null(achieved) && abs(achieved - spec$goal$power) >= 0.0005) {
+  target_line <- if (!is.null(achieved) && isTRUE(result$n_required$at_minimum)) {
+    sprintf("It is the smallest sample size Powerkit plans for this design, and more than the %s power we aimed for needs: at this number the power is %.1f%%.", percent(spec$goal$power), 100 * achieved)
+  } else if (!is.null(achieved) && abs(achieved - spec$goal$power) >= 0.0005) {
     sprintf("It is the smallest number giving at least the %s power we aimed for; at this number the power is %.1f%%.", percent(spec$goal$power), 100 * achieved)
   }
   chance <- function(p) sprintf(
