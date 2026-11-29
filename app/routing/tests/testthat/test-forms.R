@@ -972,6 +972,36 @@ test_that("the precision card takes a raw mean difference, an odds ratio, an ICC
   }
 })
 
+test_that("the precision card takes a risk difference, a mean, a paired difference and kappa, and runs each", {
+  validate <- engine_function("validate_spec")
+  run <- engine_function("run_spec")
+  cases <- list(
+    risk_difference = list(estimate = "risk_difference", X_label = "Group", X_level1 = "Control", X_level2 = "Treatment", Y_label = "Recovered",
+      rd_p1 = "0.1", rd_p2 = "0.2", rd_method = "newcombe", width = "0.1"),
+    mean = list(estimate = "mean", Y_label = "Reaction time", mean_value = "1.05", mean_one_sd = "0.32", width = "0.1"),
+    paired_mean_difference = list(estimate = "paired_mean_difference", T_label = "Time", T_level1 = "Before", T_level2 = "After",
+      Y_label = "Blood pressure", pd_difference = "6.6", pd_sd = "6", width = "5.12"),
+    kappa = list(estimate = "kappa", Y_label = "Diagnosis", K_levels = "Absent, Present", k_proportions = "0.7, 0.3", k_raters = "2",
+      k_kappa = "0.4", width = "0.1")
+  )
+  expected_n <- c(risk_difference = 776L, mean = 160L, paired_mean_difference = 24L, kappa = 1547L)
+  for (name in names(cases)) {
+    fields <- form_fields(form_groups(forms, "E46"))
+    values <- c(cases[[name]], list(goal = "precision_n", conf_level = "0.95"), closing_ok)
+    applies <- Filter(function(f) field_applies(f, values), fields)
+    expect_length(form_problems(applies, values), 0)
+    spec <- build_spec(forms, "E46", fields, values)
+    expect_identical(spec$template, name)
+    if (!is.null(validate)) {
+      expect_s3_class(validate(spec), "powerkit_spec")
+      result <- run(spec)
+      expect_identical(result$precision$n, expected_n[[name]], label = name)
+      words <- precision_sentences(spec, result)
+      expect_match(words[["headline"]], "expected to be no wider than", fixed = TRUE)
+    }
+  }
+})
+
 test_that("the participants-and-items card can plan the number of items for a fixed number of participants", {
   validate <- engine_function("validate_spec")
   fields <- form_fields(form_groups(forms, "E33"))

@@ -4849,7 +4849,9 @@ forms:
   # confidence-interval width, or the width at a given sample size, not
   # power. Cohen's d, a standardised mean and d_z by MBESS (ss.aipe.smd(),
   # ss.aipe.sm()); a correlation and a proportion by presize (prec_cor(),
-  # prec_prop()). The engine's design "precision".
+  # prec_prop()). A risk difference and a mean or paired difference in raw
+  # units by presize (prec_riskdiff(), prec_mean()) and kappa by kappaSize
+  # (29 November 2026). The engine's design "precision".
   E46:
     methods_name: "a confidence interval"
     tool: precision
@@ -4864,7 +4866,9 @@ forms:
              choices: {two_groups: "A difference between two groups, as Cohen's d", paired: "A change or difference within the same people, as d_z (pairs of scores)",
                        one_group: "One group's mean against a fixed value, in SDs", correlation: "A correlation", proportion: "A proportion (for example, how many people report burnout)",
                        mean_difference: "A difference between two groups' means, in the outcome's own units", odds_ratio: "An odds ratio between two groups (a yes/no outcome)",
-                       icc: "An intraclass correlation (agreement between raters, or test-retest)", regression_coefficient: "One predictor's standardised coefficient in a multiple regression"},
+                       icc: "An intraclass correlation (agreement between raters, or test-retest)", regression_coefficient: "One predictor's standardised coefficient in a multiple regression",
+                       risk_difference: "A difference between two groups' proportions (a yes/no outcome), in percentage points", mean: "One group's mean, in the outcome's own units",
+                       paired_mean_difference: "A change or difference within the same people, in the outcome's own units (pairs of scores)", kappa: "Agreement between raters on a category: kappa"},
              sets: {two_groups: [{path: variables.X.type, value: binary}, {path: variables.Y.type, value: continuous}, {path: population.metric, value: standardised}, {path: target_test.method, value: noncentral_t}],
                     paired: [{path: variables.X.type, value: within_factor}, {path: variables.Y.type, value: continuous}, {path: population.metric, value: standardised}, {path: target_test.method, value: noncentral_t}],
                     one_group: [{path: variables.Y.type, value: continuous}, {path: population.metric, value: standardised}, {path: target_test.method, value: noncentral_t}],
@@ -4873,18 +4877,24 @@ forms:
                     mean_difference: [{path: variables.X.type, value: binary}, {path: variables.Y.type, value: continuous}, {path: population.metric, value: raw}, {path: target_test.method, value: t}],
                     odds_ratio: [{path: variables.X.type, value: binary}, {path: variables.Y.type, value: binary}, {path: variables.Y.levels, value: ["No", "Yes"]}, {path: population.metric, value: probability}],
                     icc: [{path: variables.Y.type, value: continuous}, {path: population.metric, value: standardised}, {path: target_test.method, value: approximate}],
-                    regression_coefficient: [{path: variables.X.type, value: continuous}, {path: variables.Y.type, value: continuous}, {path: population.metric, value: standardised}, {path: target_test.method, value: t}]}}
+                    regression_coefficient: [{path: variables.X.type, value: continuous}, {path: variables.Y.type, value: continuous}, {path: population.metric, value: standardised}, {path: target_test.method, value: t}],
+                    risk_difference: [{path: variables.X.type, value: binary}, {path: variables.Y.type, value: binary}, {path: variables.Y.levels, value: ["No", "Yes"]}, {path: population.metric, value: probability}],
+                    mean: [{path: variables.Y.type, value: continuous}, {path: population.metric, value: raw}, {path: target_test.method, value: t}],
+                    paired_mean_difference: [{path: variables.X.type, value: within_factor}, {path: variables.Y.type, value: continuous}, {path: population.metric, value: raw}, {path: target_test.method, value: t}],
+                    kappa: [{path: variables.Y.type, value: categorical}, {path: population.metric, value: kappa}, {path: target_test.method, value: kappa_chi_square}]}}
       - input: "Names"
         fields:
-          - {id: X_label, label: "What the groups are", help: "For example, condition.", type: text, path: variables.X.label, required: true, shown_if: {field: estimate, is_one_of: [two_groups, mean_difference, odds_ratio]}}
-          - {id: X_level1, label: "Group 1", type: text, path: variables.X.levels.1, required: true, shown_if: {field: estimate, is_one_of: [two_groups, mean_difference, odds_ratio]}}
-          - {id: X_level2, label: "Group 2", type: text, path: variables.X.levels.2, required: true, shown_if: {field: estimate, is_one_of: [two_groups, mean_difference, odds_ratio]}}
-          - {id: T_label, label: "What the two measurements are", help: "For example, time.", type: text, path: variables.X.label, required: true, shown_if: {field: estimate, is: paired}}
-          - {id: T_level1, label: "First measurement", type: text, path: variables.X.levels.1, required: true, shown_if: {field: estimate, is: paired}}
-          - {id: T_level2, label: "Second measurement", type: text, path: variables.X.levels.2, required: true, shown_if: {field: estimate, is: paired}}
+          - {id: X_label, label: "What the groups are", help: "For example, condition.", type: text, path: variables.X.label, required: true, shown_if: {field: estimate, is_one_of: [two_groups, mean_difference, odds_ratio, risk_difference]}}
+          - {id: X_level1, label: "Group 1", type: text, path: variables.X.levels.1, required: true, shown_if: {field: estimate, is_one_of: [two_groups, mean_difference, odds_ratio, risk_difference]}}
+          - {id: X_level2, label: "Group 2", type: text, path: variables.X.levels.2, required: true, shown_if: {field: estimate, is_one_of: [two_groups, mean_difference, odds_ratio, risk_difference]}}
+          - {id: T_label, label: "What the two measurements are", help: "For example, time.", type: text, path: variables.X.label, required: true, shown_if: {field: estimate, is_one_of: [paired, paired_mean_difference]}}
+          - {id: T_level1, label: "First measurement", type: text, path: variables.X.levels.1, required: true, shown_if: {field: estimate, is_one_of: [paired, paired_mean_difference]}}
+          - {id: T_level2, label: "Second measurement", type: text, path: variables.X.levels.2, required: true, shown_if: {field: estimate, is_one_of: [paired, paired_mean_difference]}}
           - {id: C_label, label: "First variable", type: text, path: variables.X.label, required: true, shown_if: {field: estimate, is: correlation}}
           - {id: P_label, label: "The predictor (X)", type: text, path: variables.X.label, required: true, shown_if: {field: estimate, is: regression_coefficient}}
-          - {id: Y_label, label: "The outcome", help: "For a correlation, the second variable; for a proportion, what is counted.", type: text, path: variables.Y.label, required: true}
+          - {id: Y_label, label: "The outcome", help: "For a correlation, the second variable; for a proportion, what is counted; for kappa, what the raters judge.", type: text, path: variables.Y.label, required: true}
+          - {id: K_levels, label: "The categories raters choose from, separated by commas", help: "Between 2 and 5.", type: levels, path: variables.Y.levels, required: true,
+             shown_if: {field: estimate, is: kappa}}
       - input: "The value you expect"
         fields:
           - {id: d, writeup_label: "expected d", label: "The Cohen's d you expect (group 2 minus group 1, in SDs)", type: number, path: population.d, effect: true,
@@ -4917,6 +4927,24 @@ forms:
              shown_if: {field: estimate, is: regression_coefficient}}
           - {id: reg_predictors, label: "Predictors in the model, X included", type: number, path: population.predictors, required: true, min: 1, integer: true,
              shown_if: {field: estimate, is: regression_coefficient}}
+          - {id: rd_p1, writeup_label: "expected proportion in group 1", label: "The proportion of 'yes' you expect in group 1", type: number, path: population.p1, effect: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: estimate, is: risk_difference}}
+          - {id: rd_p2, writeup_label: "expected proportion in group 2", label: "Expected proportion of 'yes' in group 2", help: "The difference is group 2's proportion minus group 1's. Intervals are widest near 0.5, so values nearer 0.5 are the cautious guess.", type: number, path: population.p2, effect: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: estimate, is: risk_difference}}
+          - {id: mean_value, writeup_label: "expected mean", label: "The mean you expect, in the outcome's units", help: "It sets where the interval sits, not how wide it is.", type: number, path: population.mean, effect: true,
+             shown_if: {field: estimate, is: mean}}
+          - {id: mean_one_sd, writeup_label: "expected SD", label: "The outcome's SD", help: "The width depends on it: a larger SD gives a wider interval, so a larger guess is the cautious one.", type: number, path: population.sd, effect: true, min_exclusive: 0,
+             shown_if: {field: estimate, is: mean}}
+          - {id: pd_difference, writeup_label: "expected mean difference", label: "The mean difference you expect (second measurement minus first), in the outcome's units", help: "It sets where the interval sits, not how wide it is.", type: number, path: population.difference, effect: true,
+             shown_if: {field: estimate, is: paired_mean_difference}}
+          - {id: pd_sd, writeup_label: "SD of the differences", label: "The SD of the differences between the two measurements", help: "Not the SD of either measurement: the spread of each person's change. A larger guess is the cautious one.", type: number, path: population.sd_difference, effect: true, min_exclusive: 0,
+             shown_if: {field: estimate, is: paired_mean_difference}}
+          - {id: k_proportions, in_effect_text: true, writeup_label: "share of subjects in each category", label: "Share of subjects in each category", help: "In the same order, separated by commas. They add up to 1.", type: numbers, per_levels: K_levels, path: population.proportions, required: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: estimate, is: kappa}}
+          - {id: k_raters, in_effect_text: true, writeup_label: "number of raters", label: "Number of raters who rate every subject", help: "Between 2 and 6.", type: number, path: population.raters, required: true, min: 2, max: 6, integer: true,
+             shown_if: {field: estimate, is: kappa}}
+          - {id: k_kappa, writeup_label: "expected kappa", label: "The kappa you expect", help: "The interval planned for runs from kappa minus half the width to kappa plus half, so it must stay between 0 and 1.", type: number, path: population.kappa, effect: true, min_exclusive: 0, max_exclusive: 1,
+             shown_if: {field: estimate, is: kappa}}
       - input: "The kind of interval"
         fields:
           - {id: r_method, label: "Which correlation", type: select, path: target_test.method, required: true, shown_if: {field: estimate, is: correlation},
@@ -4928,6 +4956,9 @@ forms:
           - {id: or_method, label: "Which interval for the odds ratio", type: select, path: target_test.method, required: true, shown_if: {field: estimate, is: odds_ratio},
              choices: {indip_smooth: "Independence-smoothed logit (presize's default)", gart: "Gart's adjusted logit", woolf: "Woolf's logit"},
              default: indip_smooth, default_source: "presize's default (prec_or(), presize 0.3.11)"}
+          - {id: rd_method, label: "Which interval for the difference", type: select, path: target_test.method, required: true, shown_if: {field: estimate, is: risk_difference},
+             choices: {newcombe: "Newcombe's hybrid score interval (presize's default)", mn: "Miettinen-Nurminen", ac: "Agresti-Caffo", wald: "Wald (the textbook formula)"},
+             default: newcombe, default_source: "presize's default (prec_riskdiff(method = \"newcombe\"), presize 0.3.11)"}
 
   # Prediction model development (15 November 2026): the minimum sample
   # size for developing a multivariable prediction model, by the criteria of

@@ -1,0 +1,37 @@
+{
+  "spec_version": "0.1",
+  "design": "precision",
+  "template": "kappa",
+  "variables": {
+    "Y": {
+      "type": "binary",
+      "label": "Diagnosis",
+      "levels": [
+        "Absent",
+        "Present"
+      ]
+    }
+  },
+  "population": {
+    "metric": "kappa",
+    "kappa": 0.4,
+    "proportions": [
+      0.7,
+      0.3
+    ],
+    "raters": 2
+  },
+  "effect_justification": {
+    "type": "smallest_effect_of_interest",
+    "source": "Example only: two raters are expected to agree with kappa 0.4, with 30% of subjects in the second category; the interval should run from about 0.35 to 0.45."
+  },
+  "target_test": {
+    "effect": "confidence_interval",
+    "method": "kappa_chi_square",
+    "alpha": 0.05
+  },
+  "goal": {
+    "type": "precision",
+    "width": 0.1
+  }
+}

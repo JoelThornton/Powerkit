@@ -1,7 +1,8 @@
 # Validation: precision planning (design "precision"). Backends: MBESS
 # (ss.aipe.smd(), ss.aipe.sm(), ci.smd(), ci.sm(), ss.aipe.reg.coef()) and
 # presize (prec_cor(), prec_meandiff(), prec_or(), prec_icc(),
-# prec_prop()). Build guide section 6:
+# prec_prop(), prec_riskdiff(), prec_mean()) and kappaSize (CIBinary(),
+# CI3Cats()). Build guide section 6:
 #   1. published examples (placeholders for the maintainer)
 #   2. simulated studies of the planned size, each interval computed here
 #      from its formula without MBESS or presize: the median width is the
@@ -115,6 +116,71 @@ test_that("an ICC: matches a published example (published)", {
   published_n <- TODO_PUBLISHED_VALUE
   skip_if_todo(icc, raters, level, width, published_n)
   spec <- precision_validation_spec("precision_icc", population.icc = icc, population.raters = raters,
+    target_test.alpha = 1 - level, goal = list(type = "precision", width = width))
+  expect_equal(engine_function("run_spec")(spec)$precision$n, published_n)
+})
+
+test_that("a difference between two proportions: matches a published example (published)", {
+  skip_unless_full_validation()
+  # Source: to be chosen by the maintainer (a precision-based sample size
+  #   for a difference between two independent proportions). Transcribe
+  #   the two proportions, the confidence level, the full width and the
+  #   number in each group.
+  p1 <- TODO_PUBLISHED_VALUE
+  p2 <- TODO_PUBLISHED_VALUE
+  level <- TODO_PUBLISHED_VALUE
+  width <- TODO_PUBLISHED_VALUE
+  published_n_per_group <- TODO_PUBLISHED_VALUE
+  skip_if_todo(p1, p2, level, width, published_n_per_group)
+  spec <- precision_validation_spec("precision_risk_difference", population.p1 = p1, population.p2 = p2,
+    target_test.alpha = 1 - level, goal = list(type = "precision", width = width))
+  expect_equal(engine_function("run_spec")(spec)$precision$n / 2, published_n_per_group)
+})
+
+test_that("a mean in raw units: matches a published example (published)", {
+  skip_unless_full_validation()
+  # Source: to be chosen by the maintainer (a precision-based sample size
+  #   for one mean, by the t interval). Transcribe the SD, the confidence
+  #   level, the full width and the number of participants.
+  sd <- TODO_PUBLISHED_VALUE
+  level <- TODO_PUBLISHED_VALUE
+  width <- TODO_PUBLISHED_VALUE
+  published_n <- TODO_PUBLISHED_VALUE
+  skip_if_todo(sd, level, width, published_n)
+  spec <- precision_validation_spec("precision_mean", population.sd = sd,
+    target_test.alpha = 1 - level, goal = list(type = "precision", width = width))
+  expect_equal(engine_function("run_spec")(spec)$precision$n, published_n)
+})
+
+test_that("a paired mean difference in raw units: matches a published example (published)", {
+  skip_unless_full_validation()
+  # Source: to be chosen by the maintainer (a precision-based sample size
+  #   for the mean of paired differences, by the t interval). Transcribe
+  #   the SD of the differences, the confidence level, the full width and
+  #   the number of pairs.
+  sd_difference <- TODO_PUBLISHED_VALUE
+  level <- TODO_PUBLISHED_VALUE
+  width <- TODO_PUBLISHED_VALUE
+  published_n <- TODO_PUBLISHED_VALUE
+  skip_if_todo(sd_difference, level, width, published_n)
+  spec <- precision_validation_spec("precision_paired_mean_difference", population.sd_difference = sd_difference,
+    target_test.alpha = 1 - level, goal = list(type = "precision", width = width))
+  expect_equal(engine_function("run_spec")(spec)$precision$n, published_n)
+})
+
+test_that("kappa: matches a published example (published)", {
+  skip_unless_full_validation()
+  # Source: to be chosen by the maintainer (a precision-based sample size
+  #   for kappa with two raters and two categories). Transcribe kappa, the
+  #   share of subjects in the second category, the confidence level, the
+  #   full width and the number of subjects.
+  kappa <- TODO_PUBLISHED_VALUE
+  share <- TODO_PUBLISHED_VALUE
+  level <- TODO_PUBLISHED_VALUE
+  width <- TODO_PUBLISHED_VALUE
+  published_n <- TODO_PUBLISHED_VALUE
+  skip_if_todo(kappa, share, level, width, published_n)
+  spec <- precision_validation_spec("precision_kappa", population.kappa = kappa, population.proportions = list(1 - share, share),
     target_test.alpha = 1 - level, goal = list(type = "precision", width = width))
   expect_equal(engine_function("run_spec")(spec)$precision$n, published_n)
 })
@@ -259,4 +325,79 @@ test_that("a standardised regression coefficient: the median simulated interval 
     diff(stats::confint(stats::lm(y ~ ., data = d))["x1", ])
   }, numeric(1))
   expect_equal(stats::median(widths), result$precision$width, tolerance = 0.01)
+})
+
+# The estimates added on 29 November 2026, each interval computed here
+# from its textbook formula without presize or kappaSize: Newcombe's
+# hybrid score interval for a risk difference (Wilson's limits for each
+# group), the t interval for a mean, and for kappa the spread of the
+# estimates themselves, since kappaSize plans for kappa -/+ width / 2 as
+# the interval's expected limits (the normal interval's width is 2 z
+# times kappa's standard error).
+
+wilson_limits <- function(x, n, z) {
+  p <- x / n
+  centre <- (p + z^2 / (2 * n)) / (1 + z^2 / n)
+  half <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2)) / (1 + z^2 / n)
+  cbind(centre - half, centre + half)
+}
+
+test_that("a risk difference: the median simulated Newcombe interval has the planned width", {
+  skip_unless_full_validation()
+  result <- engine_function("run_spec")(precision_validation_spec("precision_risk_difference"))
+  n <- result$precision$n / 2
+  z <- stats::qnorm(0.975)
+  set.seed(611)
+  second <- stats::rbinom(10000, n, 0.2)
+  first <- stats::rbinom(10000, n, 0.1)
+  l2 <- wilson_limits(second, n, z)
+  l1 <- wilson_limits(first, n, z)
+  p2 <- second / n
+  p1 <- first / n
+  lower <- (p2 - p1) - sqrt((p2 - l2[, 1])^2 + (l1[, 2] - p1)^2)
+  upper <- (p2 - p1) + sqrt((l2[, 2] - p2)^2 + (p1 - l1[, 1])^2)
+  expect_equal(stats::median(upper - lower), result$precision$width, tolerance = 0.01)
+  expect_lte(result$precision$width, 0.1)
+})
+
+test_that("a mean and a paired mean difference: the median simulated t interval has the planned width", {
+  skip_unless_full_validation()
+  one <- engine_function("run_spec")(precision_validation_spec("precision_mean"))
+  set.seed(612)
+  widths <- vapply(seq_len(4000), function(i) diff(stats::t.test(stats::rnorm(one$precision$n, 1.05, 0.32))$conf.int), numeric(1))
+  # The median sample SD is a little below the SD, so the median width is
+  # a little below the planned one at small n.
+  expect_equal(stats::median(widths), one$precision$width, tolerance = 0.01)
+  paired <- engine_function("run_spec")(precision_validation_spec("precision_paired_mean_difference"))
+  n <- paired$precision$n
+  widths <- vapply(seq_len(4000), function(i) {
+    before <- stats::rnorm(n, 120, 10)
+    after <- before + stats::rnorm(n, 6.6, 6)
+    diff(stats::t.test(after, before, paired = TRUE)$conf.int)
+  }, numeric(1))
+  expect_equal(stats::median(widths), paired$precision$width, tolerance = 0.02)
+})
+
+test_that("kappa: the planned width is 2 z times the simulated spread of the estimates", {
+  skip_unless_full_validation()
+  ratings <- engine_function("reliability_kappa_ratings")
+  fleiss <- function(r, cats) {
+    m <- ncol(r)
+    counts <- vapply(seq_len(cats), function(c) rowSums(r == c), numeric(nrow(r)))
+    shares <- colSums(counts) / (nrow(r) * m)
+    observed <- mean((rowSums(counts^2) - m) / (m * (m - 1)))
+    (observed - sum(shares^2)) / (1 - sum(shares^2))
+  }
+  two <- engine_function("run_spec")(precision_validation_spec("precision_kappa"))
+  set.seed(613)
+  estimates <- vapply(seq_len(2000), function(i) fleiss(ratings(two$precision$n, 2, c(0.7, 0.3), 0.4), 2), numeric(1))
+  # 2,000 estimates: the SD's Monte Carlo error is about 1.6%.
+  expect_equal(2 * stats::qnorm(0.975) * stats::sd(estimates), 0.1, tolerance = 0.05)
+  spec <- precision_validation_spec("precision_kappa",
+    variables.Y = list(type = "categorical", label = "Severity", levels = list("Mild", "Moderate", "Severe")),
+    population.proportions = list(0.5, 0.3, 0.2), population.raters = 3, population.kappa = 0.6,
+    goal = list(type = "precision", width = 0.2))
+  three <- engine_function("run_spec")(spec)
+  estimates <- vapply(seq_len(2000), function(i) fleiss(ratings(three$precision$n, 3, c(0.5, 0.3, 0.2), 0.6), 3), numeric(1))
+  expect_equal(2 * stats::qnorm(0.975) * stats::sd(estimates), 0.2, tolerance = 0.05)
 })
