@@ -1,0 +1,8 @@
+entries:
+  - date: "2026-11-29"
+    title: "Saying when the smallest sample is already more than enough"
+    text: >-
+      Some analyses, such as the reliability tests, have a smallest sample
+      Powerkit plans for. When that sample already gives more power than
+      you asked for, the result and the write-up now say so, instead of
+      calling it the smallest number that reaches your target.

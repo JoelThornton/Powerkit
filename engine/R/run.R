@@ -223,7 +223,10 @@
 #'     are `NA`, and `power` is the fresh estimate with a selection-adjusted
 #'     one-sided lower bound in `power_lower` (`power_upper` is 1).
 #'     `search_estimate` retains the original curve estimate; `verification`
-#'     records the check count, replications, confidence and error budget;
+#'     records the check count, replications, confidence and error budget.
+#'     `at_minimum` is `TRUE` when `n` is the design's smallest sample
+#'     size, which already gives at least the target power (a smaller study
+#'     might too);
 #'   * `sensitivity`: `NA` unless the goal is `sensitivity`; otherwise a list
 #'     with the smallest detectable `effect` (with an `effect_description`)
 #'     and the `power` reached there. For the ANOVAs it also has the `scale`
