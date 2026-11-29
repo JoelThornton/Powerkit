@@ -235,7 +235,9 @@ script_header <- function(spec, result, package, call_description) {
     sprintf("# Calculation: %s", call_description),
     "# The checks recorded for this analysis are listed at the end of this script.",
     "#",
-    sprintf("# %s did this calculation. Please cite it: run citation(\"%s\"),", package, package),
+    # citation() takes a package's name: base R's stats package is "stats".
+    sprintf("# %s did this calculation. Please cite it: run citation(\"%s\"),", package,
+      if (identical(package, "base R's stats package")) "stats" else package),
     "# and see powerkit's citations export for its method paper.",
     ""
   )
