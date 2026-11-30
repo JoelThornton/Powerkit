@@ -272,6 +272,7 @@ start_questions:
       replicate: {label: "Replicate a published finding", help: "Starts a replication plan: notes on whether to replicate, the original study, the goals a replication can have, and the sample size for each."}
       meta: {label: "Combine studies others have done (a meta-analysis)", help: "For a systematic review you are planning, before the studies are found.", next: E61}
       estimate: {label: "Estimate how big something is", help: "Plan the sample size for a confidence interval of a chosen width, or see its width at a given sample size. The next screen lets you choose what to estimate.", next: E46}
+      screening: {label: "Check how well a measure picks out people with a condition", help: "For example, how accurately a depression questionnaire's cut-off identifies people a clinical interview diagnoses, or whether it does so better than another measure.", next: acc1}
       prediction_model: {label: "Develop a model that predicts an outcome for each person", help: "For example, a model that predicts who will relapse from their age, symptoms and history. The sample size comes from criteria that keep the model from overfitting, not from power.", next: E77}
       reliability: {label: "Show that a measure is reliable or that raters or methods agree", help: "For example, that two raters' scores agree (an ICC), that a scale's items hang together (Cronbach's alpha), that raters choose the same category (kappa), or that a new device agrees with the standard one (Bland-Altman limits of agreement).", next: E69}
       equivalence: {label: "Show there's no meaningful effect", help: "Equivalence testing: the effect is smaller than a bound you set.", sets: {goal: equivalence}}
@@ -470,6 +471,14 @@ nodes:
       - {label: "Yes: groups within larger groups", next: E68, help: "For example classes within schools, or therapists within clinics: schools randomised to a programme, with pupils in several classes in each school."}
   # Equivalence for grouped data goes to the grouped card, which says it
   # isn't covered yet: the equivalence card assumes separate people.
+  # Reached from the aim (screening), before the screening questions: a
+  # screening measure's accuracy is estimated or tested.
+  acc1:
+    doc_id: A1
+    text: "What do you want to find out about the measure?"
+    options:
+      - {label: "How accurately it picks out people", next: E79, help: "Its sensitivity and specificity at a cut-off, or the area under its ROC curve, estimated with a confidence interval as narrow as you choose."}
+      - {label: "Whether it picks out people well enough, or better than another measure", next: E80, help: "A test of its sensitivity or specificity against a set value, or of two measures against each other, in different people or the same people."}
   s4_equivalence:
     doc_id: S4
     text: "How are the data grouped? (answered by S2)"
@@ -957,15 +966,15 @@ closing_questions:
   - doc_id: Q-goal
     text: "What do you want to find out: the sample size you need, the power at a given N (for an effect size you plan for), or the smallest effect you could detect at a given N?"
     note: "The smallest detectable effect isn't available for this design yet. Observed power (from a finished study's own result) can be calculated as power at a given N, with a warning."
-    card_notes: {E46: "The sample size for a confidence-interval width, or the width at a given sample size; no power.", E77: "The minimum sample size for developing the model; no power, and no smallest detectable effect.", E50: "The power for a noncentrality, or the noncentrality needed for a target power; there is no sample size, because the noncentrality already reflects it.", E7: "All three are available for this design. Observed power (from a finished study's own result) can be calculated as power at a given N, with a warning.", E8: "All three are available for this design. Observed power (from a finished study's own result) can be calculated as power at a given N, with a warning."}
+    card_notes: {E46: "The sample size for a confidence-interval width, or the width at a given sample size; no power.", E79: "The sample size for a confidence-interval width, or the width at a given sample size; no power.", E80: "The sample size, or the power at a given number of people with (or without) the condition. The smallest detectable effect isn't available for this design yet.", E77: "The minimum sample size for developing the model; no power, and no smallest detectable effect.", E50: "The power for a noncentrality, or the noncentrality needed for a target power; there is no sample size, because the noncentrality already reflects it.", E7: "All three are available for this design. Observed power (from a finished study's own result) can be calculated as power at a given N, with a warning.", E8: "All three are available for this design. Observed power (from a finished study's own result) can be calculated as power at a given N, with a warning."}
     setting: [analysis_types, observed_power]
     applies_to: all
-  - {doc_id: Q-alpha, text: "Which significance level (alpha)?", setting: alpha_power_defaults, applies_to: all, not_for: [E46, E77, E58, E73]}
-  - {doc_id: Q-power, text: "What power do you want?", applies_to: all, not_for: [E46, E77]}
+  - {doc_id: Q-alpha, text: "Which significance level (alpha)?", setting: alpha_power_defaults, applies_to: all, not_for: [E46, E79, E77, E58, E73]}
+  - {doc_id: Q-power, text: "What power do you want?", applies_to: all, not_for: [E46, E79, E77]}
   - {doc_id: Q-effect, text: "What effect do you expect, and where does that number come from?", setting: effect_size_benchmarks, applies_to: all}
   - {doc_id: Q-attr, text: "How many participants do you expect to lose?", applies_to: all, not_for: [E50, E61, E45]}
-  - {doc_id: Q-multi, text: "Does your study test more than one hypothesis that this power analysis should cover?", setting: several_hypotheses, applies_to: all, not_for: [E46, E77]}
-  - {doc_id: Q-bayes, text: "Will you test your hypothesis with p-values or with Bayes factors?", setting: bayes_entry, applies_to: all, not_for: [E46, E77, E58, E73]}
+  - {doc_id: Q-multi, text: "Does your study test more than one hypothesis that this power analysis should cover?", setting: several_hypotheses, applies_to: all, not_for: [E46, E79, E77]}
+  - {doc_id: Q-bayes, text: "Will you test your hypothesis with p-values or with Bayes factors?", setting: bayes_entry, applies_to: all, not_for: [E46, E79, E80, E77, E58, E73]}
 
 # Added by the app to every question, in every route (and to the end-point
 # list): leads to a card saying powerkit can't advise on the design yet.
@@ -1018,16 +1027,6 @@ bayes_test_text: "Testing with a Bayes factor instead of a p-value? Choose the B
 other_analyses_text: "Other defensible analyses exist for this design (e.g. {alternatives}), and they can need different sample sizes. Power the analysis you plan to run."
 
 no_ready_made_tool_text: "No ready-made tool. Your options are a custom simulation in R (for example with Spower, where you write the data-generating and analysis code yourself) or advice from a statistician."
-
-# The effect-size justification prompt on every card (spec field
-# effect_justification; build guide section 4).
-justification_prompt:
-  text: "Where does your effect size come from? Powerkit asks for a justification and never uses a 'medium effect' default."
-  types:
-    smallest_effect_of_interest: "The smallest effect that would matter (smallest effect size of interest)"
-    meta_analysis: "A meta-analysis"
-    prior_study: "A previous study (you'll be asked how you adjusted it, e.g. for publication bias)"
-    pilot_study: "A pilot study (you'll see a warning: pilot estimates are very imprecise)"
 
 # ---------------------------------------------------------------------------
 # End points (decision-tree.md, table 2.3). `doc_name` is copied exactly
@@ -1225,7 +1224,7 @@ endpoints:
     method: Simulation
     card_points:
       - "This is power for the indirect effect as a statistical path. To read it as X changing Y through M, M must be measured after X and before Y, and nothing unmeasured may affect both M and Y, which randomising X doesn't ensure. Say in your plan when each is measured and which common causes of M and Y you adjust for."
-    inputs: ["Standardised paths X -> M, M -> Y and X -> Y"]
+    inputs: ["Standardised paths X -> M, M -> Y and X -> Y, or the correlations between X, M and Y"]
     status: runs_validated
     validation: {file: test-validation-mediation-simple.R, note: "Full validation run of the simulation (Monte Carlo interval) passed on 16 October 2026. The quick estimate, the method the input screen starts on, has no validation run yet. A check against a published example is still to come."}
     tier: MVP
@@ -1239,7 +1238,7 @@ endpoints:
     method: Simulation
     card_points:
       - "This is power for the indirect effect as a statistical path. To read it as X changing Y through M, M must be measured after X and before Y, and nothing unmeasured may affect both M and Y, which randomising X doesn't ensure. Say in your plan when each is measured and which common causes of M and Y you adjust for."
-    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths for each mediator", "Correlations between the mediators' residuals", "Which indirect path the hypothesis is about"]
+    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths for each mediator, or the correlations between X, the mediators and Y", "Correlations between the mediators' residuals (not asked when you give the correlations)", "Which indirect path the hypothesis is about"]
     status: runs_validated
     validation: {file: test-validation-mediation-parallel.R, note: "Full validation run passed on 16 October 2026, with two mediators; three or more not yet tested. A check against a published example is still to come."}
     tier: MVP
@@ -1253,7 +1252,7 @@ endpoints:
     method: Simulation
     card_points:
       - "This is power for the indirect effect as a statistical path. To read it as X changing Y through M, M must be measured after X and before Y, and nothing unmeasured may affect both M and Y, which randomising X doesn't ensure. Say in your plan when each is measured and which common causes of M and Y you adjust for."
-    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths, every forward path", "Which indirect path the hypothesis is about"]
+    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths, every forward path, or the correlations between X, the mediators and Y", "Which indirect path the hypothesis is about"]
     status: runs_validated
     validation: {file: test-validation-mediation-serial.R, note: "Full validation run passed on 15 October 2026, with two mediators; three or more not yet tested. A check against a published example is still to come."}
     tier: MVP
@@ -1303,7 +1302,7 @@ endpoints:
       - "You give correlations, as for two scores; the yes/no variable's correlation with Y is a point-biserial correlation, and the result shows the difference between the groups it implies."
       - "The two groups are taken as equal in size (InteractionPoweR has no unequal split for interactions)."
       - "Reliability is asked for the score and the outcome only, not for the yes/no variable. When both X and W are yes/no, use the 2 x 2 ANOVA."
-    inputs: ["Which variable is yes/no, and what you call X, W and Y", "Correlations: X with Y, W with Y, the interaction XW with Y, and X with W", "Optional: reliability of the score variable and of Y"]
+    inputs: ["Which variable is yes/no, and what you call X, W and Y", "The interaction's size: the R-squared it adds, or the correlations of X, W and the interaction XW with Y", "Optional: reliability of the score variable and of Y"]
     tier: MVP
     alternatives: ["a latent-variable interaction model that allows for measurement error", "for a randomised condition, comparing the condition's effect at chosen levels of the moderator"]
   E16:
@@ -1509,7 +1508,7 @@ endpoints:
       - "Will you analyse whether the predictors together explain anything with a Bayes factor instead of a p-value? Choose it as the test version: Powerkit gives the chance of evidence at the threshold, with the usual default prior, exactly for R-squared against 0 and by simulation for an R-squared increase or one coefficient (the model with them against the model without)."
       - "A treatment effect that depends on a measured moderator, with the outcome measured before and after: choose \"Whether some predictors add to the others\", with 4 predictors in the full model (the treatment, the moderator, the before score and the treatment x moderator product) and 1 tested (the product). The R-squared increase is how much the product adds once the other three are in the model."
       - "If the outcome spreads out more at some values of the predictor than others, choose robust (HC3 or HC4) standard errors; to test the median or another quantile instead of the mean, quantile regression. Powerkit simulates both for the spread and error shape you give. With skewed errors whose spread changes, quantile regression's usual test rejects too often, so its power is optimistic there."
-    inputs: ["Your outcome's name and what you want to test", "R-squared, the R-squared change, or the predictor's partial R-squared", "Number of predictors", "How the predictor's coefficient is tested, and the spread and shape of the errors"]
+    inputs: ["Your outcome's name and what you want to test", "R-squared, the R-squared change, or the predictor's partial R-squared (or Cohen's f-squared, its t value or its partial correlation)", "Number of predictors", "How the predictor's coefficient is tested, and the spread and shape of the errors"]
     tier: v2
     alternatives: ["R-squared for the whole model", "the R-squared increase for a set of predictors", "the test of one coefficient, the usual way, with robust standard errors, or by quantile regression"]
   E25:
@@ -1542,7 +1541,7 @@ endpoints:
     card_points:
       - "Choose the test you will run: McNemar's exact test, or the chi-square test with or without the continuity correction."
       - "Three or more conditions, a yes/no answer from each person in each: Cochran's Q, which has its own card."
-    inputs: ["Names of the two conditions and the outcome", "The expected discordant proportions", "McNemar's exact test or the chi-square test"]
+    inputs: ["Names of the two conditions and the outcome", "The expected discordant proportions, or each condition's share of yes and how related the answers are", "McNemar's exact test or the chi-square test"]
     tier: v2
     alternatives: ["McNemar's exact test", "McNemar's chi-square approximation"]
   E78:
@@ -1576,7 +1575,7 @@ endpoints:
     card_points:
       - "Tests one predictor of a yes/no outcome: a score, or a yes/no group. The odds ratio is per standard deviation for a score, or the second group against the first."
       - "Other predictors in the model enter only through how much they overlap with this one (R-squared)."
-    inputs: ["Your outcome, your predictor and what kind of predictor it is", "The odds ratio and the proportion of 'yes' at the starting point", "How much the other predictors overlap with this one"]
+    inputs: ["Your outcome, your predictor and what kind of predictor it is", "The odds ratio (or, for two groups, each group's proportion of 'yes') and the proportion of 'yes' at the starting point", "How much the other predictors overlap with this one"]
     tier: v2
     alternatives: ["Fisher's exact test or the z test of two proportions, for a yes/no group with no other predictors"]
   E70:
@@ -1656,16 +1655,16 @@ endpoints:
     technical_name: "Three-way interaction"
     plain_name: "Does an interaction itself depend on a third variable?"
     template: "regression_interaction / three_way"
-    backend: "InteractionPoweR: power_interaction_3way_r2() (analytic, with reliabilities)"
+    backend: "InteractionPoweR: power_interaction_3way_r2() (analytic, with reliabilities); pwrss: power.f.regression() for the R-squared change"
     method: Formula
     status: runs_validation_in_progress
     validation: {file: test-validation-three-way.R, note: "Matches InteractionPoweR called directly, and gives power equal to alpha with no three-way effect, in the engine's tests. Not yet checked against a published example."}
     card_points:
       - "Tests whether the interaction of X and W on Y changes with a third score, Z: the three-way product XWZ, in a regression with every lower-order term."
-      - "You give the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; reliabilities below 1 allow for measurement error."
-      - "Power comes from InteractionPoweR's formula, without simulating studies. Studies that sample the predictors afresh have a little less power than it gives: in a checked example about 5% more people were needed, as the result says."
+      - "You give the R-squared the three-way term adds, as regression output reports it, or the correlations among the true scores and the three-way effect as the coefficient of the product of the standardised X, W and Z, as InteractionPoweR asks; with the correlations, reliabilities below 1 allow for measurement error."
+      - "Power comes from a formula, without simulating studies: InteractionPoweR's for the correlations, the fixed-model regression formula for the R-squared change. Studies that sample the predictors afresh have a little less power than these give: in a checked example about 5% more people were needed, as the result says."
       - "All four variables are scores; a yes/no X, W or Z isn't covered yet."
-    inputs: ["Correlations of X, W, Z and Y, and of the products XW, XZ and WZ with Y", "The three-way effect (coefficient of the product of the standardised X, W and Z)", "Optional: reliability of X, W, Z and Y"]
+    inputs: ["The three-way interaction's size: the R-squared it adds, or the correlations of X, W, Z and their products with Y and the coefficient of the product of the standardised X, W and Z", "Optional: reliability of X, W, Z and Y"]
     tier: v2
     alternatives: ["a two-way interaction, if the third variable is a covariate rather than a moderator"]
   E32:
@@ -2113,11 +2112,11 @@ endpoints:
     card_points:
       - "Two questions about the time until something happens, such as relapse, dropout or disengagement, where some people may not reach the event before the study ends: whether two groups differ in how soon it happens (the log-rank test), and whether a measured score predicts how soon (a Cox regression)."
       - "Power depends on how many events you observe, not on how many people take part. A rare event, or a short follow-up, needs many more people."
-      - "For two groups you give the proportion of each who have had the event by a given time, how long recruitment takes and how long people are followed; Powerkit assumes the event's rate stays the same over time in each group (exponential times), as Hmisc's cpower() does. For a score you give its hazard ratio per SD and the proportion who will have the event."
+      - "For two groups you give the proportion of each who have had the event by a given time (or group 1's proportion and the hazard ratio, as trials report it), how long recruitment takes and how long people are followed; Powerkit assumes the event's rate stays the same over time in each group (exponential times), as Hmisc's cpower() does. For a score you give its hazard ratio per SD and the proportion who will have the event."
       - "Both are large-sample formulas, two-sided. Not calculated here yet: one-sided tests, dropout before the event that differs between groups, and hazards that change over time."
     tier: v2
     alternatives: ["a Cox regression of the group with other predictors", "a comparison of restricted mean survival times", "a parametric survival model, such as a Weibull model"]
-    inputs: ["What you want to test", "Two groups: who has had the event by a given time, and how long people are followed", "A measured score: its hazard ratio, and how many people have the event"]
+    inputs: ["What you want to test", "Two groups: who has had the event by a given time (or one group's share and the hazard ratio), and how long people are followed", "A measured score: its hazard ratio, and how many people have the event"]
   E69:
     doc_name: "Reliability and agreement: the ICC, Cronbach's alpha, kappa and Bland-Altman limits of agreement"
     technical_name: "Reliability and agreement"
@@ -2189,22 +2188,63 @@ endpoints:
     tools:
       - {name: MBESS, url: "https://cran.r-project.org/package=MBESS", what: "the ss.aipe functions, for a target confidence-interval width."}
       - {name: presize, url: "https://cran.r-project.org/package=presize", what: "precision-based sample sizes for correlations, proportions and more."}
+      - {name: kappaSize, url: "https://cran.r-project.org/package=kappaSize", what: "sample sizes for a confidence interval for kappa, from two to six raters."}
     doc_name: "Precision planning (a target confidence-interval width)"
     technical_name: "Precision analysis"
     plain_name: "Estimate an effect precisely (plan for a confidence-interval width)"
-    template: "precision / two_groups, paired, one_group, correlation, proportion, mean_difference, odds_ratio, icc or regression_coefficient"
-    backend: "MBESS: ss.aipe.smd() and ss.aipe.sm() for Cohen's d, d_z and a standardised mean (with assurance on request), ci.smd() and ci.sm() for the width at a given n; presize: prec_cor() and prec_prop() for a correlation and a proportion (by formula)"
+    template: "precision / two_groups, paired, one_group, correlation, proportion, mean_difference, odds_ratio, icc, regression_coefficient, risk_difference, mean, paired_mean_difference or kappa"
+    backend: "MBESS: ss.aipe.smd() and ss.aipe.sm() for Cohen's d, d_z and a standardised mean (with assurance on request), ci.smd() and ci.sm() for the width at a given n, and ss.aipe.reg.coef() for a regression coefficient; presize: prec_cor(), prec_prop(), prec_meandiff(), prec_or(), prec_icc(), prec_riskdiff() and prec_mean() for a correlation, a proportion, a mean difference, an odds ratio, an ICC, a difference between two proportions and a mean or paired difference; kappaSize: CIBinary(), CI3Cats(), CI4Cats() and CI5Cats() for kappa (all by formula)"
     method: "Formula (no simulation)"
     status: runs_validation_in_progress
     validation: {file: test-validation-precision.R, note: "Matches MBESS and presize called directly, and simulated intervals give the expected width and, with assurance, the chance of a narrow enough interval. Not yet checked against a published example."}
     card_points:
       - "Plans the sample size for how precisely the study estimates its result: the width of its confidence interval, instead of power."
-      - "For Cohen's d between two groups, d_z for paired scores, a standardised mean, a difference between two means in the outcome's own units, a correlation (Pearson's, Spearman's or Kendall's), a proportion, an odds ratio, an intraclass correlation or one predictor's coefficient in a multiple regression."
+      - "For Cohen's d between two groups, d_z for paired scores, a standardised mean, a mean, a difference between two means or a paired difference in the outcome's own units, a correlation (Pearson's, Spearman's or Kendall's), a proportion, a difference between two proportions, an odds ratio, an intraclass correlation, kappa (agreement between raters on a category) or one predictor's coefficient in a multiple regression."
       - "It assumes separate people (or simple pairs of scores). For people within groups, such as pupils in classes, or three or more conditions per person, the interval would be wider than this card says: Powerkit has no precision plan for those designs yet."
       - "Gives the sample size for the width you set, or the width at a given sample size. For d and standardised means you can also ask for a chance (assurance) that the interval is narrow enough."
     inputs: ["What you want to estimate", "Names", "The value you expect", "The kind of interval"]
     tier: v2
     alternatives: ["a power analysis on the card for your test, if you want to show an effect exists rather than estimate its size"]
+  E79:
+    tools:
+      - {name: presize, url: "https://cran.r-project.org/package=presize", what: "precision-based sample sizes for a sensitivity, a specificity and the area under the ROC curve."}
+    doc_name: "Accuracy of a screening or diagnostic measure (sensitivity, specificity, ROC area)"
+    technical_name: "Precision-based sample size for diagnostic accuracy (sensitivity, specificity, AUC)"
+    plain_name: "Check how well a measure picks out people with a condition"
+    search_words: "diagnostic accuracy screening test screening questionnaire cut-off cutoff cut point sensitivity specificity true positive false positive roc receiver operating characteristic auc area under the curve c-statistic validation of a questionnaire against a clinical interview reference standard gold standard prevalence buderer hanley mcneil obuchowski"
+    template: "precision / sensitivity_specificity or auc"
+    backend: "presize: prec_sens() and prec_spec() for sensitivity and specificity, each a proportion's interval among people with or without the condition, divided by the prevalence for the number to recruit; prec_auc() for the area under the ROC curve (Hanley and McNeil's standard error), or Obuchowski and McClish's binormal formula as Machin et al. (2009) give it (by formula)"
+    method: "Formula (no simulation)"
+    status: runs_validation_in_progress
+    validation: {file: test-validation-diagnostic-precision.R, note: "Matches presize called directly, and Obuchowski and McClish's formula matches pROC's own version of it (pROC rounds two constants) and the book's worked example, by hand. Simulated studies give the planned width and cover the true sensitivity, and both AUC standard errors are a little larger than the spread of AUCs in simulated studies. Checks against the book's published examples are still to be added."}
+    card_points:
+      - "Plans a study of how accurately a questionnaire, test or rating picks out people who have a condition, judged against a reference standard such as a clinical interview."
+      - "For the sensitivity and specificity at a cut-off, or the area under the ROC curve (AUC), planned for how narrow their confidence intervals are, not for power."
+      - "You give the share of the people you will recruit who have the condition: sensitivity is estimated only from them, and specificity only from the rest, so it sets how many people you need."
+      - "Assumes each person is tested once by the measure and by the reference standard. To test a sensitivity against a set value, or to compare two measures, use the card for testing a measure's sensitivity or specificity."
+    inputs: ["What you want to estimate", "Names", "The values you expect", "The kind of interval"]
+    tier: v2
+    alternatives: ["testing whether the sensitivity or specificity is above a set value, or comparing two measures (the card for testing a measure's sensitivity or specificity)", "a prediction model's development or validation, when the measure combines several predictors"]
+  E80:
+    tools:
+      - {name: pwrss, url: "https://cran.r-project.org/package=pwrss", what: "exact power for the binomial test of one proportion, Fisher's exact test and McNemar's exact test."}
+    doc_name: "Testing a screening or diagnostic measure's sensitivity or specificity (against a benchmark, or two measures compared)"
+    technical_name: "Power for a sensitivity or specificity: one-proportion, two-proportion and McNemar tests among people with (or without) the condition"
+    plain_name: "Test whether a measure picks out people well enough, or better than another"
+    search_words: "diagnostic accuracy screening test sensitivity specificity benchmark compare two screening tests which test is more sensitive paired design unpaired design both tests on the same people mcnemar one proportion two proportions prevalence true positive rate false positive rate cut-off reference standard"
+    template: "basic_test / one_proportion, two_proportions or mcnemar, with target_test > accuracy"
+    backend: "pwrss: power.exact.oneprop() for one measure against a benchmark, power.exact.mcnemar() for two measures in the same people; base R's power.prop.test() (the two-proportion z test) or pwrss's Fisher's exact test for two measures in different people; each on the people with the condition (sensitivity) or without it (specificity), divided by the prevalence for the number to recruit (by formula; McNemar's chi-square tests simulated with Spower)"
+    method: "Formula, or simulation for McNemar's chi-square tests"
+    status: runs_validation_in_progress
+    validation: {file: test-validation-screening-tests.R, note: "The tests are the one-proportion, two-proportion and McNemar tests of their own cards, run on the people with the condition (or without it). The two-proportion z test matches Machin and colleagues' Equation 13.17, and simulated studies that recruit the planned total, with the number who have the condition varying, reach close to the planned power. Checks against the book's published examples are still to be added."}
+    card_points:
+      - "Tests whether a questionnaire, test or rating picks out people with a condition well enough (its sensitivity above a set value), or better than another measure."
+      - "Two measures can be compared in different people or, usually with far fewer people, both given to everyone."
+      - "You give the share of the people you will recruit who have the condition: a sensitivity is tested only on them, and a specificity only on the rest, so it sets how many people you need."
+      - "To plan how precisely a sensitivity, a specificity or the area under the ROC curve will be estimated, rather than to test it, use the card for the precision of a measure's accuracy."
+    inputs: ["What you want to test", "Names", "The values you expect", "The test"]
+    tier: v2
+    alternatives: ["planning how precisely the sensitivity, specificity or area under the ROC curve will be estimated (the precision card for a measure's accuracy)", "comparing two measures' areas under the ROC curve, which needs the correlation between their scores (not yet in Powerkit)"]
   E77:
     tools:
       - {name: pmsampsize, url: "https://cran.r-project.org/package=pmsampsize", what: "the minimum sample size for developing a prediction model, by the criteria of Riley and colleagues."}
@@ -2319,7 +2359,7 @@ endpoints:
     card_points:
       - "Compares how spread out one group's scores are (their variance, the SD squared) with a fixed value, such as a published norm."
       - "Calculated exactly."
-    inputs: ["Your outcome's name", "The expected variance and the fixed value"]
+    inputs: ["Your outcome's name", "The expected SD and the fixed value"]
     tier: v2
     alternatives: ["the one-sample t-test, if your hypothesis is about the average rather than the spread"]
   E53:
@@ -2336,7 +2376,7 @@ endpoints:
       - "Groups of equal size only."
       - "Three tests: the Brown-Forsythe test (chosen to start with), Levene's test, or the F test. You choose on the input screen."
       - "The F test is calculated exactly and assumes normal scores; with skewed or heavy-tailed scores it finds differences that aren't there. The Brown-Forsythe and Levene tests don't assume normal scores, and are simulated on the score shape you choose."
-    inputs: ["Names of the two groups and the outcome", "The expected variance in each group", "The F test, Levene's test or the Brown-Forsythe test"]
+    inputs: ["Names of the two groups and the outcome", "The expected SD in each group", "The F test, Levene's test or the Brown-Forsythe test"]
     tier: v2
     alternatives: ["the independent-samples t-test, if your hypothesis is about the average rather than the spread"]
   E57:
@@ -2352,7 +2392,7 @@ endpoints:
       - "Compares how spread out the same people's scores are on two occasions or in two conditions, for example whether reaction times become more consistent after training."
       - "Because the same people give both measurements, the test (Pitman and Morgan's) allows for how strongly the two correlate: you give that correlation too."
       - "The answer is simulated, so it carries a little random error."
-    inputs: ["Names of the two measurements and the outcome", "The expected variance at each measurement, and how strongly the two correlate"]
+    inputs: ["Names of the two measurements and the outcome", "The expected SD at each measurement, and how strongly the two correlate"]
     tier: v2
     alternatives: ["the paired t-test, if your hypothesis is about the average rather than the spread"]
   E59:
@@ -2827,7 +2867,7 @@ analysis_families:
   - {id: spread, technical_label: "Variance tests", label: "Spread of scores (variances)", short: "Spread of scores", endpoints: [E52, E53, E57]}
   - {id: equivalence, technical_label: "Equivalence and non-inferiority", label: "Showing there's no meaningful effect (equivalence, non-inferiority)", short: "Equivalence", endpoints: [E36]}
   - {id: meta, technical_label: "Meta-analysis", label: "Meta-analysis", endpoints: [E61]}
-  - {id: other, technical_label: "Other analyses", label: "Other: time-to-event, reliability, prediction, Bayes factors and more", short: "Other", endpoints: [E43, E72, E69, E46, E77, E-bayes, E50]}
+  - {id: other, technical_label: "Other analyses", label: "Other: time-to-event, reliability, prediction, Bayes factors and more", short: "Other", endpoints: [E43, E72, E69, E46, E79, E80, E77, E-bayes, E50]}
 
 glossary:
   - {term: "Cohen's d", pattern: "Cohen's d", hint: "A difference between two averages, measured in standard deviations: 0.5 means the averages are half a standard deviation apart."}

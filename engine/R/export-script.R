@@ -135,6 +135,7 @@ export_script <- function(spec, result, file = NULL) {
     ))
   )
   lines <- add_recruitment_section(lines, spec, result)
+  lines <- add_screening_section(lines, spec, result)
   lines <- c(lines, simulated_data_section(spec, simulated_data_n(spec, result), result$provenance$seed))
   lines <- c(lines, evidence_section(result$provenance$evidence))
   text <- paste(c(lines, ""), collapse = "\n")
@@ -217,6 +218,23 @@ r_multiline_string <- function(name, lines, comment) {
 
 # Script sections shared by every backend ------------------------------------
 
+# Who did the calculation, and what to cite. Where powerkit computes a
+# published formula itself with base R's distributions, base R didn't
+# "do" the calculation: the formula's source, named in the comments, is
+# what to cite beside R. citation() takes a package's name ("stats").
+script_credit <- function(package) {
+  if (identical(package, "base R's stats package")) {
+    return(c(
+      "# powerkit's code for a published formula did this calculation, using base R's",
+      "# stats package for the distributions; the comments below set out the formula",
+      "# and name its source where it has one. Please cite R (run citation(\"stats\"))",
+      "# and the formula's source."
+    ))
+  }
+  c(sprintf("# %s did this calculation. Please cite it: run citation(\"%s\"),", package, package),
+    "# and see powerkit's citations export for its method paper.")
+}
+
 script_header <- function(spec, result, package, call_description) {
   p <- result$provenance
   versions <- p$packages[names(p$packages) != "powerkit"]
@@ -235,8 +253,7 @@ script_header <- function(spec, result, package, call_description) {
     sprintf("# Calculation: %s", call_description),
     "# The checks recorded for this analysis are listed at the end of this script.",
     "#",
-    sprintf("# %s did this calculation. Please cite it: run citation(\"%s\"),", package, package),
-    "# and see powerkit's citations export for its method paper.",
+    script_credit(package),
     ""
   )
 }
@@ -619,6 +636,14 @@ design_description <- function(spec) {
       label("Y"), format_number(spec$population$icc), format_number(spec$population$raters)),
     "precision/regression_coefficient" = sprintf("confidence interval for the standardised coefficient of %s on %s (expected %s; %s predictors, R-squared %s)",
       label("Y"), label("X"), format_number(spec$population$b), format_number(spec$population$predictors), format_number(spec$population$r2)),
+    "precision/risk_difference" = sprintf("confidence interval for the difference in the proportion %s (expected proportions %s and %s; %s interval; two equal groups)",
+      label("Y"), format_number(spec$population$p1), format_number(spec$population$p2),
+      switch(spec$target_test$method, newcombe = "Newcombe's", mn = "Miettinen-Nurminen", ac = "Agresti-Caffo", wald = "Wald")),
+    "precision/mean" = sprintf("confidence interval for the mean %s (expected SD %s; t interval)", label("Y"), format_number(spec$population$sd)),
+    "precision/paired_mean_difference" = sprintf("confidence interval for the mean paired difference in %s between %s (expected SD of the differences %s; t interval)",
+      label("Y"), levels("X"), format_number(spec$population$sd_difference)),
+    "precision/kappa" = sprintf("confidence interval for kappa, the agreement of %s raters on %s (expected kappa %s; %s categories)",
+      format_number(spec$population$raters), label("Y"), format_number(spec$population$kappa), length(spec$population$proportions)),
     "precision/proportion" = sprintf("confidence interval for the proportion %s (expected %s; %s interval)",
       label("Y"), spec$population$p, switch(spec$target_test$method, wilson = "Wilson", agresti_coull = "Agresti-Coull", exact = "exact (Clopper-Pearson)", wald = "Wald")),
     "generic_test/t" = sprintf("generic t test with %s degrees of freedom", spec$population$df),
@@ -1977,6 +2002,7 @@ spower_script_inputs <- function(spec) {
       sprintf("r <- %s # correlation between every pair of outcomes", r_code(pop$r))
     ),
     paired_variances = c(
+      variance_sds_comment(pop),
       sprintf("var1 <- %s # variance of %s in %s", r_code(pop$var1), comment_text(v$Y$label), lv("X", 1)),
       sprintf("var2 <- %s # variance of %s in %s", r_code(pop$var2), comment_text(v$Y$label), lv("X", 2)),
       sprintf("rho12 <- %s # correlation between the two measurements", r_code(pop$r))
@@ -1989,13 +2015,17 @@ spower_script_inputs <- function(spec) {
       ratio_line
     ),
     one_variance = c(
+      variance_sds_comment(pop),
       sprintf("variance <- %s # expected variance of %s", r_code(pop$var), comment_text(v$Y$label)),
       sprintf("variance_null <- %s # the fixed variance it is compared with", r_code(pop$var0))
     ),
-    two_variances = sprintf(
-      "variances <- %s # variance of %s in %s, then in %s",
-      r_code(c(pop$var1, pop$var2)), comment_text(v$Y$label),
-      comment_text(unlist(v$G$levels)[1]), comment_text(unlist(v$G$levels)[2])
+    two_variances = c(
+      variance_sds_comment(pop),
+      sprintf(
+        "variances <- %s # variance of %s in %s, then in %s",
+        r_code(c(pop$var1, pop$var2)), comment_text(v$Y$label),
+        comment_text(unlist(v$G$levels)[1]), comment_text(unlist(v$G$levels)[2])
+      )
     ),
     factorial = c(
       sprintf(

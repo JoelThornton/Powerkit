@@ -137,13 +137,18 @@ eta_squared_templates <- c(
 # within factor): pwrss's power.f.mixed.anova().
 eta_squared_mixed_templates <- c("oneway_within", "2x2_mixed", "mixed")
 
-# A two-way interaction given by its R-squared change (G*Power's input)
-# rather than by InteractionPoweR's correlations: the F test of the
-# product term in a model with X, W and XW.
+# A two-way or three-way interaction given by its R-squared change
+# (G*Power's input) rather than by InteractionPoweR's correlations: the F
+# test of the highest product term in a model with X, W and XW (two-way),
+# or with X, W, Z, their three two-way products and XWZ (three-way).
 interaction_r2_change <- function(spec) {
-  identical(spec$design, "regression_interaction") && identical(spec$template, "two_way") &&
+  identical(spec$design, "regression_interaction") && isTRUE(spec$template %in% c("two_way", "three_way")) &&
     identical(spec$population$metric, "r2_change")
 }
+
+# The predictors in the interaction's model: 3 for X, W and XW; 7 for X,
+# W, Z, XW, XZ, WZ and XWZ.
+interaction_r2_predictors <- function(spec) if (identical(spec$template, "three_way")) 7 else 3
 
 # The key each switch in this adapter dispatches on: the template, or
 # "anova_eta_squared" for an ANOVA given by its partial eta-squared, or
@@ -506,7 +511,7 @@ pwrss_inputs <- function(spec) {
       list(
         fun = "power.f.regression",
         args = function(n) list(
-          r.squared.change = partial, k.total = 3, k.tested = 1,
+          r.squared.change = partial, k.total = interaction_r2_predictors(spec), k.tested = 1,
           n = n, alpha = alpha, verbose = 0
         )
       )
@@ -726,7 +731,8 @@ pwrss_check_run <- function(spec, inputs) {
       r2_main <- pop$r2_main %||% 0
       rbind(
         row("Cohen's f^2 pwrss will use, R2_change / (1 - R2_full)", pop$r2_change / (1 - r2_main - pop$r2_change), r / (1 - r)),
-        row("predictors in the model (X, W, XW) and tested (XW)", c(3, 1), c(args$k.total, args$k.tested))
+        row(if (identical(spec$template, "three_way")) "predictors in the model (X, W, Z, XW, XZ, WZ, XWZ) and tested (XWZ)" else
+          "predictors in the model (X, W, XW) and tested (XW)", c(interaction_r2_predictors(spec), 1), c(args$k.total, args$k.tested))
       )
     },
     r2_zero = ,

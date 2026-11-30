@@ -6548,7 +6548,7 @@
       "description": {
         "Package": "powerkit",
         "Title": "Unified Power Analysis for Common Research Designs",
-        "Version": "0.81.50",
+        "Version": "0.83.1",
         "Authors@R": "\n    person(\"Joel\", \"Thornton\", , \"joelthornton53@gmail.com\",\n           role = c(\"aut\", \"cre\"))",
         "Description": "Reads a single design specification (JSON) for common\n    research designs, checks that it describes a possible population, and\n    routes it to established backend packages to estimate power, required\n    sample size and sensitivity. It covers t-tests,\n    correlations, proportions and chi-square tests (via 'pwr', 'pwrss' and\n    'Spower', with Bayes factor t-tests via 'bfpwr'), one-way, factorial\n    and mixed ANOVA, ANCOVA and planned contrasts (via 'Superpower' and\n    'pwrss'), multiple, logistic and Poisson regression (via 'pwrss'),\n    two-way regression interactions (via 'InteractionPoweR'), simple,\n    parallel and serial mediation and first- and second-stage moderated\n    mediation (PROCESS models 4, 6, 7 and 14, via 'power4mome'),\n    cluster-randomised and multisite trials (via 'powertools'), equivalence\n    and non-inferiority tests (via 'TOSTER' and 'pwrss') and structural equation models: model fit,\n    measurement invariance, factor correlations and latent regression (via\n    'semPower'), and planned meta-analyses (via 'metapower' and 'POMADE').",
         "License": "GPL (>= 3)",
@@ -6567,19 +6567,19 @@
         "RemoteHost": "api.github.com",
         "RemoteRepo": "Powerkit",
         "RemoteUsername": "JoelThornton",
-        "RemoteRef": "7956d05cab58ad66e1468098e793cfc7ed880af4",
-        "RemoteSha": "7956d05cab58ad66e1468098e793cfc7ed880af4",
+        "RemoteRef": "32375a2b8707db0a6a03fd01933466eb26746006",
+        "RemoteSha": "32375a2b8707db0a6a03fd01933466eb26746006",
         "RemoteSubdir": "engine",
         "GithubRepo": "Powerkit",
         "GithubUsername": "JoelThornton",
-        "GithubRef": "7956d05cab58ad66e1468098e793cfc7ed880af4",
-        "GithubSHA1": "7956d05cab58ad66e1468098e793cfc7ed880af4",
+        "GithubRef": "32375a2b8707db0a6a03fd01933466eb26746006",
+        "GithubSHA1": "32375a2b8707db0a6a03fd01933466eb26746006",
         "GithubSubdir": "engine",
         "NeedsCompilation": "no",
-        "Packaged": "2026-11-29 13:39:50 UTC; runner",
+        "Packaged": "2026-11-30 15:53:29 UTC; runner",
         "Author": "Joel Thornton [aut, cre]",
         "Maintainer": "Joel Thornton <joelthornton53@gmail.com>",
-        "Built": "R 4.5.3; ; 2026-11-29 13:40:43 UTC; unix"
+        "Built": "R 4.5.3; ; 2026-11-30 15:54:11 UTC; unix"
       }
     },
     "powertools": {
@@ -8947,22 +8947,22 @@
   },
   "files": {
     "app.R": {
-      "checksum": "7f759132b300c9123397418f7ebb467f"
+      "checksum": "9a4ab65a6d8bbfe93e67460a758a51ec"
     },
     "forms.yaml": {
-      "checksum": "1886dcbe5b8a0daea333f19c4afc8a34"
+      "checksum": "7f260e698c018fb8af59793040e635e3"
     },
     "grid2.png": {
       "checksum": "7b5c3adf88d794645d3017b233ea6d29"
     },
     "methods-map.yaml": {
-      "checksum": "0f6a5d5e37ce494b0c11e5f726932128"
+      "checksum": "63ee337a9076882863677e70733caaad"
     },
     "optional-packages.R": {
       "checksum": "cd09eb2e31ecd6dae6854316db49bd86"
     },
     "R/about.R": {
-      "checksum": "aa2be50cb1bed6ae95ce27faa856b461"
+      "checksum": "aad40a0ded8d70d73ba8180fd4d5f7d5"
     },
     "R/assumptions.R": {
       "checksum": "f23bd67ae89fd26b64a10f5dc0b19c92"
@@ -8980,7 +8980,7 @@
       "checksum": "645892d22179aa446ef54f9a74091e92"
     },
     "R/count-test-notes.R": {
-      "checksum": "a556b41b7dc4d4ebd8e62f069beb61a8"
+      "checksum": "3b85c6b71668fbf79eb710f76e42a00a"
     },
     "R/decision-rule.R": {
       "checksum": "763fe5dc66ccd4f86e567c2498b9865f"
@@ -8992,13 +8992,13 @@
       "checksum": "a709944be857cfd168164e7894f59e06"
     },
     "R/feedback.R": {
-      "checksum": "f9cd950b4f27f5f426169a7f72e221ae"
+      "checksum": "ddc13be69e2f86436b4aa05495a472f7"
     },
     "R/forms_ui.R": {
-      "checksum": "26f4b673eb75d982cdba91506d50dfb1"
+      "checksum": "23cbdf3d057a7f231e231f6c091bd967"
     },
     "R/forms.R": {
-      "checksum": "9c2007909cd57ea605cabf4729ec46d2"
+      "checksum": "1091ff8b93533925f6c33f9beb57e882"
     },
     "R/input-support.R": {
       "checksum": "8fbd0326b5cfaa71a418b139881373db"
@@ -9007,7 +9007,7 @@
       "checksum": "e66758cdce8f355971fd8115fa8624d2"
     },
     "R/labs.R": {
-      "checksum": "c403e197c5d63eb428bf3424ba4217a7"
+      "checksum": "585dac46bbd4badf4bc784784829d25d"
     },
     "R/map.R": {
       "checksum": "05c61b63efb66961f54bb9cf1f8437cb"
@@ -9019,19 +9019,25 @@
       "checksum": "f9f3d3bc788fa5eedb2c9e8de761f766"
     },
     "R/planning.R": {
-      "checksum": "f80de238e8915b2aebb9ca1a0f339d75"
+      "checksum": "6776949c07e316aa06adbf8633025f15"
     },
     "R/project.R": {
-      "checksum": "3daa163ae73e0c451973d3b159ee5100"
+      "checksum": "28dc4007f862997997e03b0cc5f34397"
     },
     "R/replication.R": {
       "checksum": "919a966b8dc5e992ba437a3d09385ce8"
     },
+    "R/results-precision.R": {
+      "checksum": "baab150e1a17f66b57997f5baadaf684"
+    },
     "R/results-prediction.R": {
-      "checksum": "e01aab3884c9e0eecd59c33a9b6a7000"
+      "checksum": "6f8366112123b21418ddc9600d7bc59c"
+    },
+    "R/results-screening.R": {
+      "checksum": "0a51282d86a65895d9eba89d509eba7f"
     },
     "R/results.R": {
-      "checksum": "d14f31dad6f16539cb03be51a183e2fb"
+      "checksum": "25177f2227ee4f1d55e49970501064aa"
     },
     "R/route-fit.R": {
       "checksum": "06592de04680b3130b5bd5712e5df968"
@@ -9067,28 +9073,28 @@
       "checksum": "09908df394e5cd9b1e49ed1d84888a77"
     },
     "R/tree.R": {
-      "checksum": "75dc9cc1dedc6bffdc9a1b810f644317"
+      "checksum": "aac589e4569b6005de5355b22f446afa"
     },
     "R/ui.R": {
       "checksum": "03c6fc12ed17796f526ad8a071551374"
     },
     "R/whole-study.R": {
-      "checksum": "9fb61007f53af6e363e431719f4f71c2"
+      "checksum": "c4f13c89f4517026a91c944b60823fda"
     },
     "README.md": {
       "checksum": "ab8ee132f47e0f384f06119ec08b5c0a"
     },
     "tree.yaml": {
-      "checksum": "0db65dfdc24ef43e24687fd0b4576b4d"
+      "checksum": "b4294dd4f54d345a742005367acfd35f"
     },
     "whats-new-archive.yaml": {
-      "checksum": "9ea6f60b6886d88d2d9abdea390b0f81"
+      "checksum": "8ed3b29bce9f2896470420c6fef35cac"
     },
     "whats-new.d/README": {
       "checksum": "3deb002bbaa98f06844fb88d56047327"
     },
     "whats-new.yaml": {
-      "checksum": "c49e3636f8d0c117dc2b1d447a1812a1"
+      "checksum": "f6cc3adb684c246824b297a2b7598eb7"
     },
     "www/google47b320cdc6781b0a.html": {
       "checksum": "ee2d089e98e0da68d63ebebc64dc147b"

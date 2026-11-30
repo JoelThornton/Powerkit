@@ -5,7 +5,7 @@
 # app ever sends, and only when the user clicks it. The other buttons open
 # a GitHub issue or the user's email program, or copy the message.
 
-feedback_prompt <- "What did you expect instead? Tell us on the Feedback tab: it adds the path you took for you. Or copy the path below and paste it into an email."
+feedback_prompt <- "What did you expect instead? Tell us with the Feedback form: it adds the path you took for you. Or copy the path below and paste it into an email."
 
 # The screening and "Help me choose" answers, one line per question.
 path_lines <- function(tree, history) {
@@ -52,7 +52,7 @@ mismatch_ui <- function(id, text) {
       tags$textarea(id = id, class = "form-control mismatch-text", rows = 8, readonly = NA, text)
     ),
     div(class = "nav-buttons",
-      tags$button(type = "button", class = "btn btn-primary", onclick = "Shiny.setInputValue('go_feedback', 'confusing', {priority: 'event'})", "Tell us on the Feedback tab"),
+      tags$button(type = "button", class = "btn btn-primary", onclick = "Shiny.setInputValue('go_feedback', 'confusing', {priority: 'event'})", "Tell us with the Feedback form"),
       tags$button(type = "button", class = "btn btn-outline-primary", onclick = sprintf("pkCopy('%s')", id), "Copy the path")),
     div(id = paste0(id, "-status"), class = "copy-status", `aria-live` = "polite")
   )

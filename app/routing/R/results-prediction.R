@@ -118,7 +118,7 @@ prediction_writeup <- function(form, spec, result, fields, values, departures = 
   if (isTRUE(values$source_stale)) return(NULL)
   if (blank(values$just_source)) {
     values$just_source <- no_reason_token
-    return(without_reason(prediction_writeup(form, spec, result, fields, values, departures)))
+    return(without_reason(prediction_writeup(form, spec, result, fields, values, departures), "[Say where these values come from.]"))
   }
   if (is_prediction_validation(spec)) return(prediction_validation_writeup(spec, result, values, departures))
   pr <- result$prediction
@@ -143,7 +143,7 @@ prediction_writeup <- function(form, spec, result, fields, values, departures = 
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short,
     if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
-    sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
+    sprintf("The Powerkit specification's hash is %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", prediction_people(pr$n)), recruit_line,
     "This number is the minimum needed to develop the prediction model reliably, not the result of a power analysis.",
@@ -177,7 +177,7 @@ prediction_validation_writeup <- function(spec, result, values, departures) {
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short,
     if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
-    sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
+    sprintf("The Powerkit specification's hash is %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", prediction_people(pr$n)), recruit_line,
     "This number is the minimum needed to judge reliably how well the existing model predicts in this population, not the result of a power analysis.",
@@ -220,7 +220,7 @@ prediction_panel_ui <- function(tree, forms, ep_id, fields, values, calc) {
       writeup_ui(prediction_writeup(forms$forms[[ep_id]], spec, result, fields, values, departures)),
       if (blank(values$just_source)) p(class = "export-needs-reasoning",
         tags$strong("No reason for the model's anticipated performance is recorded yet. "),
-        "The write-up and saved files say so. To add one, write it under “Where these numbers come from” and press “Calculate” again."),
+        "The write-up marks the place for it in square brackets. To fill it in, write it under “Where these numbers come from” and press “Calculate” again."),
       documents_ui(can_export, p_$backend, document_menu("planning_document", "download_planning_docx", "download_planning_document",
         "Print or save PDF", "the report"))),
     div(class = "result-card result-how", id = "result-how-card",

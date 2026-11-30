@@ -1,6 +1,6 @@
 # Project status
 
-*Last updated: 29 November 2026.*
+*Last updated: 30 November 2026.*
 
 *Where the project is
 now, one short paragraph per area; replace a paragraph rather than adding
@@ -64,7 +64,14 @@ mediation with X in three or more groups (E42) or a yes/no or
 ordered-category mediator (E39), count, multinomial and yes/no outcomes on E32, within-person
 moderation (E41), Yuen's trimmed-means t-tests (E2, E3), the
 Bland-Altman limits of agreement (E69), and Bayes factor versions of
-regression (E24), ANCOVA (E23) and the three-factor ANOVA (E56). The
+regression (E24), ANCOVA (E23) and the three-factor ANOVA (E56), and,
+as an exception to the pause that the maintainer asked for, a screening
+measure's accuracy (29 November 2026): the sample size for precise
+intervals for its sensitivity and specificity at a cut-off, or for its
+ROC area (E79), and the power of a test of its sensitivity or
+specificity against a set value, or of two measures compared in
+different or the same people (E80), each with the prevalence asked for
+and reached from one aim through a question of their own (A1). The
 multinomial test (E48) and JASP's A/B test (E5) are decided and queued
 (`next.md` item 2). Still uncovered: mediation of a categorical outcome
 and within-person mediation.
@@ -125,6 +132,18 @@ numbers").
 The page as it stood before this rewrite, with the dated history of
 each area, is at the end of
 [`archive/status-history.md`](archive/status-history.md).
+
+A wording review of 29 November 2026 brought the screens that recent
+changes had passed by into line: the cards' "What you'll need" lists name
+the newer ways to give an effect (mediation from correlations, McNemar's
+test from each condition's share, logistic regression from two
+proportions, a regression coefficient from its t, survival from a hazard
+ratio), the website and the run-it-yourself guide describe the Share
+button, Tools and the Feedback button as they are now, About credits
+every package that calculates a result, and the exported scripts give a
+working `citation("stats")` call. Write-ups leave a bracketed prompt
+where a reason is missing, and the citations export no longer shows
+placeholders meant for the maintainer.
 
 ## Where things are
 
@@ -225,8 +244,11 @@ each area, is at the end of
   with, Departure 23) and the correlation card (McShane & Böckenholt,
   2014, through pwr; 0.025 on Fisher's z, Departure 24), each result
   showing the answer at no, small, medium and large variation;
-  precision planning (a confidence interval's width, by MBESS
-  and presize) as a goal beside power. Bayes factor versions exist for
+  precision planning (a confidence interval's width, by MBESS,
+  presize and kappaSize: standardised and raw means and differences,
+  correlations, proportions and their differences, odds ratios, ICCs,
+  kappa and regression coefficients; the risk difference, raw means and
+  kappa since 29 November 2026) as a goal beside power. Bayes factor versions exist for
   fifteen designs, with the usual default priors, each stated in the write-up and the design finder without naming the program it comes from; p-value results of the
   exact ones offer "Add a Bayes factor?", and Bayes factor t-test results
   show three prior widths, a sequential plan and an uncertain effect.
@@ -243,13 +265,16 @@ each area, is at the end of
 
 - **Effect sizes:** the commonest cards take what researchers have: a
   published t, F, r, d or odds ratio, partial eta-squared, Cohen's w, the
-  R-squared change; safeguard power for an effect from one study or a
+  R-squared change, the variance tests' SDs and the log-rank test's
+  hazard ratio (29 November 2026); safeguard power for an effect from one study or a
   pilot, or small telescopes for a replication (Simonsohn, 2015); for one
   earlier study's F on the ANOVAs, BUCSS's sample size corrected for
   publication bias and uncertainty beside the plan's own (not on the
   ANCOVAs), or safeguard power from the interval around its partial
   eta-squared (28 November 2026); McNemar's test from each condition's
   share of yes and their correlation (pwrss's `joint.probs.2x2()`, 28
+  November 2026); simple, parallel and serial mediation from a
+  correlation table of X, the mediators and Y (psych's `lmCor()`, 29
   November 2026); the
   smallest detectable effect on the t-tests, the correlation,
   proportions, the ANOVAs (Welch's F by formula; by partial eta-squared
@@ -288,7 +313,8 @@ each area, is at the end of
   effect is one number: multiple regression (R-squared, partial R-squared
   or the R-squared increase), logistic and Poisson regression (the odds
   or rate ratio, weaker meaning closer to 1), the ANOVAs from partial
-  eta-squared, the interaction's R-squared change, one proportion, two
+  eta-squared, the interaction's R-squared change (also with a yes/no
+  variable, and for a three-way interaction, 29 November 2026), one proportion, two
   proportions and two correlations. Not yet: an ANOVA or ANCOVA given by
   its means (a pattern, not one number) and the simulated designs.
 
@@ -527,6 +553,15 @@ now compare the simulated default with independent references (.4658,
 20,000 studies, consistent with 5%; seed 1703 drew a 1-in-80 sample every
 night. The maintainer chose seed 1500 for that check (`decisions.md`, 14
 November 2026), which gives .051.
+
+The worked examples and tables of Machin, Campbell, Tan and Tan (2009),
+chapters 3, 5, 7, 9, 10, 12 and 14, were compared with the cards that
+match them (29 November 2026): no answer was wrong. Where they differ,
+the book uses a large-sample formula where powerkit uses the exact test,
+or rounds up; its Table 10.1 is the Wald formula, although labelled as
+Wilson's interval. The comparison showed that a design's smallest sample
+(for example 10 for the reliability tests) was reported as the smallest
+giving the target power when it gave more; the result now says so.
 
 ## Known gaps on cards that run
 

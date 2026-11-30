@@ -104,7 +104,7 @@ validation_chunks <- function() {
   list(
     corrected_counts = "test-validation-corrected-counts.R",
     replication = "test-validation-replication.R",
-    basic = c("test-validation-basic-tests.R", "test-validation-justified-alpha.R", "test-validation-critical-effect.R"),
+    basic = c("test-validation-basic-tests.R", "test-validation-justified-alpha.R", "test-validation-critical-effect.R", "test-validation-screening-tests.R"),
     welch_spreads = "test-validation-welch-spreads.R",
     variances = c("test-validation-variance-tests.R", "test-validation-mcnemar-chisq.R"),
     rmcorr = "test-validation-rmcorr.R",
@@ -179,7 +179,7 @@ validation_chunks <- function() {
     generic = "test-validation-generic-tests.R",
     equivalence = c("test-validation-equivalence-tests.R", "test-validation-minimum-effect.R"),
     trend = "test-validation-trend.R",
-    precision = "test-validation-precision.R",
+    precision = c("test-validation-precision.R", "test-validation-diagnostic-precision.R"),
     prediction = "test-validation-prediction-model.R",
     whole_study = c("test-validation-whole-study-crosscheck.R", "test-validation-whole-study-twice.R", "test-validation-whole-study-groups.R", "test-validation-whole-study-covariates.R"),
     cluster = "test-validation-cluster-randomised.R",

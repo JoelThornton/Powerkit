@@ -223,7 +223,10 @@
 #'     are `NA`, and `power` is the fresh estimate with a selection-adjusted
 #'     one-sided lower bound in `power_lower` (`power_upper` is 1).
 #'     `search_estimate` retains the original curve estimate; `verification`
-#'     records the check count, replications, confidence and error budget;
+#'     records the check count, replications, confidence and error budget.
+#'     `at_minimum` is `TRUE` when `n` is the design's smallest sample
+#'     size, which already gives at least the target power (a smaller study
+#'     might too);
 #'   * `sensitivity`: `NA` unless the goal is `sensitivity`; otherwise a list
 #'     with the smallest detectable `effect` (with an `effect_description`)
 #'     and the `power` reached there. For the ANOVAs it also has the `scale`
@@ -254,6 +257,10 @@
 #'     `converted` effect with its `effect_name`, `function_used` and
 #'     `package`; `earlier` is `TRUE` when the spec keeps a result an
 #'     earlier powerkit converted differently (`now` is this version's).
+#'   * `hazard_ratio_conversion`: `NULL` unless a log-rank spec gives its
+#'     effect as a hazard ratio (`population > from_hazard_ratio`);
+#'     otherwise `p_event1`, `hazard_ratio`, the `p_event2` they give under
+#'     proportional hazards and the `reference` (a refs.bib key).
 #'   * `safeguard`: `NULL` unless the effect justification uses safeguard
 #'     power; otherwise [safeguard_effect()]'s list for the earlier study's
 #'     estimate, with `lower` the effect size the calculation used.
@@ -262,6 +269,11 @@
 #'     effect is one earlier study's F); otherwise [replication_bucss()]'s
 #'     list, BUCSS's sample sizes at 50% and 80% assurance. The plan's own
 #'     result still uses the estimate as published.
+#'   * `paths_from_correlations`: `NULL` unless a mediation spec gives a
+#'     correlation table (population > correlations); otherwise the
+#'     standardised `paths` (and, for parallel mediators,
+#'     `residual_correlations`) worked out from it with psych's lmCor()
+#'     and partial.r(), and that `package`.
 #'   * `clusters`: `NULL` unless the design is clustered (design
 #'     `cluster_trial`); otherwise [cluster_summary()]'s list for the n
 #'     analysed: the number of groups, the design effect and the effective
@@ -281,6 +293,16 @@
 #'     `groups_recruit`: each group's analysed n divided by
 #'     (1 - attrition) and rounded up. This common heuristic ignores how
 #'     missing data will be handled (Rubin, 2025, doi:10.1002/ijop.70017);
+#'   * `screening`: `NA` unless `target_test > accuracy` is given (a
+#'     screening measure's sensitivity or specificity, tested on the
+#'     templates `one_proportion`, `two_proportions` or `mcnemar`);
+#'     otherwise a list with the `accuracy`, the `prevalence`, the `share`
+#'     of recruits counted (the prevalence, or one minus it for a
+#'     specificity), `n_counted` (the n with, or without, the condition)
+#'     and its `groups_counted`, `n_recruit` and `groups_recruit` (each
+#'     group's number divided by the share, rounded up: Machin et al.,
+#'     2009, Equation 13.16), and `chance_short`, each group's binomial
+#'     chance of fewer counted than planned at that number recruited;
 #'   * `details`: `NULL` for a simulated result, a sensitivity analysis or
 #'     a backend that doesn't report them; otherwise the test at the n
 #'     analysed, as the backend package reports it: its `statistic` ("t",
@@ -435,7 +457,10 @@ run_spec <- function(spec) {
       mediation_analysis = mediation_analysis_record(spec),
       effect_conversion = conversion_record(spec),
       group_d = group_d_record(spec),
+      paths_from_correlations = mediation_correlations_record(planned),
+      hazard_ratio_conversion = log_rank_hazard_ratio_record(planned),
       recruitment = recruitment_target(spec, n_analysed),
+      screening = screening_target(spec, n_analysed),
       clusters = cluster_summary(spec, n_analysed),
       sem = sem_summary(spec),
       bayes = bayes_summary(spec, n_analysed, backend, nrep, seed),
@@ -463,6 +488,7 @@ run_spec <- function(spec) {
         packages = package_versions(c("powerkit", backend$packages, if (justified_alpha_goal(spec)) "JustifyAlpha",
           if (!is.null(spec$effect_justification$safeguard) && !isTRUE(spec$template %in% safeguard_anova_templates)) "psych",
           if (!is.null(spec$effect_justification$bias_correction)) "BUCSS",
+          if (identical(spec$design, "mediation") && !is.null(spec$population$correlations)) "psych",
           spec_conversion_package(spec))),
         started = format(started, "%Y-%m-%d %H:%M:%S %Z"),
         run_time_seconds = as.numeric(difftime(Sys.time(), started, units = "secs"))

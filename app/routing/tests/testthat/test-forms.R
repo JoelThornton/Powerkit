@@ -60,7 +60,7 @@ test_that("effect sizes start empty and are required; nothing suggests a value",
     }
     # E24's, E34's, E36's, E37's, E43's, E69's, E51's, E62's and E68's effect sizes appear once their first question is chosen.
     start <- switch(ep, E24 = list(question = "r2_increase"), E37 = list(question = "model_fit"), E43 = list(question = "log_rank"), E69 = list(question = "icc"), E51 = list(comparison = "overlapping_correlations"), E36 = list(comparison = "tost_independent"),
-                    E46 = list(estimate = "proportion"), E77 = list(purpose = "development", outcome = "binary", bin_metric = "c_statistic"), E34 = list(outcome_type = "standardised", assignment = "cluster_randomised"), E61 = list(meta_question = "mean_effect"),
+                    E46 = list(estimate = "proportion"), E80 = list(comparison = "one_proportion"), E77 = list(purpose = "development", outcome = "binary", bin_metric = "c_statistic"), E34 = list(outcome_type = "standardised", assignment = "cluster_randomised"), E61 = list(meta_question = "mean_effect"),
                     E62 = list(two_outcome = "continuous", in_sites = "no"), E41 = list(two_outcome = "continuous"), E68 = list(three_outcome = "continuous"), list())
     problems <- form_problems(form_fields(groups), start)
     # Fields shown only for another choice (E7's per-cell SDs) are checked
@@ -70,7 +70,7 @@ test_that("effect sizes start empty and are required; nothing suggests a value",
     }
     # Where the screen first asks how the effect will be given (28 November
     # 2026), that question is what's missing until it is answered.
-    route <- Filter(function(f) f$id %in% c("effect_units", "interaction_metric", "x_effects", "r2_given", "manova_metric", "chisq_metric", "p_given") &&
+    route <- Filter(function(f) f$id %in% c("effect_units", "interaction_metric", "x_effects", "r2_given", "manova_metric", "chisq_metric", "p_given", "paths_given", "lr_given") &&
       field_applies(f, start), form_fields(groups))
     missing <- if (length(route)) route[[1]]$label else "Powerkit doesn't fill in effect sizes"
     expect_true(any(grepl(missing, problems, fixed = TRUE)), label = ep)
@@ -95,7 +95,7 @@ test_that("other settings start at the wrapped tool's default or, for alpha, its
   shrinkage <- Filter(function(f) f$id == "shrinkage", fields_for("E77"))[[1]]
   expect_equal(shrinkage[["default"]], 0.9)
   expect_match(shrinkage$default_source, "pmsampsize", fixed = TRUE)
-  for (ep in setdiff(form_ids, c("E46", "E58", "E73", "E77"))) {
+  for (ep in setdiff(form_ids, c("E46", "E58", "E73", "E77", "E79"))) {
     # Empty on every card (8 November 2026), with the usual level one
     # click away and an optional reason.
     f <- alpha(ep)
@@ -165,7 +165,7 @@ test_that("the example values build the spec the engine expects", {
     expect_length(form_problems(fields, v), 0)
     spec <- build_spec(forms, ep, fields, v)
     # The generic tests (E50) have no sample size to find.
-    goal <- if (ep == "E50") list(type = "power") else if (ep == "E46") list(width = 0.1, type = "precision") else
+    goal <- if (ep == "E50") list(type = "power") else if (ep %in% c("E46", "E79")) list(width = 0.1, type = "precision") else
       if (ep == "E77") list(shrinkage = 0.9, type = "criteria") else list(type = "sample_size", power = 0.8)
     got <- spec$goal
     # Within-person moderation (E41) counts observations.
@@ -969,6 +969,36 @@ test_that("the precision card takes a raw mean difference, an odds ratio, an ICC
     spec <- build_spec(forms, "E46", fields, values)
     expect_identical(spec$template, name)
     if (!is.null(validate)) expect_s3_class(validate(spec), "powerkit_spec")
+  }
+})
+
+test_that("the precision card takes a risk difference, a mean, a paired difference and kappa, and runs each", {
+  validate <- engine_function("validate_spec")
+  run <- engine_function("run_spec")
+  cases <- list(
+    risk_difference = list(estimate = "risk_difference", X_label = "Group", X_level1 = "Control", X_level2 = "Treatment", Y_label = "Recovered",
+      rd_p1 = "0.1", rd_p2 = "0.2", rd_method = "newcombe", width = "0.1"),
+    mean = list(estimate = "mean", Y_label = "Reaction time", mean_value = "1.05", mean_one_sd = "0.32", width = "0.1"),
+    paired_mean_difference = list(estimate = "paired_mean_difference", T_label = "Time", T_level1 = "Before", T_level2 = "After",
+      Y_label = "Blood pressure", pd_difference = "6.6", pd_sd = "6", width = "5.12"),
+    kappa = list(estimate = "kappa", Y_label = "Diagnosis", K_levels = "Absent, Present", k_proportions = "0.7, 0.3", k_raters = "2",
+      k_kappa = "0.4", width = "0.1")
+  )
+  expected_n <- c(risk_difference = 776L, mean = 160L, paired_mean_difference = 24L, kappa = 1547L)
+  for (name in names(cases)) {
+    fields <- form_fields(form_groups(forms, "E46"))
+    values <- c(cases[[name]], list(goal = "precision_n", conf_level = "0.95"), closing_ok)
+    applies <- Filter(function(f) field_applies(f, values), fields)
+    expect_length(form_problems(applies, values), 0)
+    spec <- build_spec(forms, "E46", fields, values)
+    expect_identical(spec$template, name)
+    if (!is.null(validate)) {
+      expect_s3_class(validate(spec), "powerkit_spec")
+      result <- run(spec)
+      expect_identical(result$precision$n, expected_n[[name]], label = name)
+      words <- precision_sentences(spec, result)
+      expect_match(words[["headline"]], "expected to be no wider than", fixed = TRUE)
+    }
   }
 })
 

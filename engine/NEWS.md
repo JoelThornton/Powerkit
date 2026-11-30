@@ -1,3 +1,189 @@
+# powerkit 0.83.1
+
+* `export_citations()` no longer shows a "[Placeholder: ...]" note to the
+  maintainer where refs.bib has no method paper or powerkit paper: the
+  text export tells the researcher to cite the package (or, for a formula
+  powerkit computes with base R, that the R script names its source), and
+  the BibTeX export keeps the missing key in a comment.
+* Exported scripts for formulas powerkit computes with base R's
+  distributions credit the formula's source beside R, rather than saying
+  base R did the calculation.
+
+* Exported scripts for analyses computed with base R's stats package now
+  say `citation("stats")`, a call that runs, instead of quoting the
+  package's description as its name.
+
+# powerkit 0.83.0
+
+* Precision planning for a screening or diagnostic measure (new card E79,
+  reached from the aim question): two templates of the precision design.
+  `sensitivity_specificity` plans the confidence intervals for a
+  sensitivity and a specificity with presize's `prec_sens()` and
+  `prec_spec()` (Wilson's interval by default; Agresti-Coull, exact or
+  Wald), dividing each group's number by the prevalence (or one minus it),
+  as Machin, Campbell, Tan and Tan (2009, Equation 13.16) do;
+  `target_test > estimate` plans for both (the larger total), or one. The
+  result reports both intervals at the total and, for a width goal, the
+  binomial chance that fewer people than needed turn out to be in each
+  group (about half, at the expected-count total). `auc` plans the AUC's
+  interval with presize's `prec_auc()` (Hanley and McNeil, 1982) or, as an
+  option, Obuchowski and McClish's (1997) binormal standard error as Machin
+  et al. give it (Equations 13.19 and 13.20), written in the engine and
+  checked against pROC's internal `var_theta_obuchowski()`; the book's
+  Example 13.5 gives 410, as its software SSS does. The AUC can be given
+  directly or as a sensitivity and specificity at one cut-off (the
+  binormal curve with equal SDs through that point). Both methods' sizes
+  differ (conventions.md, Known difference 18). New
+  `backend-diagnostic-precision.R`, example specs
+  `precision_sensitivity_specificity.json` and `precision_auc.json`, tests
+  in `test-backend-diagnostic-precision.R` and the validation file
+  `test-validation-diagnostic-precision.R` (in the precision chunk). Three
+  references added to refs.bib (Machin et al., 2009; Obuchowski and
+  McClish, 1997; Hanley and McNeil, 1982, whose volume presize's help
+  prints as 148 rather than 143).
+* The app's precision result screen moved from `results.R` to
+  `results-precision.R`, and shows known differences beside departures.
+* Testing a screening measure's sensitivity or specificity (new card
+  E80): `target_test > accuracy` ("sensitivity" or "specificity") and
+  `population > prevalence` on the basic_test templates `one_proportion`,
+  `two_proportions` and `mcnemar`. The test is the template's own, on the
+  people with (or without) the condition; the result's new `screening`
+  record gives the number to recruit (each group's number divided by its
+  share of recruits, rounded up: Machin et al., 2009, Equation 13.16) and
+  each group's binomial chance of falling short. `sample_structure()`
+  counts "participants with the condition" (or without), exported scripts
+  reproduce the number to recruit, and saved results keep the record. New
+  `R/screening.R`, tests in `test-screening.R` and the validation file
+  `test-validation-screening-tests.R` (in the basic chunk). Attrition with
+  a prevalence, and either field without the other, are refused in plain
+  words.
+
+# powerkit 0.82.3
+
+* Engine: the log-rank test (`survival`, `log_rank`) can be given by group
+  1's proportion with the event and the hazard ratio of group 2 against
+  group 1 (`population > from_hazard_ratio`), as trials report it.
+  `validate_spec()` works out group 2's proportion under proportional
+  hazards, 1 - (1 - p1)^HR (Machin, Campbell, Tan and Tan, 2009, Equation
+  8.4, added to refs.bib; the relation Hmisc's `cpower()` itself assumes),
+  checked against their Example 8.2. The result's new
+  `hazard_ratio_conversion` records it, the citations cite the book, the
+  exported script says how group 2's proportion was found, and
+  `implied_effect_size()` returns it (`survival-hazard-ratio.R`,
+  `test-log-rank-hazard-ratio.R`).
+* App: the two-group survival screen asks how the difference between the
+  groups is given, with nothing chosen: each group's proportion with the
+  event, or group 1's proportion and the hazard ratio (not for the
+  smallest detectable effect). The result and the write-up show group 2's
+  proportion. An analysis saved earlier opens on the two proportions
+  (`test-survival-hazard-ratio.R`).
+
+# powerkit 0.82.2
+
+* Engine: the variance tests (`one_variance`, `two_variances`,
+  `paired_variances`) take the SDs as researchers know them
+  (`population > from_sds`: `sd` and `sd0`, or `sd1` and `sd2`).
+  `validate_spec()` squares them into the variance fields the backends
+  read, so every tool that reads the spec agrees; `implied_effect_size()`
+  returns the variances and their ratio, and the exported scripts name the
+  SDs they square (`variance-sds.R`, `test-variance-sds.R`).
+* App: the one-variance, two-variance and paired-variance screens ask for
+  SDs instead of variances, and the result and write-up show the
+  variances they give. An analysis saved earlier opens with its variances
+  as SDs (`test-variance-sds.R`).
+
+# powerkit 0.82.1
+
+* Engine: moderation with a yes/no X or W (`regression_interaction`,
+  `two_way`) can be given by the interaction's R-squared change
+  (`population > metric = "r2_change"`), which was refused before. The
+  fixed-model F test of the product term (pwrss's `power.f.regression()`,
+  Known difference 7) treats the predictors as given, so its power
+  depends on the R-squared values and N only: a yes/no X gives the same
+  power as a score for the same R-squared change. Reliabilities still need
+  the correlations (`test-interaction-r2-binary.R`).
+* App: the moderation screen with a yes/no variable asks how the
+  interaction's size is given, with nothing chosen: the R-squared it adds
+  (with the main effects' R-squared), or the correlations. An analysis
+  saved earlier opens on the correlations (`test-moderation-r2-binary.R`).
+
+* Engine: a three-way regression interaction (`regression_interaction`,
+  `three_way`) can be given by the R-squared the product XWZ adds
+  (`population > metric = "r2_change"`, with `r2_change` and `r2_main`),
+  as regression output reports it. Power then comes from pwrss's
+  `power.f.regression()`, the F test of the product in a model with seven
+  terms, as the two-way route takes it; it gives slightly more power than
+  InteractionPoweR's formula for the same R-squared values (Known
+  difference 7: 91.2% against 90.6% at N = 853 in the recorded example).
+  Reliabilities still need the correlations. Sensitivity searches the
+  R-squared change, and the exported script makes the same call
+  (`test-interaction-r2-three-way.R`).
+* App: the three-way interaction screen asks how the interaction's size
+  is given, with nothing chosen: the R-squared it adds (with the
+  R-squared without it), or the correlations and the three-way
+  coefficient. Known difference 17's wording now fits both formulas. An
+  analysis saved earlier opens on the correlations (`test-three-way-r2.R`).
+
+# powerkit 0.82.0
+
+* Engine: four more estimates for precision planning (design
+  `precision`). `risk_difference`: the difference between two groups'
+  proportions, presize's `prec_riskdiff()` (Newcombe's hybrid score
+  interval by default, presize's own default; Miettinen-Nurminen,
+  Agresti-Caffo and Wald on request), two equal groups. `mean` and
+  `paired_mean_difference`: a mean, or the mean of paired differences, in
+  the outcome's own units, presize's `prec_mean()` (the t interval).
+  `kappa`: kappaSize's `CIBinary()`, `CI3Cats()`, `CI4Cats()` and
+  `CI5Cats()` for an interval from kappa - width / 2 to kappa + width / 2
+  (two to five categories, two to six raters); at a given n, the
+  narrowest such width for which kappaSize needs no more than n
+  (`precision_kappa_width()`). Not presize's `prec_kappa()`, which passes
+  kappaSize twice the alpha asked for (docs/upstream-questions.md).
+  Example specs, unit tests, exported scripts and simulation checks in
+  `test-validation-precision.R` (Newcombe's interval, the t interval and
+  the spread of simulated Fleiss kappas), with published-example
+  placeholders. Machin, Campbell, Tan and Tan (2009), Examples 10.5, 10.9,
+  10.10 and 14.4, give 388 per group, 158 (their software; 160 here, by
+  the t interval), 24 and 1,516 (1,547 here, kappaSize's
+  goodness-of-fit approach).
+* App: the confidence interval card (E46) offers the four estimates, with
+  their inputs, interval choice and wording on the result.
+
+# powerkit 0.81.51
+
+* Engine: when a design's smallest sample size (`minimum_n()`: for
+  example 10 for the reliability tests and survival, 20 for dyadic and
+  IRT designs) already gives at least the target power, the required n is
+  that minimum, not the smallest n that reaches the target. `run_spec()`
+  now says so with `n_required$at_minimum = TRUE` (`at_design_minimum()`
+  in `search_n.R`, for the exact and the simulated searches). Found by
+  comparing the ICC test with Machin, Campbell, Tan and Tan (2009),
+  Table 14.6, where 42 cells need 3 to 9 subjects and powerkit gave 10.
+* App: the result's power sentence, the methods paragraph and the ethics
+  and funding text no longer call such an N "the smallest number giving at
+  least the target power"; they say it is the smallest sample powerkit
+  plans for the design, and that a smaller study might also reach the
+  target (`design_minimum_note()`).
+
+* Engine: simple, parallel and serial mediation (`process_4`, `process_6`)
+  can take a correlation table of X, the mediators and Y
+  (`population > correlations`, keyed 'A<->B') in place of standardised
+  paths, as papers report them. `validate_spec()` works out the paths, each
+  variable's standardised regression coefficients on those before it in
+  the model, with psych's `lmCor()`, and for parallel mediators the
+  residual correlations, their partial correlations given X, with
+  `partial.r()`. A table that is incomplete or can't hold in one set of
+  people is refused in plain words. The result's new
+  `paths_from_correlations` records the paths, psych is cited for them,
+  and `implied_effect_size()` returns them with the indirect effects
+  (`mediation-correlations.R`, `test-mediation-correlations.R`).
+* App: the simple, parallel and serial mediation screens ask how the
+  effects are given, with nothing chosen: standardised paths, or a table
+  of correlations between X, the mediators and Y (not for the smallest
+  detectable effect). The input screen, the result and the write-up show
+  the paths worked out. An analysis saved earlier opens on the paths
+  (`test-mediation-table.R`).
+
 # powerkit 0.81.50
 
 * Engine: a McNemar spec can give the effect as each condition's share of

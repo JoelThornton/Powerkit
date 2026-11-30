@@ -29,11 +29,11 @@ labs_tools <- list(
        sure = "Simulated by powerkit's engine (R's t.test() and effectsize's cohens_d()). Not part of powerkit's validation."),
   list(id = "bayes", title = "Bayesian planning",
        text = "For a Bayes factor t-test: choose the prior the Bayes factor will use and, separately, what you believe about the effect, and see how often a study of the size you set would give evidence at the threshold for an effect, evidence at the threshold for none, or neither.",
-       purpose = "For seeing a Bayes factor t-test's priors and outcomes in detail. To plan a study, use the Bayes factor version of the t-test cards, which give the same numbers with a write-up and a script.",
+       purpose = "For seeing a Bayes factor t-test's priors and outcomes in detail, and for planning a sequential design that checks the evidence as the data come in. For a fixed sample, the Bayes factor versions of the t-test cards give the same numbers with a write-up and a script.",
        sure = "Every number comes from the R package bfpwr (Pawel and Held) through powerkit's engine, as on the main cards. Not part of powerkit's validation."),
   list(id = "published", title = "Effect size converter",
        text = "Enter an effect as a paper reported it (for example t(58) = 2.5, an F or an odds ratio) and see it as the effect size a power analysis uses, with a safeguard value that allows for published effects being too large.",
-       purpose = "For turning a published result into the effect size a power analysis uses. The t-test and correlation cards do the same under “Is your effect size published in another form?”.",
+       purpose = "For turning a published result into the effect size a power analysis uses. The t-test and correlation cards do the same under “Is your effect size published in another form?”, and the ANOVA screens take a published F.",
        sure = "Conversions and safeguard values from powerkit's engine (psych and effectsize), the same code the cards use. Not part of powerkit's validation.")
 )
 
@@ -1225,7 +1225,7 @@ bayes_curves_plot <- function(plan) {
 # (28 November 2026); these tools work in the effect size itself, so they
 # answer it as the engine's own effect-size inputs.
 labs_route_starts <- list(effect_units = "standardised", chisq_metric = "proportion", interaction_metric = "r2_change",
-  x_effects = "paths", r2_given = "r2", manova_metric = "raw", p_given = "discordant")
+  x_effects = "paths", r2_given = "r2", manova_metric = "raw", p_given = "discordant", paths_given = "paths", lr_given = "proportions")
 labs_route_values <- function(fields, values) {
   ids <- vapply(fields, `[[`, "", "id")
   for (id in intersect(names(labs_route_starts), ids)) if (is.null(values[[id]])) values[[id]] <- labs_route_starts[[id]]

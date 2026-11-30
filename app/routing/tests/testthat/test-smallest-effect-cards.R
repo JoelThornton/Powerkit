@@ -70,7 +70,7 @@ test_that("the dependent correlations, variances, Hotelling and MANOVA cards fin
   cases <- list(
     E51 = list(extra = list(r_X_Z = ""), label = "second correlation"),
     E52 = list(extra = list(var = ""), label = "variance ratio"),
-    E53 = list(extra = list(var1 = ""), label = "variance ratio"),
+    E53 = list(extra = list(var_sd1 = ""), label = "variance ratio"),
     E60 = list(extra = list(), label = "Mahalanobis distance"),
     E59 = list(extra = list(A_levels = "Control, Treatment", means = "20, 18, 22\n18, 16.5, 20"), label = "Mahalanobis distance")
   )
@@ -186,7 +186,7 @@ test_that("ordinal two groups, survival, growth curves and reliability give the 
     methods <- writeup_text(forms$forms[[case$ep]], run$spec, run$result, run$fields, run$values)[["short"]]
     # The effect is what was found, so the write-up doesn't call what was
     # entered the effect size.
-    expect_no_match(methods, "The effect tested, ", fixed = TRUE)
+    expect_no_match(methods, "The effect tested", fixed = TRUE)
   }
   lines <- result_sentences(run$spec, run$result)
   expect_match(lines[["headline"]], "would show the kappa is above 0.4 with 80% power if it is", fixed = TRUE)

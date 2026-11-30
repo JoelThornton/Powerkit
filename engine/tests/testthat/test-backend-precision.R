@@ -224,3 +224,73 @@ test_that("a Wald width plan starts where its own check of 5 expected in each ou
   expect_no_error(validate_spec(precision_spec("precision_proportion", population.p = 0.05,
     target_test.method = "wald", goal = list(type = "precision", n = plan$n))))
 })
+
+# More estimates (29 November 2026): a risk difference, a mean and a paired
+# mean difference in raw units (presize), and kappa (kappaSize).
+test_that("a risk difference is presize's prec_riskdiff(), the second group's proportion minus the first's", {
+  rd <- run_quietly(precision_spec("precision_risk_difference"))
+  expect_equal(rd$precision$effect, 0.1)
+  direct <- suppressWarnings(presize::prec_riskdiff(p1 = 0.2, p2 = 0.1, conf.width = 0.1, method = "newcombe"))
+  expect_identical(rd$precision$n, 2L * as.integer(ceiling(direct$n1)))
+  expect_true(rd$precision$lower < 0.1 && 0.1 < rd$precision$upper)
+  expect_lte(rd$precision$width, 0.1)
+  for (method in c("mn", "ac", "wald")) {
+    other <- run_quietly(precision_spec("precision_risk_difference", target_test.method = method))
+    direct <- suppressWarnings(presize::prec_riskdiff(p1 = 0.2, p2 = 0.1, conf.width = 0.1, method = method))
+    expect_identical(other$precision$n, 2L * as.integer(ceiling(direct$n1)), label = method)
+  }
+  odd <- precision_spec("precision_risk_difference", goal = list(type = "precision", n = 51L))
+  expect_error(validate_spec(odd), "should be even", class = "powerkit_error")
+})
+
+test_that("a mean and a paired mean difference in raw units are presize's prec_mean()", {
+  m <- run_quietly(precision_spec("precision_mean"))
+  direct <- presize::prec_mean(mean = 1.05, sd = 0.32, conf.width = 0.1)
+  expect_identical(m$precision$n, as.integer(ceiling(direct$n)))
+  # The t interval at the whole n: mean -/+ t(n - 1) SD / sqrt(n).
+  expect_equal(m$precision$width, 2 * stats::qt(0.975, m$precision$n - 1) * 0.32 / sqrt(m$precision$n))
+  pd <- run_quietly(precision_spec("precision_paired_mean_difference"))
+  direct <- presize::prec_mean(mean = 6.6, sd = 6, conf.width = 5.12)
+  expect_identical(pd$precision$n, as.integer(ceiling(direct$n)))
+  expect_equal(c(pd$precision$lower, pd$precision$upper), 6.6 + c(-1, 1) * pd$precision$width / 2)
+})
+
+test_that("kappa's interval is kappaSize's, and the width at n is the narrowest it plans for with n", {
+  k <- run_quietly(precision_spec("precision_kappa"))
+  direct <- kappaSize::CIBinary(kappa0 = 0.4, kappaL = 0.35, kappaU = 0.45, props = 0.3, raters = 2, alpha = 0.05)
+  expect_identical(k$precision$n, as.integer(direct$n))
+  expect_equal(c(k$precision$lower, k$precision$upper), c(0.35, 0.45))
+  at_n <- run_quietly(precision_spec("precision_kappa", goal = list(type = "precision", n = k$precision$n)))
+  expect_lte(at_n$precision$width, 0.1 + 1e-6)
+  narrower <- at_n$precision$width * 0.999
+  expect_gt(kappaSize::CIBinary(kappa0 = 0.4, kappaL = 0.4 - narrower / 2, kappaU = 0.4 + narrower / 2, props = 0.3,
+    raters = 2, alpha = 0.05)$n, k$precision$n)
+  three <- precision_spec("precision_kappa", variables.Y = list(type = "categorical", label = "Severity",
+    levels = list("Mild", "Moderate", "Severe")), population.proportions = list(0.5, 0.3, 0.2), population.raters = 3)
+  three_run <- run_quietly(three)
+  expect_identical(three_run$precision$n, as.integer(kappaSize::CI3Cats(kappa0 = 0.4, kappaL = 0.35, kappaU = 0.45,
+    props = c(0.5, 0.3, 0.2), raters = 3, alpha = 0.05)$n))
+  expect_identical(three_run$provenance$backend_function, "kappaSize::CI3Cats")
+})
+
+test_that("kappa's precision plans are refused in plain words where kappaSize can't plan them", {
+  wide <- precision_spec("precision_kappa", goal = list(type = "precision", width = 0.9))
+  expect_error(validate_spec(wide), "should be below 0.8", class = "powerkit_error")
+  sums <- precision_spec("precision_kappa", population.proportions = list(0.6, 0.3))
+  expect_error(validate_spec(sums), "add up to 1", class = "powerkit_error")
+  few <- precision_spec("precision_kappa", goal = list(type = "precision", n = 10L))
+  expect_error(validate_spec(few), "at least 11", class = "powerkit_error")
+  mismatch <- precision_spec("precision_kappa", population.proportions = list(0.5, 0.3, 0.2))
+  expect_error(validate_spec(mismatch), "one share for each", class = "powerkit_error")
+})
+
+test_that("the exported scripts reproduce the risk difference, means and kappa with the package alone", {
+  for (name in c("precision_risk_difference", "precision_mean", "precision_paired_mean_difference", "precision_kappa")) {
+    for (goal in list(NULL, list(type = "precision", n = 120L))) {
+      spec <- if (is.null(goal)) precision_spec(name) else precision_spec(name, goal = goal)
+      result <- run_quietly(spec)
+      run <- run_exported_script(spec, result)
+      expect_equal(run$reproduced, run$powerkit, tolerance = 1e-6, label = name)
+    }
+  }
+})

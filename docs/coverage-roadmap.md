@@ -280,7 +280,7 @@ b path moderated (`mome_obs_b`). powerkit maps those two to PROCESS 7 and
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | B54 | Equivalence (TOST) | ML; BG; Audit | E36 | Wired (in the app: two groups, paired, one sample by TOSTER's `power_t_TOST()`; a correlation and two proportions by TOSTER's z tests, 29 October 2026, planned with pwrss since 20 November 2026 (Departure 33); published values to transcribe) | Now: AP, PN. Could: S, Co, Cr (Spower) | TOSTER `power_t_TOST()`, `powerTOSTone()`, `powerTOSTpaired()`, `powerTOSTtwo()`, `power_twoprop()`, `power_z_cor()`, `power_eq_f()`; Spower `is.CI_within()` (vignette "Equivalence testing") | Phase 6 | — |
 | B55 | Non-inferiority | ML; Audit | E36 | Wired (29 October 2026: two groups, paired, one sample and two proportions, pwrss's one-sided tests against the margin, `power.t.student()` and `power.z.twoprops()`; matches pwrss called directly; published values to transcribe) | Now: AP, PN | **Engine: pwrss `power.t.student(margin, alternative = "one.sided")`, `power.z.twoprops(margin)`** | Transcribe published examples | — |
-| B56 | Precision (CI width) | ML; BG; Audit | E46 | Wired (1 November 2026): d, d_z and a standardised mean (MBESS, with assurance), a correlation and a proportion (presize); other estimates later | Could: AP | MBESS `ss.aipe.smd()` and the other `ss.aipe.*()` functions; presize `prec_mean()`, `prec_meandiff()`; Spower precision criterion (vignette "Precision criterion", user-written) | Phase 6 | — |
+| B56 | Precision (CI width) | ML; BG; Audit | E46 | Wired: d, d_z and a standardised mean (MBESS, with assurance), a correlation and a proportion (presize), 1 November 2026; a raw mean difference, an odds ratio, an ICC and a regression coefficient, later in November; a difference between two proportions, a mean and a paired difference in raw units (presize) and kappa (kappaSize), 29 November 2026 | Could: AP | MBESS `ss.aipe.smd()` and the other `ss.aipe.*()` functions; presize `prec_mean()`, `prec_meandiff()`; Spower precision criterion (vignette "Precision criterion", user-written) | Phase 6 | — |
 | B57 | Group-sequential designs with interim analyses | ML; BG; Audit | none: not reachable | Planned (later in the build guide; no phase) | — | rpact `getDesignGroupSequential()`, `getSampleSizeMeans()`, `getPowerMeans()`; gsDesign `gsDesign()`; POSSA `sim()`, `pow()` | With rpact (decided 17 November 2026): `next.md` item 15 (c) | [C13][] |
 
 ### Bayesian
@@ -297,7 +297,7 @@ b path moderated (`mome_obs_b`). powerkit maps those two to PROCESS 7 and
 
 | # | Design | Source | powerkit end point | Status | Analysis types | Candidate backend and function | Next step | Blocking decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B63 | Diagnostic accuracy (sensitivity/specificity, ROC/AUC) | ML | none: not reachable | Unknown (decide scope; tools exist) | — | pROC `power.roc.test()`; MKpower `power.diagnostic.test()`; presize `prec_sens()`, `prec_auc()` | Planned (decided 17 November 2026): `next.md` item 15 (b) | [G1][] |
+| B63 | Diagnostic accuracy (sensitivity/specificity, ROC/AUC) | ML | E79, E80 (reached from the aim question, 29 November 2026) | Partly working (29 November 2026: confidence intervals for sensitivity and specificity, presize `prec_sens()` and `prec_spec()`, and for the AUC, presize `prec_auc()` or Obuchowski and McClish's formula as Machin et al. (2009) give it (E79); a sensitivity or specificity tested against a set value, or two measures compared in different or the same people, by the engine's one-proportion, two-proportion and McNemar tests with the prevalence (E80); validation not finished. Not yet: two measures' ROC areas compared) | Now: PN | presize `prec_sens()`, `prec_spec()`, `prec_auc()`; pROC `power.roc.test()`; MKpower `power.diagnostic.test()` | Tests of a sensitivity against a value and comparisons of two measures (Machin et al., 2009, Equations 13.15 to 13.18): `next.md` item 13 (b) | [G1][] |
 | B64 | Prediction model development and external validation | ML | E77 | Wired (validation not finished): 15 November 2026, the criteria of Riley et al. (2019) for developing a model of a yes/no, continuous or time-to-event outcome, and of Riley et al. (2021) for validating a model of a yes/no outcome; matches pmsampsize and pmvalsampsize called directly and Riley et al.'s closed forms; published values to transcribe | — | **Engine: pmsampsize `pmsampsize()`; pmvalsampsize `pmvalsampsize()`** | Transcribe the published examples; validating a model of a continuous or time-to-event outcome (pmvalsampsize 0.1.0 has the binary case only) | — |
 | B65 | Single-case (N-of-1) designs | ML | none: reaches E45 or E35 (S2's "Independent people" covers one person) | Unknown (decide scope; a tool exists) | — | scan `power_test()` ("Empirical power analysis for single-case data") | Later (decided 17 November 2026: after the designs in `next.md` item 15) | — |
 | B66 | Prevalence estimation | ML | E46 (one proportion precision) | Partly working (simple proportion precision; complex-sample prevalence not generic support) | — | presize `prec_prop()` | Audit interval/denominator/sampling assumptions before extension (decided 17 November 2026): `next.md` item 15 (a) | — |
@@ -494,9 +494,9 @@ Recounted from the reconciled rows on 10 November 2026. These are catalogue row 
 | Planned | 1 | 2 | 0 | 3 |
 | Foundation tool can do it, not planned | 4 | 7 | 0 | 11 |
 | No ready-made tool | 0 | 2 | 0 | 2 |
-| Partly working | 0 | 11 | 8 | 19 |
+| Partly working | 0 | 12 | 8 | 20 |
 | G\*Power covers it, powerkit doesn't | 3 | 0 | 0 | 3 |
-| Unknown | 1 | 5 | 0 | 6 |
+| Unknown | 1 | 4 | 0 | 5 |
 | Out of scope | 0 | 0 | 0 | 0 |
 
 (Part D's four rows are out of scope by definition and aren't counted.)

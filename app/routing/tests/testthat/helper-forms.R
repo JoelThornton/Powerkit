@@ -22,7 +22,7 @@ form_examples <- list(
                B_level1 = "Standard", B_level2 = "Self-compassion", Y_label = "Self-criticism score", metric = "raw",
                m11 = "20", m12 = "18", m21 = "30", m22 = "24", sd_mode = "one", sd = "8", effect = "interaction", test_version = "anova_f",
                n11 = "2", n12 = "2", n21 = "1", n22 = "1"), closing_ok),
-  E15 = c(list(binary_role = "X", X_label = "Training", X_levels = "Waitlist, Mindfulness training", W_label = "Trait anxiety",
+  E15 = c(list(interaction_metric = "correlation", binary_role = "X", X_label = "Training", X_levels = "Waitlist, Mindfulness training", W_label = "Trait anxiety",
                Y_label = "Wellbeing", r_X_Y = "0.2", r_W_Y = "-0.3", r_XW_Y = "0.15", r_X_W = "0", rel_W = "0.85"), closing_ok),
   E8 = c(list(test_version = "anova_f", group_sizes = "equal", A_label = "Group", A_level1 = "Waitlist", A_level2 = "Therapy", B_label = "Time",
               B_level1 = "Pre", B_level2 = "Post", Y_label = "Depression score", metric = "standardised",
@@ -121,9 +121,9 @@ form_examples <- list(
           modifyList(closing_ok, list(goal = "power"))),
   E51 = c(list(comparison = "overlapping_correlations", X_label = "Wellbeing", Y_label = "Self-control", Z_label = "Grit",
                r_X_Y = "0.4", r_X_Z = "0.2", r_Y_Z = "0.5", alternative = "two_sided"), closing_ok),
-  E52 = c(list(Y_label = "Reaction time", var = "1", var0 = "1.5", alternative = "less"), closing_ok),
+  E52 = c(list(Y_label = "Reaction time", sd_y = "1", sd_fixed = "1.224744871391589", alternative = "less"), closing_ok),
   E53 = c(list(G_label = "Group", G_level1 = "Trained", G_level2 = "Untrained", Y_label = "Reaction time",
-               var1 = "1.5", var2 = "1", alternative = "two_sided", method = "f_var"), closing_ok),
+               var_sd1 = "1.224744871391589", var_sd2 = "1", alternative = "two_sided", method = "f_var"), closing_ok),
   E64 = c(list(A_label = "Dose", A_levels = "None, Low, High", Y_label = "Wellbeing",
                metric = "raw", means = "10, 11, 13", sd = "6", score_shape = "normal", group_ratio = "1, 1, 2",
                alternative = "greater"), closing_ok),
@@ -196,7 +196,7 @@ sem_examples$occasions <- c(list(question = "invariance", over = "occasions", le
 
 # E57: two variances in the same people (the Pitman-Morgan test).
 form_examples$E57 <- c(list(X_label = "Session", X_level1 = "Before training", X_level2 = "After training",
-                            Y_label = "Reaction time (ms)", var1 = "2500", var2 = "1600", pm_r = "0.6",
+                            Y_label = "Reaction time (ms)", var_sd1 = "50", var_sd2 = "40", pm_r = "0.6",
                             alternative = "two_sided"), closing_ok)
 
 # E59: three groups compared on three outcomes (one-way MANOVA).
@@ -258,7 +258,7 @@ form_examples$E44 <- c(list(X_label = "Daily stress", Y_label = "Relationship sa
                             actor = "-0.3", partner = "-0.15", apim_effect = "partner", apim_moderator = "none", r_x = "0.2", r_y = "0.3"), closing_ok)
 
 # E31: a three-way regression interaction.
-form_examples$E31 <- c(list(X_label = "Daily stress", W_label = "Social support", Z_label = "Age", Y_label = "Sleep quality",
+form_examples$E31 <- c(list(interaction_metric = "correlation", X_label = "Daily stress", W_label = "Social support", Z_label = "Age", Y_label = "Sleep quality",
                             r_X_Y = "-0.3", r_W_Y = "0.2", r_Z_Y = "-0.1", r_XW_Y = "0.1", r_XZ_Y = "0.05", r_WZ_Y = "0",
                             r_X_W = "-0.1", r_X_Z = "0.1", r_W_Z = "0", b_XWZ = "0.1", rel_X = "0.8"), closing_ok)
 
@@ -285,6 +285,22 @@ form_examples$E46 <- list(estimate = "proportion", Y_label = "Reports burnout", 
   goal = "precision_n", width = "0.1", conf_level = "0.95",
   just_type = "smallest_effect_of_interest", just_source = "Example only")
 
+# E79: a screening measure's sensitivity and specificity (presize; the
+# AUC is in test-results-diagnostic.R).
+form_examples$E79 <- list(estimate = "sensitivity_specificity", X_label = "PHQ-9 of 10 or more", Y_label = "Major depression on a clinical interview",
+  prevalence = "0.2", sensitivity = "0.85", specificity = "0.8", plan_for = "both", p_method = "wilson",
+  goal = "precision_n", width = "0.1", conf_level = "0.95",
+  just_type = "prior_study", just_source = "Example only")
+
+# E80: testing a screening measure's sensitivity against a benchmark
+# (pwrss's exact binomial test on the people with the condition; Machin et
+# al., 2009, Example 13.3's values). The other comparisons are in
+# test-screening-tests.R.
+form_examples$E80 <- list(comparison = "one_proportion", accuracy = "sensitivity", Y_label = "RDI of 18 or more",
+  prevalence = "0.55", p = "0.95", p0 = "0.86", o_method = "exact_binomial", alternative = "two_sided",
+  goal = "sample_size", power = "0.8", alpha = "0.05",
+  just_type = "prior_study", just_source = "Example only")
+
 # E77: developing a prediction model of a yes/no outcome (pmsampsize).
 form_examples$E77 <- list(purpose = "development", outcome = "binary", Y_label = "Relapse within a year", parameters = "20", bin_metric = "c_statistic",
   c_statistic = "0.8", prevalence = "0.2", goal = "criteria", shrinkage = "0.9",
@@ -299,8 +315,8 @@ for (ep in c("E10", "E16", "E11", "E12", "E13", "E14", "E17", "E38", "E40")) {
 # "How you'll give the effect" has no starting choice (28 November 2026):
 # the examples take the way in they were written for, on the screens that
 # ask it.
-route_starts <- list(effect_units = "standardised", interaction_metric = "r2_change", x_effects = "paths", p_given = "discordant",
-  r2_given = "r2", manova_metric = "raw", chisq_metric = "proportion")
+route_starts <- list(effect_units = "standardised", interaction_metric = "r2_change", x_effects = "paths", p_given = "discordant", paths_given = "paths",
+  r2_given = "r2", manova_metric = "raw", chisq_metric = "proportion", lr_given = "proportions")
 route_start_screens <- local({
   # Sourced by the test suite (from tests/testthat) and by
   # walkthroughs/every-card-list.R (which sets `routing`).
@@ -308,7 +324,8 @@ route_start_screens <- local({
   y <- yaml::read_yaml(path)
   lapply(y$forms, function(form) {
     s <- unlist(form)
-    intersect(names(route_starts), s[grepl("(^|\\.)id$", names(s))])
+    # The mediation screens' route question is made in R/forms.R.
+    c(intersect(names(route_starts), s[grepl("(^|\\.)id$", names(s))]), if (isTRUE(form$correlation_route)) "paths_given")
   })
 })
 with_route_starts <- function(examples) {

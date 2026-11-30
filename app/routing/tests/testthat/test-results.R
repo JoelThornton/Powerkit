@@ -28,11 +28,11 @@ light_spec <- function(ep, goal = list(type = "power", n = 48L)) {
   # A factorial logistic regression needs ten people in every cell.
   if (ep == "E47" && !is.null(goal$n)) goal$n <- 60L
   # Precision planning has no power: the width expected at n instead.
-  if (ep == "E46") goal <- list(type = "precision", n = goal$n %||% 48L)
+  if (ep %in% c("E46", "E79")) goal <- list(type = "precision", n = goal$n %||% 48L)
   # A prediction model's criteria have no power or n to set.
   if (ep == "E77") return(spec)
   spec$goal <- goal
-  if (!ep %in% c("E7", "E8", "E36", "E46")) spec$options$nrep <- 100L
+  if (!ep %in% c("E7", "E8", "E36", "E46", "E79")) spec$options$nrep <- 100L
   spec
 }
 
@@ -205,6 +205,27 @@ test_that("a required N shows the power it actually gives (G5), with an interval
   expect_match(actual_power_sentence(calc$spec, calc$result), sprintf(
     "power is about %.1f%% (95%% interval %.1f%% to %.1f%%, from the curve fitted to the simulations)",
     100 * est$power, 100 * est$power_lower, 100 * est$power_upper), fixed = TRUE)
+})
+
+test_that("a required N at the design's minimum is not called the smallest that reaches the target", {
+  skip_without_run()
+  # ICC 0.9 against 0.1 with four raters needs 3 subjects for 80% power
+  # (Machin et al., 2009, Table 14.6); powerkit plans 10 at least.
+  fields <- form_fields(form_groups(forms, "E69"))
+  values <- modifyList(form_examples$E69, list(icc = "0.9", icc_null = "0.1", icc_raters = "4"))
+  spec <- build_spec(forms, "E69", fields, values)
+  spec$goal <- list(type = "sample_size", power = 0.8)
+  calc <- run_calculation(spec, run, seed = 3L)
+  expect_identical(calc$status, "ok")
+  expect_true(calc$result$n_required$at_minimum)
+  expect_match(actual_power_sentence(calc$spec, calc$result),
+    "That is more than the 80% you aimed for: 10 is the smallest sample Powerkit plans for this design, so a smaller study might also reach your target.", fixed = TRUE)
+  methods <- paste(writeup_text(forms$forms$E69, calc$spec, calc$result, fields, values), collapse = " ")
+  expect_match(methods, "the smallest sample size Powerkit plans for this design, 10 participants in total, is enough", fixed = TRUE)
+  expect_false(grepl("10 participants are needed", methods, fixed = TRUE))
+  ethics <- paste(ethics_text(calc$spec, calc$result, fields, values), collapse = " ")
+  expect_match(ethics, "It is the smallest sample size Powerkit plans for this design, and more than the 80% power we aimed for needs", fixed = TRUE)
+  expect_false(grepl("smallest number giving at least", ethics, fixed = TRUE))
 })
 
 test_that("technical details show the package's df, critical value and noncentrality, or say why not", {
@@ -704,7 +725,7 @@ test_that("the write-up says when no reasoning was recorded, and words the fixed
   values <- modifyList(form_examples[["E4"]], list(just_type = "none", situation = "fixed", claim = "any", n_tests = "2"))
   values$just_source <- ""
   bare <- writeup_text(forms$forms$E4, calc$spec, calc$result, fields, values)
-  expect_match(bare[["short"]], "No reason for this choice was recorded.", fixed = TRUE)
+  expect_match(bare[["short"]], "[Give the reasoning behind this choice.]", fixed = TRUE)
   expect_false(any(grepl("no reason recorded]]", bare, fixed = TRUE)))
   values$just_source <- "Our participant pool has 80 students a year."
   w <- writeup_text(forms$forms$E4, calc$spec, calc$result, fields, values)
@@ -752,7 +773,7 @@ test_that("the designs added later get a write-up with short effect names and th
     values <- modifyList(form_examples[[ep]], list(just_source = "A pilot study."))
     known <- vapply(unlist(forms$forms[[ep]]$known_differences), function(k) forms$known_differences_methods[[k]], character(1))
     w <- writeup_text(forms$forms[[ep]], calc$spec, calc$result, fields, values, known_methods = known)
-    expect_match(w[["short"]], forms$forms[[ep]]$methods_name, fixed = TRUE, label = ep)
+    expect_match(w[["short"]], sub("\\)$", "", forms$forms[[ep]]$methods_name), fixed = TRUE, label = ep)
     expect_no_match(w[["short"]], "(0 to 1", fixed = TRUE, label = ep)
     if (ep %in% c("E25", "E26")) expect_match(w[["short"]], "exact test of counts", fixed = TRUE, label = ep)
     if (ep %in% c("E18", "E20", "E21", "E23", "E24", "E54", "E55", "E56")) expect_no_match(w[["short"]], "sided", fixed = TRUE, label = ep) # F tests have no sides
@@ -1768,7 +1789,7 @@ test_that("the write-up has a plain-words version for an ethics application, for
   # No reasoning: every version says so in place of the reason.
   bare <- writeup_text(forms$forms$E2, calc$spec, calc$result, fields, modifyList(sens, list(just_source = "")))
   for (version in names(bare)[!is.na(bare)]) {
-    expect_match(bare[[version]], "No reason for this choice was recorded.", fixed = TRUE, info = version)
+    expect_match(bare[[version]], "[Say why this effect size was chosen.]", fixed = TRUE, info = version)
     expect_no_match(bare[[version]], "no reason recorded]]", fixed = TRUE, info = version)
   }
   # A reason written for different values still holds the write-up back.
@@ -2519,7 +2540,7 @@ test_that("between-participants ANOVA by its effect size: partial eta-squared, o
   expect_identical(calc$status, "ok")
   expect_identical(calc$result$provenance$backend_function, "pwrss::power.f.ancova")
   text <- paste(writeup_text(forms$forms$E18, spec, calc$result, fields, values), collapse = " ")
-  expect_match(text, "The effect tested, partial eta-squared = 0.06", fixed = TRUE)
+  expect_match(text, "The effect tested (partial eta-squared = 0.06", fixed = TRUE)
   expect_match(text, "pwrss::power.f.ancova()", fixed = TRUE)
   # A published F(2, 114) for the factorial card's interaction.
   fields <- form_fields(form_groups(forms, "E21"))

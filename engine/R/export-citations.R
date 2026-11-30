@@ -41,17 +41,24 @@ export_citations <- function(result, format = c("text", "bibtex"), file = NULL, 
   method_ref <- entries[[formula_key %||% method_paper_key(package)]]
   items <- list(
     package = list(
-      label = sprintf("%s, the package that computed this power analysis (from citation(\"%s\"))", package, package),
+      label = sprintf("%s, the package that did this calculation (from citation(\"%s\"))", package, package),
       citation = package_cit,
       key = paste0(package, "_package")
     ),
     method = list(
-      label = if (is.null(formula_key)) sprintf("%s's method paper", package) else "The published formula powerkit computed power from",
+      label = if (!is.null(formula_key)) {
+        if (!is.null(result$precision)) "The published formula powerkit computed the interval's width from" else "The published formula powerkit computed power from"
+      } else if (identical(package, "stats")) "The formula's source" else sprintf("%s's method paper", package),
       ref = method_ref,
       key = formula_key %||% method_paper_key(package),
       same_as = if (!is.null(method_ref) && same_doi(method_ref, package_cit)) paste0(package, "_package")
     ),
     predictors = measured_predictors_item(result$provenance, formula_key, entries),
+    diagnostic = diagnostic_source_item(result$provenance, entries),
+    conversion = if (!is.null(result$hazard_ratio_conversion)) {
+      key <- result$hazard_ratio_conversion$reference
+      list(label = "The published relation powerkit used to turn the hazard ratio into group 2's proportion with the event", ref = entries[[key]], key = key)
+    },
     powerkit = list(
       label = "powerkit, the package that set up and checked the analysis (from its DESCRIPTION)",
       citation = package_citation("powerkit"),
@@ -102,6 +109,9 @@ formula_reference_key <- function(provenance) {
   if (identical(provenance$backend, "SimplyAgree") && grepl("Lu et al.", fun, fixed = TRUE)) return("Lu2016_bland_altman_n")
   if (!identical(provenance$backend, "stats")) return(NULL)
   if (grepl("measured predictors", fun, fixed = TRUE)) return("Shieh2007_random_regression")
+  # The AUC's interval by Obuchowski and McClish's binormal formula
+  # (backend-diagnostic-precision.R).
+  if (grepl("auc_obuchowski_sd", fun, fixed = TRUE)) return("Obuchowski1997_roc")
   if (grepl("Pillai's V", fun, fixed = TRUE)) "Faul2007_gpower" else if (grepl("Levy's noncentral F", fun, fixed = TRUE)) "Jan2014_welch_anova" else if (grepl("Donner & Eliasziw", fun, fixed = TRUE)) "Donner1987_icc"
 }
 
@@ -115,6 +125,20 @@ measured_predictors_item <- function(provenance, formula_key, entries) {
     return(NULL)
   }
   list(label = "The published result for measured predictors that the power is averaged over", ref = entries[[key]], key = key)
+}
+
+# A screening measure's precision plan (backend-diagnostic-precision.R):
+# the AUC's standard error presize's prec_auc() uses (Hanley & McNeil,
+# 1982), and the book the prevalence step and Obuchowski's formula come
+# from (Machin et al., 2009), cited beside the package.
+diagnostic_source_item <- function(provenance, entries) {
+  fun <- provenance$backend_function %||% ""
+  key <- if (identical(fun, "presize::prec_auc")) "Hanley1982_auc" else
+    if (fun %in% c("presize::prec_sens", "presize::prec_spec") || grepl("auc_obuchowski_sd", fun, fixed = TRUE)) "Machin2009_sample_size_tables"
+  if (is.null(key)) return(NULL)
+  label <- if (identical(key, "Hanley1982_auc")) "The standard error of the AUC that presize's prec_auc() uses" else
+    "The book the planning method was taken from"
+  list(label = label, ref = entries[[key]], key = key)
 }
 
 # Keys powerkit looks up in refs.bib (listed at the top of refs.bib).
@@ -241,7 +265,8 @@ supporting_software <- function(backend, used = character(), psych_roles = chara
 psych_roles <- function(result) {
   c(
     if (identical(result$effect_conversion$package$name, "psych")) "converted the effect size entered into the one the calculation uses",
-    if (identical(result$safeguard$package$name, "psych")) "computed the confidence interval safeguard power starts from"
+    if (identical(result$safeguard$package$name, "psych")) "computed the confidence interval safeguard power starts from",
+    if (!is.null(result$paths_from_correlations)) "worked out the paths from the correlations entered"
   )
 }
 
@@ -293,11 +318,17 @@ powerkit_citation <- function(meta = NULL) {
   tryCatch(suppressWarnings(utils::citation(auto = meta)), error = function(e) NULL)
 }
 
+# What the export says where powerkit's reference list (refs.bib) has no
+# entry for a key yet: a plain line for the researcher, not a note to the
+# maintainer. The key stays in the BibTeX comment, so the gap can be found.
 placeholder_text <- function(key) {
-  sprintf(
-    "[Placeholder: powerkit's reference list (refs.bib) has no entry '%s' yet. The maintainer adds it.]",
-    key
-  )
+  if (identical(key, powerkit_paper_key())) {
+    return("powerkit has no paper yet: cite the package above.")
+  }
+  if (identical(key, method_paper_key("stats"))) {
+    return("powerkit computed this from a published formula, using R for the distributions; the R script names the formula's source.")
+  }
+  "None is listed in powerkit's reference list yet: cite the package above, whose documentation may name a paper for the method."
 }
 
 methods_placeholder <- function() {
@@ -342,7 +373,7 @@ citations_bibtex <- function(items, software, result) {
         return(c(sprintf("%% %s", item$label), bibentry_bibtex(item$citation, item$key), ""))
       }
       if (is.null(item$ref)) {
-        return(c(sprintf("%% %s", item$label), paste("%", placeholder_text(item$key)), ""))
+        return(c(sprintf("%% %s", item$label), paste("%", placeholder_text(item$key)), sprintf("%% (refs.bib has no entry '%s' yet.)", item$key), ""))
       }
       if (!is.null(item$same_as)) {
         return(c(sprintf("%% %s: the same as %s above.", item$label, item$same_as), ""))

@@ -598,6 +598,21 @@
         "method": {
           "type": "string"
         },
+        "estimate": {
+          "description": "Precision for a screening measure's sensitivity and specificity (design precision, template sensitivity_specificity) only: which interval the sample size is planned for. 'both' (the default) plans for both, so the sample size is the larger of the two; 'sensitivity' or 'specificity' plans for that one, and the other's width at that sample size is still reported.",
+          "enum": [
+            "both",
+            "sensitivity",
+            "specificity"
+          ]
+        },
+        "accuracy": {
+          "description": "A screening or diagnostic measure's accuracy tested (basic_test templates one_proportion, two_proportions and mcnemar) only: whether the proportion tested is a sensitivity (its share of people with the condition flagged) or a specificity (its share of people without it not flagged). With it, goal > n counts people with the condition (for a sensitivity) or without it (for a specificity), population > prevalence is required, and the result's `screening` gives the total to recruit: each group's number divided by the prevalence (or one minus it), rounded up, as Machin, Campbell, Tan and Tan (2009, Equation 13.16) do.",
+          "enum": [
+            "sensitivity",
+            "specificity"
+          ]
+        },
         "path": {
           "description": "Mediation only: the indirect path being tested, e.g. 'X->M1->M2->Y'.",
           "type": "string"
@@ -2253,6 +2268,12 @@
               "description": "Bayes factor test only: uncertainty about each group's proportion, as the SD of a beta design prior with mean p1 (and, for group 2, p2); 0, the default, is exactly these proportions. Power is then averaged over it: the study's assurance. Must be below sqrt(p (1 - p)) for both.",
               "type": "number",
               "minimum": 0
+            },
+            "prevalence": {
+              "description": "With target_test > accuracy only: the expected share of the people recruited who have the condition, as the reference standard decides it, in the sample being recruited.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
             }
           }
         },
@@ -3819,22 +3840,28 @@
         },
         "population": {
           "required": [
-            "metric",
-            "r_X_Y",
-            "r_W_Y",
-            "r_Z_Y",
-            "r_XW_Y",
-            "r_XZ_Y",
-            "r_WZ_Y",
-            "r_X_W",
-            "r_X_Z",
-            "r_W_Z",
-            "b_XWZ"
+            "metric"
           ],
           "additionalProperties": false,
           "properties": {
             "metric": {
-              "const": "correlation"
+              "description": "'correlation': the interaction is given by InteractionPoweR's correlations and b_XWZ. 'r2_change': by the R-squared the three-way product adds ('r2_change', with 'r2_main'); power then comes from pwrss's F test of the product term, a fixed-model formula.",
+              "enum": [
+                "correlation",
+                "r2_change"
+              ]
+            },
+            "r2_change": {
+              "description": "With metric 'r2_change': the R-squared the product XWZ adds to a model with X, W, Z and their two-way products (the three-way interaction's R-squared change).",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "r2_main": {
+              "description": "With metric 'r2_change': the R-squared of X, W, Z and their two-way products without XWZ. 0 if not given, which gives a slightly smaller effect size, so a slightly larger sample.",
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1
             },
             "r_X_Y": {
               "$ref": "#/definitions/correlation"
@@ -3872,7 +3899,53 @@
               "exclusiveMinimum": -1,
               "exclusiveMaximum": 1
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "metric": {
+                    "const": "r2_change"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "r2_change"
+                ],
+                "properties": {
+                  "r_X_Y": false,
+                  "r_W_Y": false,
+                  "r_Z_Y": false,
+                  "r_XW_Y": false,
+                  "r_XZ_Y": false,
+                  "r_WZ_Y": false,
+                  "r_X_W": false,
+                  "r_X_Z": false,
+                  "r_W_Z": false,
+                  "b_XWZ": false
+                }
+              },
+              "else": {
+                "required": [
+                  "r_X_Y",
+                  "r_W_Y",
+                  "r_Z_Y",
+                  "r_XW_Y",
+                  "r_XZ_Y",
+                  "r_WZ_Y",
+                  "r_X_W",
+                  "r_X_Z",
+                  "r_W_Z",
+                  "b_XWZ"
+                ],
+                "properties": {
+                  "r2_change": false,
+                  "r2_main": false
+                }
+              }
+            }
+          ]
         },
         "target_test": {
           "allOf": [
@@ -4097,6 +4170,10 @@
                   "type": "number"
                 }
               }
+            },
+            "correlations": {
+              "description": "Optional, simple, parallel and serial mediation: the correlations between X, the mediators and Y, keyed 'A<->B' (every pair), as papers report them. powerkit works out the standardised paths from them (each variable regressed on those before it in the model, psych's lmCor()) and, for parallel mediators, the residual correlations (their partial correlations given X, psych's partial.r()), replacing any given.",
+              "$ref": "#/definitions/correlation_map"
             }
           }
         }
@@ -4144,6 +4221,10 @@
             "x_prob": {
               "description": "Yes/no X only: the proportion of people in X's second level (power4mome's rbinary_rs(p1 =)). 0.5 (equal groups) if omitted. The paths from X are per SD of X, as power4mome rescales X to SD 1.",
               "$ref": "#/definitions/proportion"
+            },
+            "correlations": {
+              "description": "Optional, simple, parallel and serial mediation: the correlations between X, the mediators and Y, keyed 'A<->B' (every pair), as papers report them. powerkit works out the standardised paths from them (each variable regressed on those before it in the model, psych's lmCor()) and, for parallel mediators, the residual correlations (their partial correlations given X, psych's partial.r()), replacing any given.",
+              "$ref": "#/definitions/correlation_map"
             }
           }
         }
@@ -4323,6 +4404,12 @@
               "description": "Bayes factor test only: the uncertainty about the expected proportion, as the SD of a beta design prior with mean p (0, the default, plans for exactly p).",
               "type": "number",
               "minimum": 0
+            },
+            "prevalence": {
+              "description": "With target_test > accuracy only: the expected share of the people recruited who have the condition, as the reference standard decides it, in the sample being recruited.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
             }
           }
         },
@@ -4407,6 +4494,12 @@
                   "exclusiveMaximum": 1
                 }
               }
+            },
+            "prevalence": {
+              "description": "With target_test > accuracy only: the expected share of the people recruited who have the condition, as the reference standard decides it, in the sample being recruited.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
             }
           }
         },
@@ -5919,6 +6012,25 @@
             "metric": {
               "const": "variance"
             },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd', Y's expected SD, and 'sd0', the fixed SD it is compared with. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd",
+                "sd0"
+              ],
+              "properties": {
+                "sd": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd0": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
             "var": {
               "description": "Expected variance of Y in the population.",
               "$ref": "#/definitions/variance"
@@ -5969,6 +6081,25 @@
           "properties": {
             "metric": {
               "const": "variance"
+            },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd1' in the first group and 'sd2' in the second. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd1",
+                "sd2"
+              ],
+              "properties": {
+                "sd1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
             },
             "var1": {
               "description": "Variance of Y in the first group.",
@@ -6033,6 +6164,25 @@
           "properties": {
             "metric": {
               "const": "variance"
+            },
+            "from_sds": {
+              "description": "Optional: the SDs, as researchers know them: 'sd1' at the first measurement and 'sd2' at the second. validate_spec() squares them into the variance fields, replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sd1",
+                "sd2"
+              ],
+              "properties": {
+                "sd1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sd2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
             },
             "var1": {
               "description": "Variance of Y in the first measurement.",
@@ -10496,7 +10646,13 @@
               "mean_difference",
               "odds_ratio",
               "icc",
-              "regression_coefficient"
+              "regression_coefficient",
+              "risk_difference",
+              "mean",
+              "paired_mean_difference",
+              "kappa",
+              "sensitivity_specificity",
+              "auc"
             ]
           },
           "goal": {
@@ -10663,6 +10819,96 @@
             },
             "then": {
               "$ref": "#/definitions/template_precision_regression_coefficient"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "risk_difference"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_risk_difference"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "mean"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_mean"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "paired_mean_difference"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_paired_mean_difference"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "kappa"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_kappa"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "sensitivity_specificity"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_sensitivity_specificity"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "template"
+              ],
+              "properties": {
+                "template": {
+                  "const": "auc"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/template_precision_auc"
             }
           }
         ]
@@ -11670,6 +11916,254 @@
         }
       }
     },
+    "template_precision_risk_difference": {
+      "description": "The confidence interval for the difference between two groups' proportions (presize's prec_riskdiff()): Newcombe's hybrid score interval by default (presize's own default), or Miettinen and Nurminen's, Agresti and Caffo's, or the Wald interval. The difference is the second group's proportion minus the first's. goal > n is the total of both groups, two equal groups.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/variable_binary"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_binary"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "p1",
+            "p2"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "probability"
+            },
+            "p1": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "The expected proportion of 'yes' in the first group."
+            },
+            "p2": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "The expected proportion of 'yes' in the second group."
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "newcombe",
+                "mn",
+                "ac",
+                "wald"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_mean": {
+      "description": "The confidence interval for one group's mean in the outcome's own units (presize's prec_mean(), the t interval). goal > n is the number of participants.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Y": {
+              "$ref": "#/definitions/variable_continuous"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "mean",
+            "sd"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "raw"
+            },
+            "mean": {
+              "type": "number",
+              "description": "The expected mean, in the outcome's units (the interval's width does not depend on it)."
+            },
+            "sd": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "The outcome's SD."
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "t"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_paired_mean_difference": {
+      "description": "The confidence interval for the mean difference between two paired measurements in the outcome's own units (presize's prec_mean() on the differences, the t interval). goal > n is the number of pairs.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/two_level_within_factor"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_continuous"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "difference",
+            "sd_difference"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "raw"
+            },
+            "difference": {
+              "type": "number",
+              "description": "The expected mean of the differences (second measurement minus first), in the outcome's units."
+            },
+            "sd_difference": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "The SD of the differences between the two measurements."
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "t"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_kappa": {
+      "description": "The confidence interval for kappa, the agreement of two to six raters on a categorical rating (two to five categories, Y's levels), from kappaSize (CIBinary(), CI3Cats(), CI4Cats(), CI5Cats(): Donner and Rotondi's goodness-of-fit approach). The interval planned for runs from kappa - width / 2 to kappa + width / 2, inside 0 to 1; at a given n, the width is the narrowest for which kappaSize needs no more than n subjects. population > proportions is the share of subjects in each category. goal > n is the number of subjects rated.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "Y": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/variable_binary"
+                },
+                {
+                  "$ref": "#/definitions/variable_categorical"
+                }
+              ]
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "kappa",
+            "proportions",
+            "raters"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "kappa"
+            },
+            "kappa": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "The kappa expected in the study."
+            },
+            "proportions": {
+              "description": "The proportion of subjects in each category, in the order of Y's levels; they add up to 1.",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1
+              }
+            },
+            "raters": {
+              "description": "The number of raters who rate every subject (2 to 6, as kappaSize allows).",
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "kappa_chi_square"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
     "template_meta_dependent_effects": {
       "description": "A planned meta-analysis in which each study gives several correlated effect sizes (for example, several outcomes or time points), testing the average effect: POMADE's power_MADE() under the correlated and hierarchical effects (CHE) working model with robust variance estimation (RVE, J - 1 degrees of freedom), POMADE's default. The studies' average true effects vary with SD tau, the effects within a study with SD omega, and a study's sampling errors are correlated rho. Every study has the same size and the same number of effects; each effect's sampling variance is a typical study's, computed as metapower computes it. For r the analysis is on Fisher's z, and tau and omega are on that scale. goal > n is the number of studies.",
       "properties": {
@@ -11996,6 +12490,25 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "exclusiveMaximum": 1
+              }
+            },
+            "from_hazard_ratio": {
+              "description": "Optional: the effect as trials report it, group 1's proportion with the event by population > time ('p_event1', or population > p_event's first) and the hazard ratio of group 2 against group 1 ('hazard_ratio'). validate_spec() fills population > p_event from them under proportional hazards (Machin et al., 2009, Equation 8.4), replacing any given.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hazard_ratio"
+              ],
+              "properties": {
+                "p_event1": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                "hazard_ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
               }
             },
             "accrual": {
@@ -14028,6 +14541,162 @@
             "method": {
               "const": "delta_method"
             }
+          }
+        }
+      }
+    },
+    "template_precision_sensitivity_specificity": {
+      "description": "The confidence intervals for a screening or diagnostic measure's sensitivity (among people with the condition) and specificity (among people without it), each a proportion's interval from presize's prec_sens() and prec_spec() (Wilson's interval by default, presize's own default, or Agresti-Coull, the exact (Clopper-Pearson) or the Wald interval): the number with the condition needed for sensitivity's interval is divided by the prevalence, and the number without it needed for specificity's by one minus the prevalence. n is the total recruited.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/variable_binary"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_binary"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "sensitivity",
+            "specificity",
+            "prevalence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "proportion"
+            },
+            "sensitivity": {
+              "description": "The expected sensitivity: the proportion of people with the condition whom the measure marks positive.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "specificity": {
+              "description": "The expected specificity: the proportion of people without the condition whom the measure marks negative.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "prevalence": {
+              "description": "The proportion of the people recruited who have the condition (by the reference standard), expected in the population the measure will be used in. The sample size is the number to recruit so that the expected numbers with and without the condition give the intervals wanted.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            }
+          }
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "wilson",
+                "agresti_coull",
+                "exact",
+                "wald"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
+          }
+        }
+      }
+    },
+    "template_precision_auc": {
+      "description": "The confidence interval for the area under the ROC curve (the AUC, the chance that a randomly chosen person with the condition scores higher on the measure than one without it). 'hanley_mcneil' (the default): presize's prec_auc(), the standard error of Hanley and McNeil (1982), with a normal (Wald) interval. 'obuchowski': the binormal standard error of Obuchowski and McClish (1997) with equal SDs in the two groups, as given by Machin, Campbell, Tan and Tan (2009, Equations 13.19 and 13.20), written in the engine. n is the total recruited.",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "required": [
+            "X",
+            "Y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "X": {
+              "$ref": "#/definitions/variable_continuous"
+            },
+            "Y": {
+              "$ref": "#/definitions/variable_binary"
+            }
+          }
+        },
+        "population": {
+          "required": [
+            "metric",
+            "prevalence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "const": "auc"
+            },
+            "auc": {
+              "description": "The expected area under the ROC curve, above 0.5 (a measure no better than chance has 0.5). Give either this or the sensitivity and specificity expected at one cut-off.",
+              "type": "number",
+              "exclusiveMinimum": 0.5,
+              "exclusiveMaximum": 1
+            },
+            "sensitivity": {
+              "description": "Instead of 'auc': the sensitivity expected at one cut-off, with 'specificity'. The AUC is then that of the binormal ROC curve with equal SDs through this point, pnorm((qnorm(sensitivity) + qnorm(specificity)) / sqrt(2)) (Machin et al., 2009, Section 13.4).",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "specificity": {
+              "description": "Instead of 'auc': the specificity expected at the same cut-off, with 'sensitivity'.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "prevalence": {
+              "description": "The proportion of the people recruited who have the condition (by the reference standard), expected in the population the measure will be used in. The sample size is the number to recruit so that the expected numbers with and without the condition give the intervals wanted.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "auc"
+              ]
+            },
+            {
+              "required": [
+                "sensitivity",
+                "specificity"
+              ]
+            }
+          ]
+        },
+        "target_test": {
+          "properties": {
+            "method": {
+              "enum": [
+                "hanley_mcneil",
+                "obuchowski"
+              ]
+            },
+            "estimate": false
+          }
+        },
+        "goal": {
+          "properties": {
+            "assurance": false
           }
         }
       }

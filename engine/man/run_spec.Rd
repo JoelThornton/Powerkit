@@ -25,7 +25,10 @@ checked sample size (not necessarily the minimum), \code{lower}/\code{upper}
 are \code{NA}, and \code{power} is the fresh estimate with a selection-adjusted
 one-sided lower bound in \code{power_lower} (\code{power_upper} is 1).
 \code{search_estimate} retains the original curve estimate; \code{verification}
-records the check count, replications, confidence and error budget;
+records the check count, replications, confidence and error budget.
+\code{at_minimum} is \code{TRUE} when \code{n} is the design's smallest sample
+size, which already gives at least the target power (a smaller study
+might too);
 \item \code{sensitivity}: \code{NA} unless the goal is \code{sensitivity}; otherwise a list
 with the smallest detectable \code{effect} (with an \code{effect_description})
 and the \code{power} reached there. For the ANOVAs it also has the \code{scale}
@@ -56,6 +59,10 @@ the effect from another form; otherwise the form (\code{from},
 \code{converted} effect with its \code{effect_name}, \code{function_used} and
 \code{package}; \code{earlier} is \code{TRUE} when the spec keeps a result an
 earlier powerkit converted differently (\code{now} is this version's).
+\item \code{hazard_ratio_conversion}: \code{NULL} unless a log-rank spec gives its
+effect as a hazard ratio (\code{population > from_hazard_ratio});
+otherwise \code{p_event1}, \code{hazard_ratio}, the \code{p_event2} they give under
+proportional hazards and the \code{reference} (a refs.bib key).
 \item \code{safeguard}: \code{NULL} unless the effect justification uses safeguard
 power; otherwise \code{\link[=safeguard_effect]{safeguard_effect()}}'s list for the earlier study's
 estimate, with \code{lower} the effect size the calculation used.
@@ -64,6 +71,11 @@ the correction for publication bias and uncertainty (an ANOVA whose
 effect is one earlier study's F); otherwise \code{\link[=replication_bucss]{replication_bucss()}}'s
 list, BUCSS's sample sizes at 50\% and 80\% assurance. The plan's own
 result still uses the estimate as published.
+\item \code{paths_from_correlations}: \code{NULL} unless a mediation spec gives a
+correlation table (population > correlations); otherwise the
+standardised \code{paths} (and, for parallel mediators,
+\code{residual_correlations}) worked out from it with psych's lmCor()
+and partial.r(), and that \code{package}.
 \item \code{clusters}: \code{NULL} unless the design is clustered (design
 \code{cluster_trial}); otherwise \code{\link[=cluster_summary]{cluster_summary()}}'s list for the n
 analysed: the number of groups, the design effect and the effective
@@ -83,6 +95,16 @@ or the goal's n) and its \code{groups_analysed}, and \code{n_recruit} and
 \code{groups_recruit}: each group's analysed n divided by
 (1 - attrition) and rounded up. This common heuristic ignores how
 missing data will be handled (Rubin, 2025, doi:10.1002/ijop.70017);
+\item \code{screening}: \code{NA} unless \code{target_test > accuracy} is given (a
+screening measure's sensitivity or specificity, tested on the
+templates \code{one_proportion}, \code{two_proportions} or \code{mcnemar});
+otherwise a list with the \code{accuracy}, the \code{prevalence}, the \code{share}
+of recruits counted (the prevalence, or one minus it for a
+specificity), \code{n_counted} (the n with, or without, the condition)
+and its \code{groups_counted}, \code{n_recruit} and \code{groups_recruit} (each
+group's number divided by the share, rounded up: Machin et al.,
+2009, Equation 13.16), and \code{chance_short}, each group's binomial
+chance of fewer counted than planned at that number recruited;
 \item \code{details}: \code{NULL} for a simulated result, a sensitivity analysis or
 a backend that doesn't report them; otherwise the test at the n
 analysed, as the backend package reports it: its \code{statistic} ("t",
