@@ -143,7 +143,9 @@ button, Tools and the Feedback button as they are now, About credits
 every package that calculates a result, and the exported scripts give a
 working `citation("stats")` call. Write-ups leave a bracketed prompt
 where a reason is missing, and the citations export no longer shows
-placeholders meant for the maintainer.
+placeholders meant for the maintainer. Where Powerkit computes a
+published formula with base R, the write-up names the formula before R's
+functions.
 
 ## Where things are
 
