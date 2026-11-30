@@ -115,6 +115,13 @@ tree_problems <- function(tree) {
   }
   start <- start_node(tree)
   reached <- reachable(tree, start)
+  # An aim can lead to its own question before the card (acc1, a
+  # screening measure's accuracy), outside the screening.
+  for (aim_node in intersect(aim_nodes(tree), ids)) {
+    more <- reachable(tree, aim_node)
+    reached$nodes <- union(reached$nodes, more$nodes)
+    reached$cycle <- c(reached$cycle, more$cycle)
+  }
   for (id in setdiff(ids, reached$nodes)) {
     problems <- c(problems, sprintf("Node '%s' can't be reached from '%s'.", id, start))
   }
@@ -122,6 +129,12 @@ tree_problems <- function(tree) {
     problems <- c(problems, sprintf("The tree has a cycle through '%s'.", reached$cycle[1]))
   }
   problems
+}
+
+#' The aim's own questions: an aim option's `next` that is a node.
+aim_nodes <- function(tree) {
+  aims <- unlist(lapply(tree$start_questions[[1]]$options, function(o) o$`next`))
+  aims[!is_endpoint_id(aims)]
 }
 
 #' The first question of every route: the screening.

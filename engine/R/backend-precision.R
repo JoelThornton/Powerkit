@@ -45,6 +45,18 @@
 #                                    a given n is the narrowest width for
 #                                    which ss.aipe.reg.coef() needs no more
 #                                    than n (1 November 2026)
+#   sensitivity and specificity      presize's prec_sens() and prec_spec()
+#                                    (a proportion's interval among those
+#                                    with, and without, the condition; the
+#                                    number needed divided by the
+#                                    prevalence, or one minus it), 29
+#                                    November 2026
+#   area under the ROC curve         presize's prec_auc() (Hanley and
+#                                    McNeil's standard error), or the
+#                                    binormal standard error of Obuchowski
+#                                    and McClish (1997) as Machin et al.
+#                                    (2009, Equations 13.19 and 13.20) give
+#                                    it, which no package exports
 # MBESS (Kelley, the package's own citation()) and presize (Haynes et al.,
 # 2021, its citation()) are cited from their citation() entries.
 #
@@ -68,13 +80,36 @@ precision_effect <- function(spec) {
   switch(spec$template, two_groups = pop$d, one_group = pop$d, paired = pop$dz, correlation = pop$r, proportion = pop$p,
     mean_difference = pop$difference, odds_ratio = (pop$p2 / (1 - pop$p2)) / (pop$p1 / (1 - pop$p1)), icc = pop$icc,
     regression_coefficient = pop$b, risk_difference = pop$p2 - pop$p1, mean = pop$mean,
-    paired_mean_difference = pop$difference, kappa = pop$kappa)
+    paired_mean_difference = pop$difference, kappa = pop$kappa, sensitivity_specificity = diagnostic_effect(spec), auc = auc_value(spec))
+}
+
+# Which of sensitivity and specificity a screening measure's plan is for.
+diagnostic_estimate <- function(spec) spec$target_test$estimate %||% "both"
+
+# The headline value of a sensitivity and specificity plan: the one the
+# sample size is set by (with both, whichever needs more people).
+diagnostic_effect <- function(spec) {
+  pop <- spec$population
+  part <- diagnostic_binding(spec)
+  if (identical(part, "specificity")) pop$specificity else pop$sensitivity
+}
+
+diagnostic_binding <- function(spec) {
+  estimate <- diagnostic_estimate(spec)
+  if (!identical(estimate, "both")) return(estimate)
+  if (!is.null(spec$goal$width)) {
+    parts <- diagnostic_parts(spec)
+    if (parts$n_needed[parts$part == "specificity"] > parts$n_needed[parts$part == "sensitivity"]) "specificity" else "sensitivity"
+  } else {
+    "sensitivity"
+  }
 }
 
 precision_effect_name <- function(spec) {
   switch(spec$template, two_groups = "d", one_group = "d", paired = "d_z", correlation = "r", proportion = "p",
     mean_difference = "mean difference", odds_ratio = "odds ratio", icc = "ICC", regression_coefficient = "standardised b",
-    risk_difference = "risk difference", mean = "mean", paired_mean_difference = "mean difference", kappa = "kappa")
+    risk_difference = "risk difference", mean = "mean", paired_mean_difference = "mean difference", kappa = "kappa",
+    sensitivity_specificity = diagnostic_binding(spec), auc = "AUC")
 }
 
 precision_conf_level <- function(spec) 1 - spec$target_test$alpha
@@ -121,6 +156,22 @@ check_precision <- function(spec) {
   if (identical(spec$template, "proportion") && has_width && goal$width >= 1) {
     problems <- c(problems, "A proportion's interval can't be 1 or more wide: 'goal > width' should be below 1.")
   }
+  if (!is.null(spec$target_test$estimate) && !identical(spec$template, "sensitivity_specificity")) {
+    problems <- c(problems, "'target_test > estimate' (sensitivity, specificity or both) is only for a screening measure's sensitivity and specificity ('template' \"sensitivity_specificity\").")
+  }
+  if (spec$template %in% c("sensitivity_specificity", "auc") && has_width && goal$width >= 1) {
+    problems <- c(problems, sprintf("%s's interval can't be 1 or more wide: 'goal > width' should be below 1.",
+      if (identical(spec$template, "auc")) "The area under the ROC curve" else "A sensitivity or specificity"))
+  }
+  if (identical(spec$template, "auc")) {
+    pop <- spec$population
+    if (!is.null(pop$sensitivity) && !is.null(pop$specificity) && pop$sensitivity + pop$specificity <= 1) {
+      problems <- c(problems, "A sensitivity and specificity that add up to 1 or less describe a measure no better than chance (an AUC of 0.5 or less): check 'population > sensitivity' and 'specificity'.")
+    } else if (has_width && !is.null(auc <- auc_value(spec)) && goal$width >= 2 * (1 - auc)) {
+      problems <- c(problems, sprintf("With an expected AUC of %s, an interval %s wide would reach above 1, where the AUC can't go: plan a width below %s.",
+        format(signif(auc, 3)), format(goal$width), format(signif(2 * (1 - auc), 3))))
+    }
+  }
   if (identical(spec$template, "risk_difference") && has_width && goal$width >= 2) {
     problems <- c(problems, "A risk difference's interval can't be 2 or more wide: 'goal > width' should be below 2.")
   }
@@ -130,6 +181,24 @@ check_precision <- function(spec) {
     smallest <- switch(spec$template, two_groups = 4L, mean_difference = 4L, odds_ratio = 4L, risk_difference = 4L,
       correlation = 5L, kappa = 11L, regression_coefficient = as.integer(spec$population$predictors %||% 1) + 3L, 3L)
     if (goal$n < smallest) problems <- c(problems, sprintf("'goal > n' should be at least %d for this interval.", smallest))
+    if (spec$template %in% c("sensitivity_specificity", "auc") && !is.null(prev <- spec$population$prevalence)) {
+      with <- goal$n * prev
+      without <- goal$n * (1 - prev)
+      if (min(with, without) < 2) {
+        problems <- c(problems, sprintf(paste("With %s people and a prevalence of %s, about %s would have the condition and %s would not:",
+          "each interval needs at least 2 expected in its group. Plan a larger 'goal > n'."), format(goal$n), format(prev),
+          format(round(with, 1)), format(round(without, 1))))
+      }
+    }
+    if (identical(spec$template, "sensitivity_specificity") && identical(spec$target_test$method, "wald") &&
+      !is.null(spec$population$prevalence)) {
+      pop <- spec$population
+      groups <- c(sensitivity = goal$n * pop$prevalence, specificity = goal$n * (1 - pop$prevalence))
+      values <- c(sensitivity = pop$sensitivity, specificity = pop$specificity)
+      if (any(groups * pmin(values, 1 - values) < 5)) {
+        problems <- c(problems, "The Wald interval needs at least 5 expected in each outcome of each group (with and without the condition); choose Wilson's interval, or a larger n.")
+      }
+    }
     if (precision_two_groups(spec) && goal$n %% 2 != 0) {
       problems <- c(problems, "For two groups, 'goal > n' is the total and should be even: two equal groups.")
     }
@@ -174,6 +243,8 @@ precision_calculate <- function(spec) {
   if (precision_mbess(spec)) precision_mbess_calculate(spec, effect, level, goal) else
     if (precision_regression(spec)) precision_regression_calculate(spec, effect, level, goal) else
     if (precision_kappa(spec)) precision_kappa_calculate(spec, effect, level, goal) else
+    if (identical(spec$template, "sensitivity_specificity")) diagnostic_calculate(spec, level, goal) else
+    if (identical(spec$template, "auc")) auc_calculate(spec, level, goal) else
     precision_presize_calculate(spec, effect, level, goal)
 }
 
@@ -385,6 +456,10 @@ run_precision <- function(spec, seed) {
     upper = found$upper,
     function_used = found$function_used
   )
+  # A screening measure's plan: both intervals, each with its group's size,
+  # and the prevalence the total was worked out from.
+  if (!is.null(found$parts)) precision$parts <- found$parts
+  if (!is.null(spec$population$prevalence)) precision$prevalence <- spec$population$prevalence
   check <- data.frame(
     parameter = c(
       sprintf("expected %s passed to %s", precision$effect_name, found$package),
@@ -416,7 +491,7 @@ run_precision <- function(spec, seed) {
         backend = found$package,
         backend_function = found$function_used,
         r_version = R.version.string,
-        packages = package_versions(c("powerkit", found$package)),
+        packages = package_versions(unique(c("powerkit", found$package))),
         started = format(started, "%Y-%m-%d %H:%M:%S %Z"),
         run_time_seconds = as.numeric(difftime(Sys.time(), started, units = "secs"))
       )
@@ -429,6 +504,8 @@ run_precision <- function(spec, seed) {
 # powerkit's answer (export_script()).
 precision_script <- function(spec, result) {
   if (precision_kappa(spec)) return(precision_script_kappa(spec, result))
+  if (identical(spec$template, "sensitivity_specificity")) return(diagnostic_script(spec, result))
+  if (identical(spec$template, "auc")) return(auc_script(spec, result))
   if (spec$template %in% c("mean_difference", "odds_ratio", "icc", "regression_coefficient", "risk_difference", "mean",
       "paired_mean_difference")) {
     return(precision_script_more(spec, result))

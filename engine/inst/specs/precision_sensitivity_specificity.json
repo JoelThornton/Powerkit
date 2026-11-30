@@ -1,0 +1,46 @@
+{
+  "spec_version": "0.1",
+  "design": "precision",
+  "template": "sensitivity_specificity",
+  "variables": {
+    "X": {
+      "type": "binary",
+      "label": "Screening questionnaire at or above its cut-off",
+      "levels": [
+        "Negative",
+        "Positive"
+      ]
+    },
+    "Y": {
+      "type": "binary",
+      "label": "Depression on a clinical interview",
+      "levels": [
+        "No",
+        "Yes"
+      ]
+    }
+  },
+  "population": {
+    "metric": "proportion",
+    "sensitivity": 0.85,
+    "specificity": 0.8,
+    "prevalence": 0.2
+  },
+  "effect_justification": {
+    "type": "smallest_effect_of_interest",
+    "source": "Example only: a sensitivity of about 0.85 and a specificity of about 0.80 at the cut-off, in a clinic where about 1 person in 5 has the condition; each interval should be no wider than 0.10."
+  },
+  "target_test": {
+    "effect": "confidence_interval",
+    "method": "wilson",
+    "estimate": "both",
+    "alpha": 0.05
+  },
+  "goal": {
+    "type": "precision",
+    "width": 0.1
+  },
+  "options": {
+    "seed": 20261129
+  }
+}

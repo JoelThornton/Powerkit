@@ -1,0 +1,40 @@
+{
+  "spec_version": "0.1",
+  "design": "precision",
+  "template": "auc",
+  "variables": {
+    "X": {
+      "type": "continuous",
+      "label": "Screening questionnaire total score"
+    },
+    "Y": {
+      "type": "binary",
+      "label": "Depression on a clinical interview",
+      "levels": [
+        "No",
+        "Yes"
+      ]
+    }
+  },
+  "population": {
+    "metric": "auc",
+    "auc": 0.8,
+    "prevalence": 0.3
+  },
+  "effect_justification": {
+    "type": "smallest_effect_of_interest",
+    "source": "Example only: an area under the ROC curve of about 0.80, in a sample where about 3 people in 10 have the condition; the interval should be no wider than 0.10."
+  },
+  "target_test": {
+    "effect": "confidence_interval",
+    "method": "hanley_mcneil",
+    "alpha": 0.05
+  },
+  "goal": {
+    "type": "precision",
+    "width": 0.1
+  },
+  "options": {
+    "seed": 20261129
+  }
+}

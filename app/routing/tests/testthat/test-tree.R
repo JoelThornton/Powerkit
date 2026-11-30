@@ -71,7 +71,9 @@ test_that("the cards with a rank-based counterpart offer it as a simulated test 
 test_that("every end point can be reached: from the tree, or from the 'I know my analysis' list", {
   # The aim screen, before the screening, leads to precision planning.
   aims <- unlist(lapply(tree$start_questions[[1]]$options, `[[`, "next"))
-  from_tree <- union(reachable(tree, start_node(tree))$endpoints, aims)
+  # An aim's own question (acc1) leads on to its cards.
+  from_aims <- unlist(lapply(aim_nodes(tree), function(id) reachable(tree, id)$endpoints))
+  from_tree <- union(union(reachable(tree, start_node(tree))$endpoints, aims), from_aims)
   # The list offers every end point; check that the tree reaches all but
   # the ones decision-tree.md reaches only by other routes (Bayes factors:
   # open question 8; the generic tests, E50, for people who already have a

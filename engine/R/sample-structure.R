@@ -27,6 +27,10 @@ sample_structure <- function(spec, n = NULL) {
         if (identical(spec$goal$unit, "observations")) "observations" else "participants"
   unknown <- identical(spec$design, "generic_test")
   if (unknown) unit <- "analysis units"
+  # A screening measure's sensitivity counts the people with the condition,
+  # its specificity those without it (R/screening.R).
+  counted <- if (screening_test(spec)) if (identical(spec$target_test$accuracy, "specificity")) "without" else "with"
+  if (!is.null(counted)) unit <- sprintf("participants %s the condition", counted)
   allocation <- sample_allocation(spec)
   step <- allocation_step(allocation)
   # The outcome, and the test run on it, may differ across analyses of the
@@ -40,6 +44,8 @@ sample_structure <- function(spec, n = NULL) {
   structure <- list(unit = unit, design = spec$design, variables = variables, allocation = allocation,
     attrition = spec$options$attrition %||% 0,
     fixed = spec$population[intersect(fixed, names(spec$population))])
+  # A screening plan's counted people and prevalence are part of its sample.
+  if (!is.null(counted)) structure$screening <- list(accuracy = spec$target_test$accuracy, prevalence = spec$population$prevalence)
   note <- switch(unit,
     pairs = "Pairs of people; two people per pair.",
     items = "Items; the number of participants is fixed separately.",
@@ -52,6 +58,7 @@ sample_structure <- function(spec, n = NULL) {
     note <- sprintf("N counts observations, with each person measured on %s occasions; whole people are retained.", format_number(spec$population$cluster_size))
   }
   if (unknown) note <- "The sample unit is not identified by this generic test; its count is kept separate."
+  if (!is.null(counted)) note <- sprintf("N counts the participants %s the condition; the number to recruit, larger, depends on the prevalence.", counted)
   out <- list(unit = unit, note = note, n_step = step,
     compatibility_key = if (unknown) NULL else spec_hash(structure))
   if (!is.null(n) && identical(allocation$kind, "weights")) {
