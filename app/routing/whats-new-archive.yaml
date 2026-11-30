@@ -3,6 +3,139 @@
 # newest entry. Same format and rules as whats-new.yaml; the Updates tab
 # shows these with the rest.
 entries:
+  - date: "2026-10-29"
+    title: "Mediation with an experimental condition"
+    text: >-
+      If X is a condition or two groups, such as self-affirmation or control,
+      powerkit now works out power for its indirect effect through one or
+      more mediators. You can give the share of people in each group, and the
+      result shows the difference between the groups in the mediator that
+      your path means.
+  - date: "2026-10-29"
+    title: "Moderation with a condition or two groups"
+    text: >-
+      If your predictor is a condition, such as training or a waitlist, and
+      you want to know whether its effect depends on a score such as trait
+      anxiety, powerkit now works out power and sample size for the
+      interaction, and shows the difference between the groups that your
+      correlation implies.
+  - date: "2026-10-29"
+    title: "Simulated data sets for contrasts, regressions and cluster trials"
+    text: >-
+      The simulated data set to write your analysis code with is now also
+      available for planned contrasts, logistic and Poisson regression with
+      one predictor, and cluster-randomised and group therapy trials with a
+      score outcome (with a column numbering the groups).
+  - date: "2026-10-29"
+    title: "Simulated data sets for more designs"
+    text: >-
+      The simulated data set you can download to write your analysis code
+      before collecting data now covers the rank tests, equivalence and
+      non-inferiority tests, one proportion, goodness of fit, comparisons of
+      correlations, ordinal outcomes and two factors with a yes/no outcome.
+  - date: "2026-10-29"
+    title: "A 2 x 2 design with groups of different sizes"
+    text: >-
+      If your four groups won't be the same size, for example a clinical
+      sample half the size of a community sample, powerkit now works out
+      power and sample size for either factor or their interaction: give each
+      group's expected size, or their ratio.
+  - date: "2026-10-29"
+    title: "Technical details for checking a result"
+    text: >-
+      Under "How it was calculated", a folded section now gives the test's
+      degrees of freedom, critical value and noncentrality parameter, as the
+      R package reported them, so you can check a result against G*Power or
+      your own R code. For a simulated sample size, the result now also
+      gives the power reached at that size, with its interval.
+  - date: "2026-10-29"
+    title: "Two factors with a yes/no outcome"
+    text: >-
+      If you cross two factors, such as the frame of a message and who
+      delivers it, and your outcome is yes or no, powerkit now works out
+      power and sample size for either factor or their interaction: give the
+      proportion of 'yes' you expect in each combination.
+  - date: "2026-10-29"
+    title: "Outcomes in ordered categories"
+    text: >-
+      If your outcome is a single rating item or a severity grade that you
+      want to analyse as ordered categories rather than as a score, powerkit
+      now works out power and sample size for comparing two groups: give the
+      share of one group in each category and the odds ratio you expect.
+  - date: "2026-10-29"
+    title: "Moderated mediation with two mediators"
+    text: >-
+      If your moderator changes a process with two mediators side by side,
+      for example autonomy changing how workload leads to exhaustion and to
+      cynicism, powerkit now works out power for the index of moderated
+      mediation through the mediator you choose, with W on the first or the
+      second link.
+  - date: "2026-10-29"
+    title: "Three-way interactions"
+    text: >-
+      If you expect an interaction between two scores to change with a third
+      (for example, whether social support buffers stress differently at
+      different ages), powerkit now works out power and sample size for the
+      three-way interaction, with measurement error allowed for.
+  - date: "2026-10-29"
+    title: "A simulated data set to write your analysis code"
+    text: >-
+      For most designs, the results screen now offers a made-up data set of
+      the planned size as a CSV file, drawn from the population you
+      entered, so you can write and check your analysis code in R, SPSS,
+      JASP, jamovi or Python before the real data arrive. Every row is
+      marked as simulated; it is not evidence and not a pilot.
+  - date: "2026-10-29"
+    title: "Rank correlations, and spread in the same people"
+    text: >-
+      The correlation screen now offers Spearman's rho and Kendall's tau as
+      test versions, simulated. And if you want to show that the same
+      people's scores became more (or less) consistent, for example
+      reaction times after training, the design finder now leads to a new
+      card for that: the Pitman-Morgan test.
+  - date: "2026-10-29"
+    title: "Non-inferiority, and invariance over time"
+    text: >-
+      Want to show a new approach is no worse than the usual one? The
+      equivalence screen now plans non-inferiority studies: set the margin,
+      say whether higher or lower scores are better, and powerkit works out
+      the sample size for two groups, the same people twice, one mean or
+      two proportions. The invariance screen also checks whether a
+      questionnaire measures the same thing on two occasions, not only in
+      two groups.
+  - date: "2026-10-29"
+    title: "Welch's ANOVA, more equivalence tests, and the MANOVA approach"
+    text: >-
+      Three or more groups that vary by different amounts? On the one-way
+      ANOVA screen, choose Welch's F and give each group's SD. The
+      equivalence screen now also covers a correlation and two groups'
+      proportions. And for repeated measures with three or more
+      conditions, the result also gives the power of the MANOVA approach,
+      which doesn't assume sphericity.
+  - date: "2026-10-29"
+    title: "Measurement invariance, factor correlations and latent paths"
+    text: >-
+      The latent variables screen now does more than model fit. Choose what
+      you want to test: whether a questionnaire measures the same thing in
+      two groups (metric or scalar invariance), whether two factors are
+      correlated, or whether latent variables predict another. You describe
+      the items and their loadings, and powerkit works out the sample size
+      or power with semPower.
+  - date: "2026-10-29"
+    title: "Names are optional"
+    text: >-
+      You no longer have to name your groups, conditions and outcome before
+      calculating. Leave a name empty and powerkit uses a neutral one, such
+      as "Group 1" or "Outcome", shown greyed in the box; type your own to
+      make the result and the write-up read naturally.
+  - date: "2026-10-29"
+    title: "Clearer help when something is missing"
+    text: >-
+      If you run powerkit on your own computer and its calculation engine
+      isn't installed, the input screen now tells you how to get it rather
+      than only that it is missing. When your effect size comes from a
+      previous study and you kept it as published, the screen now asks you
+      to say why, so the write-up records it.
   - date: "2026-10-28"
     title: "Planning a Bayes factor t-test"
     text: >-
