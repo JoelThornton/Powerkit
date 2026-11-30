@@ -118,6 +118,7 @@ planning_methods_text <- function(tree, forms, calc) {
 }
 
 planning_recruitment_lines <- function(result, units) {
+  if (is.list(result$screening)) return(screening_planning_lines(result))
   r <- result$recruitment
   if (!is.list(r)) return("No allowance for people or observations lost from the analysis was added. Say in your plan whether you expect any losses.")
   c(sprintf("Analysed: %s %s. Recruitment target: %s %s.", r$n_analysed, units$unit, r$n_recruit, units$unit),
@@ -242,6 +243,37 @@ additional_input_guide <- function(f) {
     "0.1 means everyone with a predicted risk above 10% would be referred.",
     "The decision the model supports: a clinical guideline or the risk at which the harms and benefits of acting balance.",
     "Leave it empty if the model will not be used with a fixed threshold."))
+  # A screening measure's accuracy (precision of sensitivity, specificity or
+  # the AUC): sensitivity and specificity here are a measure's at its
+  # cut-off, not a prediction model's at a risk threshold.
+  screening <- f$id %in% c("auc", "auc_sensitivity", "auc_specificity") ||
+    (f$id %in% c("sensitivity", "specificity") && grepl("^expected ", f$writeup_label %||% ""))
+  if (screening && f$id %in% c("sensitivity", "auc_sensitivity")) return(make("The share of people with the condition whom the measure flags at its cut-off.",
+    "0.85 means 85 of every 100 people with the condition score above the cut-off.",
+    "A previous study of the same measure, at the same cut-off, in a similar setting (a clinic sample can differ from a community one).",
+    "Use a value nearer 0.5 than you expect: intervals are widest there, so the plan is then the cautious one."))
+  if (screening && f$id %in% c("specificity", "auc_specificity")) return(make("The share of people without the condition whom the measure does not flag at its cut-off.",
+    "0.80 means 80 of every 100 people without the condition score below the cut-off.",
+    "A previous study of the same measure, at the same cut-off, in a similar setting.",
+    "Use a value nearer 0.5 than you expect: intervals are widest there, so the plan is then the cautious one."))
+  if (screening && identical(f$id, "auc")) return(make("The area under the ROC curve: the chance that a randomly chosen person with the condition scores higher than a randomly chosen person without it.",
+    "0.80 means that in 80% of such pairs the person with the condition has the higher score; 0.5 is no better than chance.",
+    "A previous study of the same measure in a similar setting, or its sensitivity and specificity at one cut-off (choose that way of giving it above).",
+    "Run the plan at both ends of a plausible range: an AUC nearer 0.5 has a wider interval for the same number of people."))
+  # Testing a screening measure's sensitivity or specificity (E80).
+  tested <- f$writeup_label %||% ""
+  if (tested %in% c("expected value", "measure 1's expected value", "measure 2's expected value")) return(make("The sensitivity (or specificity) you expect the measure to have: the share of people with the condition it flags (or of people without it that it doesn't).",
+    "0.90 means it flags 90 of every 100 people with the condition.",
+    "A previous study of the same measure, at the same cut-off, in a similar setting.",
+    "Run the plan at both ends of a plausible range: a value closer to the benchmark, or to the other measure's, needs more people."))
+  if (identical(tested, "benchmark")) return(make("The value the measure's sensitivity (or specificity) must beat for the study to show it is good enough.",
+    "0.80 means testing whether the measure flags more than 80 of every 100 people with the condition.",
+    "The lowest value that would make the measure worth using, or a published value for the measure it would replace. Decide it before the study, from what the measure is for.",
+    "Choose it from what the measure is for; there is no usual value."))
+  if (identical(tested, "correlation between the two measures' results")) return(make("How much the people one measure flags are the same people the other flags, as a correlation (phi) between the two yes/no results.",
+    "0 means the measures' results are unrelated; 0.4 means the people one flags are often those the other flags too.",
+    "A study that gave both measures to the same people, reporting their 2-by-2 table, or a pilot.",
+    "Run the plan at 0, the cautious value Machin and colleagues' formula assumes, and at a plausible higher value."))
   if (identical(f$id, "sensitivity") && identical(f$path, "population.sensitivity")) return(make("The share of people with the outcome whose predicted risk is above the threshold.",
     "0.8 means 80% of those who have the outcome would be flagged.",
     "A previous validation reporting sensitivity at the same threshold.",

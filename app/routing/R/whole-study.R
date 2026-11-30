@@ -622,7 +622,7 @@ whole_study_result_ui <- function(calc, plan_values = list(), departure = NULL, 
   experiment <- identical(pv$backend, "Superpower")
   show_joint <- !is.null(joint) && !identical(r$claim, "each")
   methods <- whole_study_methods(r)
-  methods_full <- paste(whole_study_methods(r, full = TRUE), sprintf("Spec hash: %s. Check run (n = 100,000): %s.", pv$spec_hash,
+  methods_full <- paste(whole_study_methods(r, full = TRUE), sprintf("The Powerkit specification's hash is %s. A check run (n = 100,000) %s.", pv$spec_hash,
     if (all(r$check_run$ok)) "passed" else "failed"))
   # As on every result: the answer, each analysis, then saving and how it
   # was calculated.

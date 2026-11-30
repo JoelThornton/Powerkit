@@ -167,7 +167,8 @@ test_that("every refs.bib entry is copied from citation() or a DOI verified with
       VerhagenWagenmakers2014_replication = "verified", Ly2019_replication_bf = "verified",
       Ly2018_summary_reanalysis = "verified", McLatchie2020_bayes_factors = "verified", pmsampsize_method = "verified", pmvalsampsize_method = "verified",
       Schmidt1996_measurement = "verified",
-      TOSTER_method = "citation"
+      TOSTER_method = "citation", Machin2009_sample_size_tables = "verified", Obuchowski1997_roc = "verified",
+      Hanley1982_auc = "verified"
     )
   )
 })

@@ -373,6 +373,7 @@ result_record <- function(result) {
     details = result$details,
     critical_effect = result$critical_effect,
     recruitment = result$recruitment,
+    screening = result$screening,
     mediation_analysis = result$mediation_analysis,
     check_run_passed = all(result$check_run$ok),
     provenance = c(
@@ -395,7 +396,7 @@ saved_cores <- function(record) {
 
 # The numbers a reproduction must match.
 result_numbers <- function(record) {
-  fields <- c("curve", "n_required", "sensitivity", "recruitment", "precision", "prediction",
+  fields <- c("curve", "n_required", "sensitivity", "recruitment", "screening", "precision", "prediction",
     "justified_alpha", "bayes", "clusters", "sem", "manova", "details", "critical_effect")
   record[intersect(fields, names(record))]
 }

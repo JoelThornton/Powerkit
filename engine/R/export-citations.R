@@ -46,13 +46,15 @@ export_citations <- function(result, format = c("text", "bibtex"), file = NULL, 
       key = paste0(package, "_package")
     ),
     method = list(
-      label = if (!is.null(formula_key)) "The published formula powerkit computed power from" else
-        if (identical(package, "stats")) "The formula's source" else sprintf("%s's method paper", package),
+      label = if (!is.null(formula_key)) {
+        if (!is.null(result$precision)) "The published formula powerkit computed the interval's width from" else "The published formula powerkit computed power from"
+      } else if (identical(package, "stats")) "The formula's source" else sprintf("%s's method paper", package),
       ref = method_ref,
       key = formula_key %||% method_paper_key(package),
       same_as = if (!is.null(method_ref) && same_doi(method_ref, package_cit)) paste0(package, "_package")
     ),
     predictors = measured_predictors_item(result$provenance, formula_key, entries),
+    diagnostic = diagnostic_source_item(result$provenance, entries),
     conversion = if (!is.null(result$hazard_ratio_conversion)) {
       key <- result$hazard_ratio_conversion$reference
       list(label = "The published relation powerkit used to turn the hazard ratio into group 2's proportion with the event", ref = entries[[key]], key = key)
@@ -107,6 +109,9 @@ formula_reference_key <- function(provenance) {
   if (identical(provenance$backend, "SimplyAgree") && grepl("Lu et al.", fun, fixed = TRUE)) return("Lu2016_bland_altman_n")
   if (!identical(provenance$backend, "stats")) return(NULL)
   if (grepl("measured predictors", fun, fixed = TRUE)) return("Shieh2007_random_regression")
+  # The AUC's interval by Obuchowski and McClish's binormal formula
+  # (backend-diagnostic-precision.R).
+  if (grepl("auc_obuchowski_sd", fun, fixed = TRUE)) return("Obuchowski1997_roc")
   if (grepl("Pillai's V", fun, fixed = TRUE)) "Faul2007_gpower" else if (grepl("Levy's noncentral F", fun, fixed = TRUE)) "Jan2014_welch_anova" else if (grepl("Donner & Eliasziw", fun, fixed = TRUE)) "Donner1987_icc"
 }
 
@@ -120,6 +125,20 @@ measured_predictors_item <- function(provenance, formula_key, entries) {
     return(NULL)
   }
   list(label = "The published result for measured predictors that the power is averaged over", ref = entries[[key]], key = key)
+}
+
+# A screening measure's precision plan (backend-diagnostic-precision.R):
+# the AUC's standard error presize's prec_auc() uses (Hanley & McNeil,
+# 1982), and the book the prevalence step and Obuchowski's formula come
+# from (Machin et al., 2009), cited beside the package.
+diagnostic_source_item <- function(provenance, entries) {
+  fun <- provenance$backend_function %||% ""
+  key <- if (identical(fun, "presize::prec_auc")) "Hanley1982_auc" else
+    if (fun %in% c("presize::prec_sens", "presize::prec_spec") || grepl("auc_obuchowski_sd", fun, fixed = TRUE)) "Machin2009_sample_size_tables"
+  if (is.null(key)) return(NULL)
+  label <- if (identical(key, "Hanley1982_auc")) "The standard error of the AUC that presize's prec_auc() uses" else
+    "The book the planning method was taken from"
+  list(label = label, ref = entries[[key]], key = key)
 }
 
 # Keys powerkit looks up in refs.bib (listed at the top of refs.bib).

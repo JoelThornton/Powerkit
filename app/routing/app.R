@@ -30,6 +30,8 @@ source(file.path("R", "input-support.R"), local = TRUE)
 source(file.path("R", "feedback.R"), local = TRUE)
 source(file.path("R", "results.R"), local = TRUE)
 source(file.path("R", "results-prediction.R"), local = TRUE)
+source(file.path("R", "results-precision.R"), local = TRUE)
+source(file.path("R", "results-screening.R"), local = TRUE)
 source(file.path("R", "decision-rule.R"), local = TRUE)
 source(file.path("R", "count-test-notes.R"), local = TRUE)
 source(file.path("R", "planning-safeguards.R"), local = TRUE)
@@ -1602,8 +1604,12 @@ server <- function(input, output, session) {
       # Replicating a published finding asks the original's design like
       # any other aim; its card then says how to plan the replication
       # (replication_card_note(), R/replication.R).
-      if (!is.null(exit)) {
+      if (!is.null(exit) && is_endpoint_id(exit)) {
         state$endpoint <- exit; state$came_from <- "node"; state$screen <- "card"
+      } else if (!is.null(exit)) {
+        # An aim can lead to its own question (a screening measure's
+        # accuracy, estimated or tested) before the card.
+        go_to(resolve_target(tree, exit, state$ctx, state$route))
       } else {
         # Every route starts with the screening questions.
         go_to(resolve_target(tree, start_node(tree), state$ctx, state$route))

@@ -143,7 +143,7 @@ prediction_writeup <- function(form, spec, result, fields, values, departures = 
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short,
     if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
-    sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
+    sprintf("The Powerkit specification's hash is %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", prediction_people(pr$n)), recruit_line,
     "This number is the minimum needed to develop the prediction model reliably, not the result of a power analysis.",
@@ -177,7 +177,7 @@ prediction_validation_writeup <- function(spec, result, values, departures) {
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short,
     if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
-    sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
+    sprintf("The Powerkit specification's hash is %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", prediction_people(pr$n)), recruit_line,
     "This number is the minimum needed to judge reliably how well the existing model predicts in this population, not the result of a power analysis.",
