@@ -41,12 +41,13 @@ export_citations <- function(result, format = c("text", "bibtex"), file = NULL, 
   method_ref <- entries[[formula_key %||% method_paper_key(package)]]
   items <- list(
     package = list(
-      label = sprintf("%s, the package that computed this power analysis (from citation(\"%s\"))", package, package),
+      label = sprintf("%s, the package that did this calculation (from citation(\"%s\"))", package, package),
       citation = package_cit,
       key = paste0(package, "_package")
     ),
     method = list(
-      label = if (is.null(formula_key)) sprintf("%s's method paper", package) else "The published formula powerkit computed power from",
+      label = if (!is.null(formula_key)) "The published formula powerkit computed power from" else
+        if (identical(package, "stats")) "The formula's source" else sprintf("%s's method paper", package),
       ref = method_ref,
       key = formula_key %||% method_paper_key(package),
       same_as = if (!is.null(method_ref) && same_doi(method_ref, package_cit)) paste0(package, "_package")
@@ -298,11 +299,17 @@ powerkit_citation <- function(meta = NULL) {
   tryCatch(suppressWarnings(utils::citation(auto = meta)), error = function(e) NULL)
 }
 
+# What the export says where powerkit's reference list (refs.bib) has no
+# entry for a key yet: a plain line for the researcher, not a note to the
+# maintainer. The key stays in the BibTeX comment, so the gap can be found.
 placeholder_text <- function(key) {
-  sprintf(
-    "[Placeholder: powerkit's reference list (refs.bib) has no entry '%s' yet. The maintainer adds it.]",
-    key
-  )
+  if (identical(key, powerkit_paper_key())) {
+    return("powerkit has no paper yet: cite the package above.")
+  }
+  if (identical(key, method_paper_key("stats"))) {
+    return("powerkit computed this from a published formula, using R for the distributions; the R script names the formula's source.")
+  }
+  "None is listed in powerkit's reference list yet: cite the package above, whose documentation may name a paper for the method."
 }
 
 methods_placeholder <- function() {
@@ -347,7 +354,7 @@ citations_bibtex <- function(items, software, result) {
         return(c(sprintf("%% %s", item$label), bibentry_bibtex(item$citation, item$key), ""))
       }
       if (is.null(item$ref)) {
-        return(c(sprintf("%% %s", item$label), paste("%", placeholder_text(item$key)), ""))
+        return(c(sprintf("%% %s", item$label), paste("%", placeholder_text(item$key)), sprintf("%% (refs.bib has no entry '%s' yet.)", item$key), ""))
       }
       if (!is.null(item$same_as)) {
         return(c(sprintf("%% %s: the same as %s above.", item$label, item$same_as), ""))

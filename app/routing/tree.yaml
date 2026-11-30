@@ -1019,16 +1019,6 @@ other_analyses_text: "Other defensible analyses exist for this design (e.g. {alt
 
 no_ready_made_tool_text: "No ready-made tool. Your options are a custom simulation in R (for example with Spower, where you write the data-generating and analysis code yourself) or advice from a statistician."
 
-# The effect-size justification prompt on every card (spec field
-# effect_justification; build guide section 4).
-justification_prompt:
-  text: "Where does your effect size come from? Powerkit asks for a justification and never uses a 'medium effect' default."
-  types:
-    smallest_effect_of_interest: "The smallest effect that would matter (smallest effect size of interest)"
-    meta_analysis: "A meta-analysis"
-    prior_study: "A previous study (you'll be asked how you adjusted it, e.g. for publication bias)"
-    pilot_study: "A pilot study (you'll see a warning: pilot estimates are very imprecise)"
-
 # ---------------------------------------------------------------------------
 # End points (decision-tree.md, table 2.3). `doc_name` is copied exactly
 # from the table; `plain_name` is what the card shows. `search_words`

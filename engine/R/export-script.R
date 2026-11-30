@@ -217,6 +217,23 @@ r_multiline_string <- function(name, lines, comment) {
 
 # Script sections shared by every backend ------------------------------------
 
+# Who did the calculation, and what to cite. Where powerkit computes a
+# published formula itself with base R's distributions, base R didn't
+# "do" the calculation: the formula's source, named in the comments, is
+# what to cite beside R. citation() takes a package's name ("stats").
+script_credit <- function(package) {
+  if (identical(package, "base R's stats package")) {
+    return(c(
+      "# powerkit's code for a published formula did this calculation, using base R's",
+      "# stats package for the distributions; the comments below set out the formula",
+      "# and name its source where it has one. Please cite R (run citation(\"stats\"))",
+      "# and the formula's source."
+    ))
+  }
+  c(sprintf("# %s did this calculation. Please cite it: run citation(\"%s\"),", package, package),
+    "# and see powerkit's citations export for its method paper.")
+}
+
 script_header <- function(spec, result, package, call_description) {
   p <- result$provenance
   versions <- p$packages[names(p$packages) != "powerkit"]
@@ -235,10 +252,7 @@ script_header <- function(spec, result, package, call_description) {
     sprintf("# Calculation: %s", call_description),
     "# The checks recorded for this analysis are listed at the end of this script.",
     "#",
-    # citation() takes a package's name: base R's stats package is "stats".
-    sprintf("# %s did this calculation. Please cite it: run citation(\"%s\"),", package,
-      if (identical(package, "base R's stats package")) "stats" else package),
-    "# and see powerkit's citations export for its method paper.",
+    script_credit(package),
     ""
   )
 }

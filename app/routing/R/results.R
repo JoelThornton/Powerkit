@@ -2525,7 +2525,7 @@ critical_effect_note <- function(spec, result) {
 # Welch's test with equal groups: the critical effect holds when the two
 # groups' observed SDs are equal (critical_effect(), engine).
 critical_effect_welch_text <- function(ce) {
-  if (isTRUE(ce$welch)) " For Welch's test this holds when the two groups' observed SDs are equal; with unequal SDs it is a little different." else ""
+  if (isTRUE(ce$welch)) " For Welch's test this value assumes the two groups' observed SDs are equal; with unequal SDs it differs a little." else ""
 }
 
 # The smallest-effect result (S-16): the effect found significant in most
@@ -3241,7 +3241,7 @@ whole_groups_note <- function(spec, result) {
       !is.null(result$allocation) || !is.list(result$n_required)) return(NULL)
   n <- result$n_required$n
   if (!is.numeric(n) || n %% step != 0) return(NULL)
-  sprintf("The total is a whole number of people in each of the %s groups (%s each), the smallest such total that reaches the target. A total from the formula alone can be a few people lower and not split evenly.",
+  sprintf("The total was rounded up to a whole number of people in each of the %s groups (%s each), the smallest such total that reaches the target power; the formula's unrounded total can be a few people lower.",
     whole(step), whole(n / step))
 }
 
@@ -3289,9 +3289,9 @@ welch_population_note <- function(spec) {
   if (!is.null(spec$effect_justification$small_telescopes)) return(NULL)
   ratio <- spec$population$sd_ratio %||% 1
   if (isTRUE(all.equal(as.numeric(ratio), 1))) {
-    return("Welch planning assumes normal scores with equal population SDs in the two groups; Welch's test does not rely on that equality when the data are analysed.")
+    return("The plan assumes normal scores with equal population SDs in the two groups; Welch's test itself does not rely on equal SDs when the data are analysed.")
   }
-  sprintf("Welch planning assumes normal scores, with group 2's population SD %s times group 1's. The standardised mean difference uses sqrt((SD1 squared + SD2 squared) / 2), independent of allocation.%s", format(ratio),
+  sprintf("The plan assumes normal scores, with group 2's population SD %s times group 1's. The standardised mean difference uses sqrt((SD1 squared + SD2 squared) / 2), independent of allocation.%s", format(ratio),
     if (identical(spec$options$method, "simulation")) " The simulation uses these same SDs." else "")
 }
 
@@ -3691,7 +3691,7 @@ result_panel_core <- function(tree, forms, ep_id, fields, values, calc, check_ad
       vapply(known_difference_keys(forms, ep_id, spec), function(k) forms$known_differences_methods[[k]], character(1)), known)),
     if (blank(values$just_source)) p(class = "export-needs-reasoning",
       tags$strong("No reason for the effect size is recorded yet. "),
-      "The write-up and saved files say so. To add one, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
+      "The write-up marks the place for it in square brackets. To fill it in, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
     # The documents made from the result; keeping the result itself is
     # under the answer (keep_result_ui(), R/keep-result.R).
     documents_ui(can_export, p_$backend, document_menu("planning_document", "download_planning_docx", "download_planning_document",
@@ -3845,7 +3845,7 @@ writeup_quote <- function(x) sprintf("“%s”", trimws(gsub("\\s+", " ", as.cha
 # where they came from when the researcher said (I-32).
 writeup_assumed <- function(assumed, values) {
   if (is.null(assumed)) return("")
-  sprintf(" The other values assumed were %s%s.", assumed,
+  sprintf(" The calculation also assumed %s%s.", assumed,
     if (blank(values$just_other)) "" else sprintf(", from %s", writeup_quote(values$just_other)))
 }
 
@@ -3873,8 +3873,9 @@ writeup_software <- function(result, full = FALSE, bayes = FALSE) {
   s <- sprintf("%s calculated %s, with the R package %s (version %s; %s), set up by %s in %s.",
     if (bayes) "The probabilities of evidence at the threshold were" else "Power was", how, p$backend, p$packages[[p$backend]], fun, powerkit_cited(p$packages[["powerkit"]]), r_version)
   if (full) {
-    s <- paste(s, sprintf("Seed: %s. Spec hash: %s. Check that %s reproduces the population entered: %s.",
-      p$seed, p$spec_hash, p$backend, if (all(result$check_run$ok)) "passed" else "failed"))
+    s <- paste(s, sprintf("%sThe Powerkit specification's hash is %s. A check that %s reproduces the specified population %s.",
+      if (simulated(result)) "" else sprintf("Random seed: %s (not used by the formula). ", p$seed),
+      p$spec_hash, p$backend, if (all(result$check_run$ok)) "passed" else "failed"))
   }
   s
 }
@@ -3927,19 +3928,25 @@ meta_units <- function(text) {
 
 # Returns c(short = ..., full = ...), or NULL when there is no reasoning
 # (the write-up, like saving, needs it).
-# A write-up with no reason recorded for the effect size says so in the
-# sentence where the reason would be (decided 11 November 2026): the
-# paragraph, the R script and the saved project no longer wait for one.
+# A write-up with no reason recorded for the effect size leaves a
+# bracketed prompt where the reason would be (decided 11 November 2026
+# that the paragraph, the R script and the saved project don't wait for
+# one; a sentence saying no reason was recorded doesn't belong in a
+# methods section, so the researcher is asked to add it, as the full
+# version's other prompts do).
 no_reason_token <- "[[no reason recorded]]"
-no_reason_sentence <- "No reason for this choice was recorded."
-without_reason <- function(text) {
+no_reason_sentence <- "[Say why this effect size was chosen.]"
+without_reason <- function(text, prompt = no_reason_sentence) {
   if (is.null(text)) return(NULL)
+  no_reason_sentence <- prompt
   quoted <- writeup_quote(no_reason_token)
   out <- gsub(paste0("Our reasoning about the size of the effect: ", quoted, "."), no_reason_sentence, text, fixed = TRUE)
-  out <- gsub(paste0("; the reasoning: ", quoted, "."), paste0(". ", no_reason_sentence), out, fixed = TRUE)
+  out <- gsub(paste0("The reasoning about the effect size: ", quoted, "."), no_reason_sentence, out, fixed = TRUE)
+  out <- gsub(paste0("; the reasoning: ", quoted, "."), ". [Give the reasoning behind this choice.]", out, fixed = TRUE)
+  out <- gsub(paste0("; the reasoning given: ", quoted, "."), ". [Give the reasoning behind these values.]", out, fixed = TRUE)
   out <- gsub(paste0(": ", quoted, "."), paste0(". ", no_reason_sentence), out, fixed = TRUE)
-  out <- gsub(quoted, "no justification recorded", out, fixed = TRUE)
-  gsub(no_reason_token, "no justification recorded", out, fixed = TRUE)
+  out <- gsub(quoted, "[add the reasoning here]", out, fixed = TRUE)
+  gsub(no_reason_token, "[add the reasoning here]", out, fixed = TRUE)
 }
 
 # The researcher's own words in a write-up (the reason for the effect size,
@@ -4006,7 +4013,12 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
     name <- paste("a generic", sub("^an? ", "", sub(" \\(two-sided.*| \\(one-sided.*| at alpha.*", "", generic_test_text(spec))))
     sides <- if (spec$template %in% c("t", "z")) writeup_sides(spec)
   }
-  test <- if (!is.null(spec$target_test$alpha)) sprintf("%s (%s)", name, paste(c(sides, paste("α =", writeup_alpha(spec$target_test$alpha))), collapse = ", "))
+  # One set of brackets: "a test of two proportions (z test; two-sided,
+  # α = .05)", not "(z test) (two-sided, α = .05)".
+  test <- if (!is.null(spec$target_test$alpha)) {
+    settings <- paste(c(sides, paste("α =", writeup_alpha(spec$target_test$alpha))), collapse = ", ")
+    if (grepl("\\)$", name)) sub("\\)$", paste0("; ", settings, ")"), name) else sprintf("%s (%s)", name, settings)
+  }
   if (is_bayes_binomial(spec)) {
     tt <- spec$target_test
     test <- sprintf("%s (%s; a binomial Bayes factor with a Beta(%s, %s) analysis prior on the proportion, testing %s, computed with bfpwr; the evidence threshold set at BF10 ≥ %s)",
@@ -4109,7 +4121,7 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
     sprintf("No effect size was chosen in advance (no formal justification of an effect size); the reasoning: %s.", reasoning)
   } else if (!is.null(effect)) {
     adj <- if (!blank(values$just_adjustment) && is.null(result$safeguard)) sprintf(" It was adjusted as follows: %s.", writeup_quote(values$just_adjustment)) else
-      if (isTRUE(values$just_type %in% c("prior_study", "pilot_study")) && is.null(result$safeguard) && is.null(result$bias_correction)) " No adjustment for the uncertainty of a single study was recorded." else ""
+      if (isTRUE(values$just_type %in% c("prior_study", "pilot_study")) && is.null(result$safeguard) && is.null(result$bias_correction)) " [Say whether and how this estimate was adjusted for publication bias and the uncertainty of a single study.]" else ""
     if (!is.null(sg <- result$safeguard)) {
       adj <- sprintf(paste0(" Following the safeguard power approach (Perugini, Gallucci & Costantini, 2014), the calculation used ",
         "the lower bound of the %d%% confidence interval around that estimate (%s, computed with the %s package's %s), %s = %s, ",
@@ -4145,7 +4157,7 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
       # the rest of the population it keeps.
       sprintf("The analysis keeps the other values entered (%s); the reasoning given: %s.%s", paste(c(effect, assumed), collapse = "; "), reasoning, adj)
     } else {
-      paste0(sprintf("The effect tested, %s, was based on %s: %s.%s", effect, writeup_source[[values$just_type %||% "smallest_effect_of_interest"]], reasoning, adj),
+      paste0(sprintf("The effect tested (%s) was based on %s: %s.%s", effect, writeup_source[[values$just_type %||% "smallest_effect_of_interest"]], reasoning, adj),
         writeup_assumed(assumed, values))
     }
   } else {
@@ -4154,7 +4166,7 @@ writeup_text <- function(form, spec, result, fields, values, departures = charac
   # A Bayes factor design analysis plans with a design prior: the effect
   # entered is its centre (Schonbrodt & Wagenmakers, 2018).
   if (is_bayes_test(spec) && !is.null(result$bayes)) {
-    basis <- sub("^The effect tested, (.*?), was based on ", "The design prior is centred on the planned effect, \\1, based on ", basis)
+    basis <- sub("^The effect tested \\((.*?)\\) was based on ", "The design prior is centred on the planned effect (\\1), based on ", basis)
     basis <- paste(basis, bayes_design_prior_sentence(spec, result))
   }
   reason <- if (!blank(values$power_reason)) sprintf(", chosen because %s", sub("[.]\\s*$", "", trimws(values$power_reason))) else ""
@@ -4668,13 +4680,13 @@ precision_writeup <- function(form, spec, result, fields, values, departures = c
   if (isTRUE(values$source_stale)) return(NULL)
   if (blank(values$just_source)) {
     values$just_source <- no_reason_token
-    return(without_reason(precision_writeup(form, spec, result, fields, values, departures)))
+    return(without_reason(precision_writeup(form, spec, result, fields, values, departures), "[Say where this expected value comes from.]"))
   }
   pr <- result$precision
   p <- result$provenance
   estimate <- precision_estimate_text(spec)
   interval <- precision_interval_name(spec)
-  basis <- sprintf("The expected value, %s = %s, was based on %s: %s.", pr$effect_name, format(pr$effect),
+  basis <- sprintf("The expected value (%s = %s) was based on %s: %s.", pr$effect_name, format(pr$effect),
     writeup_source[[values$just_type %||% "smallest_effect_of_interest"]] %||% "our reasoning", writeup_quote(values$just_source))
   aim <- if (!is.na(pr$target_width)) {
     sprintf("We planned the sample size for precision rather than power: the %s for %s should be no wider than %s%s%s. This requires %s.",
@@ -4692,7 +4704,7 @@ precision_writeup <- function(form, spec, result, fields, values, departures = c
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short,
     if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
-    sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
+    sprintf("The Powerkit specification's hash is %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", precision_people(spec, pr$n)), recruit_line,
     "This number comes from planning how precisely the study can estimate the result, not from a power analysis.",
@@ -4794,7 +4806,7 @@ precision_panel_ui <- function(tree, forms, ep_id, fields, values, calc) {
       writeup_ui(precision_writeup(forms$forms[[ep_id]], spec, result, fields, values, departures)),
       if (blank(values$just_source)) p(class = "export-needs-reasoning",
         tags$strong("No reason for the effect size is recorded yet. "),
-        "The write-up and saved files say so. To add one, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
+        "The write-up marks the place for it in square brackets. To fill it in, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
       documents_ui(can_export, p_$backend, document_menu("planning_document", "download_planning_docx", "download_planning_document",
         "Print or save PDF", "the report")),
       simulated_data_ui(spec, result)),

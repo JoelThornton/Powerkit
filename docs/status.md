@@ -134,7 +134,9 @@ proportions, a regression coefficient from its t, survival from a hazard
 ratio), the website and the run-it-yourself guide describe the Share
 button, Tools and the Feedback button as they are now, About credits
 every package that calculates a result, and the exported scripts give a
-working `citation("stats")` call.
+working `citation("stats")` call. Write-ups leave a bracketed prompt
+where a reason is missing, and the citations export no longer shows
+placeholders meant for the maintainer.
 
 ## Where things are
 
