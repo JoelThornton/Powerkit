@@ -190,7 +190,7 @@ test_that("the subject names the kind and starts the message", {
 
 test_that("'Something doesn't fit?' leads to the Feedback tab", {
   html <- as.character(mismatch_ui("x", "path"))
-  expect_match(html, "Tell us on the Feedback tab", fixed = TRUE)
+  expect_match(html, "Tell us with the Feedback form", fixed = TRUE)
   expect_match(html, "go_feedback", fixed = TRUE)
   code <- paste(readLines(file.path(routing_dir, "app.R")), collapse = "\n")
   expect_match(code, 'value = "Feedback", div(class = "pt-3", feedback_tab))', fixed = TRUE)

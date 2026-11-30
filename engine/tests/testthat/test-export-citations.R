@@ -33,8 +33,10 @@ test_that("with an empty reference list, method and powerkit papers are placehol
   on.exit(unlink(refs))
   for (backend in backends) {
     text <- export_citations(fake_result(backend), refs = refs)
-    expect_match(text, sprintf("refs.bib) has no entry '%s_method' yet", backend), fixed = TRUE)
-    expect_match(text, "has no entry 'powerkit' yet", fixed = TRUE)
+    # A missing entry reads as advice to the researcher, not a note to the maintainer.
+    expect_match(text, "None is listed in powerkit's reference list yet: cite the package above", fixed = TRUE)
+    expect_match(text, "powerkit has no paper yet: cite the package above.", fixed = TRUE)
+    expect_no_match(text, "Placeholder|The maintainer adds it")
     expect_match(text, "The write-up (a short methods paragraph and a full version) is on powerkit's result screen.", fixed = TRUE)
   }
 })
@@ -43,9 +45,9 @@ test_that("powerkit's refs.bib: method papers only where citation() gives one", 
   # Spower's and power4mome's citation() give only their manuals, so their
   # method papers stay placeholders, as does powerkit's own citation.
   for (backend in c("Spower", "power4mome")) {
-    expect_match(export_citations(fake_result(backend)), sprintf("no entry '%s_method' yet", backend), fixed = TRUE)
+    expect_match(export_citations(fake_result(backend), format = "bibtex"), sprintf("no entry '%s_method' yet", backend), fixed = TRUE)
   }
-  expect_match(export_citations(fake_result("Spower")), "no entry 'powerkit' yet", fixed = TRUE)
+  expect_match(export_citations(fake_result("Spower"), format = "bibtex"), "no entry 'powerkit' yet", fixed = TRUE)
   # Superpower's and InteractionPoweR's are copied from their citation(), so
   # the export says they are the same as the package citation.
   for (backend in c("Superpower", "InteractionPoweR")) {
@@ -287,7 +289,7 @@ test_that("the BibTeX export holds only citation() entries and refs.bib entries"
     expect_length(entries, expected)
     expect_match(bib, sprintf("{%s_package,", backend), fixed = TRUE)
     expect_match(bib, "{powerkit_package,", fixed = TRUE)
-    expect_match(bib, sprintf("%% [Placeholder: powerkit's reference list (refs.bib) has no entry '%s_method'", backend), fixed = TRUE)
+    expect_match(bib, sprintf("%% (refs.bib has no entry '%s_method' yet.)", backend), fixed = TRUE)
   }
 })
 
@@ -296,8 +298,8 @@ test_that("an entry in refs.bib replaces its placeholder", {
   on.exit(unlink(refs))
   text <- export_citations(fake_result("Superpower"), refs = refs)
   expect_match(text, "A Test Entry, Not a Real", fixed = TRUE)
-  expect_no_match(text, "no entry 'Superpower_method'", fixed = TRUE)
-  expect_match(text, "no entry 'powerkit'", fixed = TRUE)
+  expect_no_match(text, "None is listed in powerkit's reference list yet", fixed = TRUE)
+  expect_match(text, "powerkit has no paper yet", fixed = TRUE)
   bib <- export_citations(fake_result("Superpower"), format = "bibtex", refs = refs)
   expect_match(bib, "@Article{Superpower_method,", fixed = TRUE)
   expect_match(bib, "journal = \"Journal of Test Fixtures\"", fixed = TRUE)

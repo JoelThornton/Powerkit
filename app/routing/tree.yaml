@@ -1028,16 +1028,6 @@ other_analyses_text: "Other defensible analyses exist for this design (e.g. {alt
 
 no_ready_made_tool_text: "No ready-made tool. Your options are a custom simulation in R (for example with Spower, where you write the data-generating and analysis code yourself) or advice from a statistician."
 
-# The effect-size justification prompt on every card (spec field
-# effect_justification; build guide section 4).
-justification_prompt:
-  text: "Where does your effect size come from? Powerkit asks for a justification and never uses a 'medium effect' default."
-  types:
-    smallest_effect_of_interest: "The smallest effect that would matter (smallest effect size of interest)"
-    meta_analysis: "A meta-analysis"
-    prior_study: "A previous study (you'll be asked how you adjusted it, e.g. for publication bias)"
-    pilot_study: "A pilot study (you'll see a warning: pilot estimates are very imprecise)"
-
 # ---------------------------------------------------------------------------
 # End points (decision-tree.md, table 2.3). `doc_name` is copied exactly
 # from the table; `plain_name` is what the card shows. `search_words`
@@ -1234,7 +1224,7 @@ endpoints:
     method: Simulation
     card_points:
       - "This is power for the indirect effect as a statistical path. To read it as X changing Y through M, M must be measured after X and before Y, and nothing unmeasured may affect both M and Y, which randomising X doesn't ensure. Say in your plan when each is measured and which common causes of M and Y you adjust for."
-    inputs: ["Standardised paths X -> M, M -> Y and X -> Y"]
+    inputs: ["Standardised paths X -> M, M -> Y and X -> Y, or the correlations between X, M and Y"]
     status: runs_validated
     validation: {file: test-validation-mediation-simple.R, note: "Full validation run of the simulation (Monte Carlo interval) passed on 16 October 2026. The quick estimate, the method the input screen starts on, has no validation run yet. A check against a published example is still to come."}
     tier: MVP
@@ -1248,7 +1238,7 @@ endpoints:
     method: Simulation
     card_points:
       - "This is power for the indirect effect as a statistical path. To read it as X changing Y through M, M must be measured after X and before Y, and nothing unmeasured may affect both M and Y, which randomising X doesn't ensure. Say in your plan when each is measured and which common causes of M and Y you adjust for."
-    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths for each mediator", "Correlations between the mediators' residuals", "Which indirect path the hypothesis is about"]
+    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths for each mediator, or the correlations between X, the mediators and Y", "Correlations between the mediators' residuals (not asked when you give the correlations)", "Which indirect path the hypothesis is about"]
     status: runs_validated
     validation: {file: test-validation-mediation-parallel.R, note: "Full validation run passed on 16 October 2026, with two mediators; three or more not yet tested. A check against a published example is still to come."}
     tier: MVP
@@ -1262,7 +1252,7 @@ endpoints:
     method: Simulation
     card_points:
       - "This is power for the indirect effect as a statistical path. To read it as X changing Y through M, M must be measured after X and before Y, and nothing unmeasured may affect both M and Y, which randomising X doesn't ensure. Say in your plan when each is measured and which common causes of M and Y you adjust for."
-    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths, every forward path", "Which indirect path the hypothesis is about"]
+    inputs: ["Whether X is a score or two groups or conditions", "Standardised paths, every forward path, or the correlations between X, the mediators and Y", "Which indirect path the hypothesis is about"]
     status: runs_validated
     validation: {file: test-validation-mediation-serial.R, note: "Full validation run passed on 15 October 2026, with two mediators; three or more not yet tested. A check against a published example is still to come."}
     tier: MVP
@@ -1518,7 +1508,7 @@ endpoints:
       - "Will you analyse whether the predictors together explain anything with a Bayes factor instead of a p-value? Choose it as the test version: Powerkit gives the chance of evidence at the threshold, with the usual default prior, exactly for R-squared against 0 and by simulation for an R-squared increase or one coefficient (the model with them against the model without)."
       - "A treatment effect that depends on a measured moderator, with the outcome measured before and after: choose \"Whether some predictors add to the others\", with 4 predictors in the full model (the treatment, the moderator, the before score and the treatment x moderator product) and 1 tested (the product). The R-squared increase is how much the product adds once the other three are in the model."
       - "If the outcome spreads out more at some values of the predictor than others, choose robust (HC3 or HC4) standard errors; to test the median or another quantile instead of the mean, quantile regression. Powerkit simulates both for the spread and error shape you give. With skewed errors whose spread changes, quantile regression's usual test rejects too often, so its power is optimistic there."
-    inputs: ["Your outcome's name and what you want to test", "R-squared, the R-squared change, or the predictor's partial R-squared", "Number of predictors", "How the predictor's coefficient is tested, and the spread and shape of the errors"]
+    inputs: ["Your outcome's name and what you want to test", "R-squared, the R-squared change, or the predictor's partial R-squared (or Cohen's f-squared, its t value or its partial correlation)", "Number of predictors", "How the predictor's coefficient is tested, and the spread and shape of the errors"]
     tier: v2
     alternatives: ["R-squared for the whole model", "the R-squared increase for a set of predictors", "the test of one coefficient, the usual way, with robust standard errors, or by quantile regression"]
   E25:
@@ -1551,7 +1541,7 @@ endpoints:
     card_points:
       - "Choose the test you will run: McNemar's exact test, or the chi-square test with or without the continuity correction."
       - "Three or more conditions, a yes/no answer from each person in each: Cochran's Q, which has its own card."
-    inputs: ["Names of the two conditions and the outcome", "The expected discordant proportions", "McNemar's exact test or the chi-square test"]
+    inputs: ["Names of the two conditions and the outcome", "The expected discordant proportions, or each condition's share of yes and how related the answers are", "McNemar's exact test or the chi-square test"]
     tier: v2
     alternatives: ["McNemar's exact test", "McNemar's chi-square approximation"]
   E78:
@@ -1585,7 +1575,7 @@ endpoints:
     card_points:
       - "Tests one predictor of a yes/no outcome: a score, or a yes/no group. The odds ratio is per standard deviation for a score, or the second group against the first."
       - "Other predictors in the model enter only through how much they overlap with this one (R-squared)."
-    inputs: ["Your outcome, your predictor and what kind of predictor it is", "The odds ratio and the proportion of 'yes' at the starting point", "How much the other predictors overlap with this one"]
+    inputs: ["Your outcome, your predictor and what kind of predictor it is", "The odds ratio (or, for two groups, each group's proportion of 'yes') and the proportion of 'yes' at the starting point", "How much the other predictors overlap with this one"]
     tier: v2
     alternatives: ["Fisher's exact test or the z test of two proportions, for a yes/no group with no other predictors"]
   E70:
@@ -2126,7 +2116,7 @@ endpoints:
       - "Both are large-sample formulas, two-sided. Not calculated here yet: one-sided tests, dropout before the event that differs between groups, and hazards that change over time."
     tier: v2
     alternatives: ["a Cox regression of the group with other predictors", "a comparison of restricted mean survival times", "a parametric survival model, such as a Weibull model"]
-    inputs: ["What you want to test", "Two groups: who has had the event by a given time, and how long people are followed", "A measured score: its hazard ratio, and how many people have the event"]
+    inputs: ["What you want to test", "Two groups: who has had the event by a given time (or one group's share and the hazard ratio), and how long people are followed", "A measured score: its hazard ratio, and how many people have the event"]
   E69:
     doc_name: "Reliability and agreement: the ICC, Cronbach's alpha, kappa and Bland-Altman limits of agreement"
     technical_name: "Reliability and agreement"

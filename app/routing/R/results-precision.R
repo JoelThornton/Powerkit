@@ -130,7 +130,7 @@ precision_writeup <- function(form, spec, result, fields, values, departures = c
   if (isTRUE(values$source_stale)) return(NULL)
   if (blank(values$just_source)) {
     values$just_source <- no_reason_token
-    return(without_reason(precision_writeup(form, spec, result, fields, values, departures)))
+    return(without_reason(precision_writeup(form, spec, result, fields, values, departures), "[Say where this expected value comes from.]"))
   }
   pr <- result$precision
   p <- result$provenance
@@ -140,7 +140,7 @@ precision_writeup <- function(form, spec, result, fields, values, departures = c
   basis <- if (is_diagnostic_precision(spec)) {
     sprintf("The expected values (%s) were based on %s: %s.", diagnostic_values_text(spec, pr), source_words, writeup_quote(values$just_source))
   } else {
-    sprintf("The expected value, %s = %s, was based on %s: %s.", pr$effect_name, format(pr$effect), source_words, writeup_quote(values$just_source))
+    sprintf("The expected value (%s = %s) was based on %s: %s.", pr$effect_name, format(pr$effect), source_words, writeup_quote(values$just_source))
   }
   aim <- if (!is.na(pr$target_width)) {
     sprintf("We planned the sample size for precision rather than power: the %s for %s should be no wider than %s%s%s. This requires %s.",
@@ -166,7 +166,7 @@ precision_writeup <- function(form, spec, result, fields, values, departures = c
   short <- paste(c(aim, basis, recruit_line, software), collapse = " ")
   full <- paste(c(short, diagnostic_more,
     if (length(departures)) paste("Where these methods differ from common defaults:", paste(unname(departures), collapse = " ")),
-    sprintf("Spec hash: %s.", p$spec_hash)), collapse = "\n\n")
+    sprintf("The Powerkit specification's hash is %s.", p$spec_hash)), collapse = "\n\n")
   ethics <- paste(c(
     sprintf("We plan to include %s.", precision_people(spec, pr$n)), recruit_line,
     "This number comes from planning how precisely the study can estimate the result, not from a power analysis.",
@@ -291,7 +291,7 @@ precision_panel_ui <- function(tree, forms, ep_id, fields, values, calc) {
       writeup_ui(precision_writeup(forms$forms[[ep_id]], spec, result, fields, values, departures)),
       if (blank(values$just_source)) p(class = "export-needs-reasoning",
         tags$strong("No reason for the effect size is recorded yet. "),
-        "The write-up and saved files say so. To add one, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
+        "The write-up marks the place for it in square brackets. To fill it in, write it under \u201cWhere these numbers come from\u201d and press \u201cCalculate\u201d again."),
       documents_ui(can_export, p_$backend, document_menu("planning_document", "download_planning_docx", "download_planning_document",
         "Print or save PDF", "the report")),
       simulated_data_ui(spec, result)),

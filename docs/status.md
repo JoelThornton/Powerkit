@@ -133,6 +133,18 @@ The page as it stood before this rewrite, with the dated history of
 each area, is at the end of
 [`archive/status-history.md`](archive/status-history.md).
 
+A wording review of 29 November 2026 brought the screens that recent
+changes had passed by into line: the cards' "What you'll need" lists name
+the newer ways to give an effect (mediation from correlations, McNemar's
+test from each condition's share, logistic regression from two
+proportions, a regression coefficient from its t, survival from a hazard
+ratio), the website and the run-it-yourself guide describe the Share
+button, Tools and the Feedback button as they are now, About credits
+every package that calculates a result, and the exported scripts give a
+working `citation("stats")` call. Write-ups leave a bracketed prompt
+where a reason is missing, and the citations export no longer shows
+placeholders meant for the maintainer.
+
 ## Where things are
 
 - **Review fixes (7 November 2026):** the earlier project review grouped 21 serious problems

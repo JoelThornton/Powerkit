@@ -1,6 +1,6 @@
 # Run the powerkit prototype on your own computer
 
-*For psychologists trying the prototype. No experience with R, RStudio or
+*For researchers trying the prototype. No experience with R, RStudio or
 Git is needed. Download and update guidance reviewed: 10 November 2026; installation timing remains an estimate.*
 
 powerkit is a prototype: it helps you find the right power analysis for
@@ -22,7 +22,7 @@ Nothing needs compiling, so you don't need Xcode, gfortran or Rtools.
 Later starts reuse installed
 packages. Everything runs
 on your computer. Sending feedback is optional and sends the information
-described on the Feedback tab.
+shown on the Feedback page (the Feedback button at the top of every page).
 
 These steps are checked automatically on clean Windows and macOS machines
 with every compiler switched off (`.github/workflows/run-it-yourself.yaml`),
@@ -139,11 +139,11 @@ does not automatically download or replace Powerkit itself.
 
 ## Reporting a problem
 
-Every result card in powerkit has a **Something doesn't fit?** link. Open
-it, click **Copy the path**, paste it into an email, add a sentence on
-what you expected, and send it to whoever asked you to try powerkit.
-The Feedback tab previews what will be sent and sends it only when you
-click Send. An optional update check contacts GitHub; ordinary local
+Click **Feedback** at the top of any page: it opens a form with the
+screen you are on attached, previews what will be sent and sends it only
+when you click Send. Every card also has a **Something doesn't fit?**
+link: it opens the same form with the path you took, or click **Copy
+the path** to paste it into an email to whoever asked you to try powerkit. An optional update check contacts GitHub; ordinary local
 calculations use your own computer.
 
 If powerkit won't start, copy the last 20 or so lines of text in the R

@@ -17,7 +17,7 @@ test_that("an effect source of one study with no adjustment written still calcul
   spec <- build_spec(forms, "E2", fields, values)
   calc <- run_calculation(spec, run, seed = 1L)
   w <- writeup_text(forms$forms$E2, calc$spec, calc$result, fields, values)
-  expect_match(w[["short"]], "No adjustment for the uncertainty of a single study was recorded.", fixed = TRUE)
+  expect_match(w[["short"]], "[Say whether and how this estimate was adjusted", fixed = TRUE)
   # Welch's test is named once, without two sets of brackets in a row (P-15).
   expect_no_match(w[["short"]], ") (", fixed = TRUE)
   expect_match(w[["short"]], "Welch's independent-samples t-test", fixed = TRUE)

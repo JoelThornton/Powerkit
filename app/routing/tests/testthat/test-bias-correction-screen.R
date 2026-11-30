@@ -59,5 +59,5 @@ test_that("BUCSS's sizes are shown beside the plan's and written up", {
   expect_match(sentence, "at 50% assurance", fixed = TRUE)
   text <- paste(writeup_text(forms$forms$E18, spec, calc$result, fields, values), collapse = " ")
   expect_match(text, "with BUCSS (Anderson, Kelley & Maxwell, 2017; ss_buc_one_way_anova()", fixed = TRUE)
-  expect_no_match(text, "No adjustment for the uncertainty", fixed = TRUE)
+  expect_no_match(text, "[Say whether and how this estimate was adjusted", fixed = TRUE)
 })

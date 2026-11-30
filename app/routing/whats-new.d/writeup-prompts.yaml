@@ -1,0 +1,8 @@
+entries:
+  - date: "2026-11-30"
+    title: "Write-ups ask you to fill in what's missing"
+    text: >-
+      Where you haven't said why you chose an effect size, the methods
+      paragraph now leaves a prompt in square brackets, such as "[Say why
+      this effect size was chosen.]", instead of a sentence saying no reason
+      was recorded. Several sentences also read more like a methods section.

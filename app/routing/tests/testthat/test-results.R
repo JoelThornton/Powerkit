@@ -725,7 +725,7 @@ test_that("the write-up says when no reasoning was recorded, and words the fixed
   values <- modifyList(form_examples[["E4"]], list(just_type = "none", situation = "fixed", claim = "any", n_tests = "2"))
   values$just_source <- ""
   bare <- writeup_text(forms$forms$E4, calc$spec, calc$result, fields, values)
-  expect_match(bare[["short"]], "No reason for this choice was recorded.", fixed = TRUE)
+  expect_match(bare[["short"]], "[Give the reasoning behind this choice.]", fixed = TRUE)
   expect_false(any(grepl("no reason recorded]]", bare, fixed = TRUE)))
   values$just_source <- "Our participant pool has 80 students a year."
   w <- writeup_text(forms$forms$E4, calc$spec, calc$result, fields, values)
@@ -773,7 +773,7 @@ test_that("the designs added later get a write-up with short effect names and th
     values <- modifyList(form_examples[[ep]], list(just_source = "A pilot study."))
     known <- vapply(unlist(forms$forms[[ep]]$known_differences), function(k) forms$known_differences_methods[[k]], character(1))
     w <- writeup_text(forms$forms[[ep]], calc$spec, calc$result, fields, values, known_methods = known)
-    expect_match(w[["short"]], forms$forms[[ep]]$methods_name, fixed = TRUE, label = ep)
+    expect_match(w[["short"]], sub("\\)$", "", forms$forms[[ep]]$methods_name), fixed = TRUE, label = ep)
     expect_no_match(w[["short"]], "(0 to 1", fixed = TRUE, label = ep)
     if (ep %in% c("E25", "E26")) expect_match(w[["short"]], "exact test of counts", fixed = TRUE, label = ep)
     if (ep %in% c("E18", "E20", "E21", "E23", "E24", "E54", "E55", "E56")) expect_no_match(w[["short"]], "sided", fixed = TRUE, label = ep) # F tests have no sides
@@ -1789,7 +1789,7 @@ test_that("the write-up has a plain-words version for an ethics application, for
   # No reasoning: every version says so in place of the reason.
   bare <- writeup_text(forms$forms$E2, calc$spec, calc$result, fields, modifyList(sens, list(just_source = "")))
   for (version in names(bare)[!is.na(bare)]) {
-    expect_match(bare[[version]], "No reason for this choice was recorded.", fixed = TRUE, info = version)
+    expect_match(bare[[version]], "[Say why this effect size was chosen.]", fixed = TRUE, info = version)
     expect_no_match(bare[[version]], "no reason recorded]]", fixed = TRUE, info = version)
   }
   # A reason written for different values still holds the write-up back.
@@ -2540,7 +2540,7 @@ test_that("between-participants ANOVA by its effect size: partial eta-squared, o
   expect_identical(calc$status, "ok")
   expect_identical(calc$result$provenance$backend_function, "pwrss::power.f.ancova")
   text <- paste(writeup_text(forms$forms$E18, spec, calc$result, fields, values), collapse = " ")
-  expect_match(text, "The effect tested, partial eta-squared = 0.06", fixed = TRUE)
+  expect_match(text, "The effect tested (partial eta-squared = 0.06", fixed = TRUE)
   expect_match(text, "pwrss::power.f.ancova()", fixed = TRUE)
   # A published F(2, 114) for the factorial card's interaction.
   fields <- form_fields(form_groups(forms, "E21"))

@@ -1461,7 +1461,7 @@ forms:
            target_test: {effect: indirect_effect, path: "X->M->Y", method: monte_carlo_ci}}
     names: [X, M, "Y"]
     groups:
-      - input: "Standardised paths X -> M, M -> Y and X -> Y"
+      - input: "Standardised paths X -> M, M -> Y and X -> Y, or the correlations between X, M and Y"
         fields:
           - {id: p_X_M, label: "Path X -> M", type: number, path: "population.paths.X->M", effect: true}
           - {id: p_M_Y, label: "Path M -> Y", type: number, path: "population.paths.M->Y", effect: true}
@@ -1980,7 +1980,7 @@ forms:
              shown_if: {field: question, is: log_rank}}
           - {id: X_level2, label: "Group 2", type: text, path: variables.X.levels.2, required: true,
              shown_if: {field: question, is: log_rank}}
-      - input: "Two groups: who has had the event by a given time, and how long people are followed"
+      - input: "Two groups: who has had the event by a given time (or one group's share and the hazard ratio), and how long people are followed"
         shown_if: {field: question, is: log_rank}
         fields:
           - {id: lr_time, writeup_label: "time", label: "Time at which the event shares are known", type: number, path: population.time, required: true, min_exclusive: 0,
@@ -2361,9 +2361,9 @@ forms:
              shown_if: {field: x_type, is: binary}}
           - {id: x_prob, label: "Share of people in X's second group (0 to 1; empty = 0.5, equal groups)", type: number, path: population.x_prob, optional: true, empty_text: "0.5 (equal groups)", min_exclusive: 0, max_exclusive: 1,
              shown_if: {field: x_type, is: binary}}
-      - input: "Standardised paths for each mediator"
+      - input: "Standardised paths for each mediator, or the correlations between X, the mediators and Y"
         generated: parallel_paths
-      - input: "Correlations between the mediators' residuals"
+      - input: "Correlations between the mediators' residuals (not asked when you give the correlations)"
         generated: residual_correlations
       - input: "Which indirect path the hypothesis is about"
         generated: target_path
@@ -2395,7 +2395,7 @@ forms:
              shown_if: {field: x_type, is: binary}}
           - {id: x_prob, label: "Share of people in X's second group (0 to 1; empty = 0.5, equal groups)", type: number, path: population.x_prob, optional: true, empty_text: "0.5 (equal groups)", min_exclusive: 0, max_exclusive: 1,
              shown_if: {field: x_type, is: binary}}
-      - input: "Standardised paths, every forward path"
+      - input: "Standardised paths, every forward path, or the correlations between X, the mediators and Y"
         generated: serial_paths
       - input: "Which indirect path the hypothesis is about"
         generated: target_path
@@ -3251,7 +3251,7 @@ forms:
              help: "This changes how the predictors' spread enters the plan. Measured predictors differ from one sample to the next, which costs a little power.",
              choice_notes: {random: "Powerkit averages the power over the samples the predictors could give, assuming they are roughly normal (Shieh, 2007). Treating the predictors as fixed, as the usual formula does, gives a little more power and a slightly smaller sample.",
                             fixed: "The predictors' values are chosen in advance and would be the same in a repeat of the study, as the usual formula assumes. For measured predictors this gives slightly too much power."}}
-      - input: "R-squared, the R-squared change, or the predictor's partial R-squared"
+      - input: "R-squared, the R-squared change, or the predictor's partial R-squared (or Cohen's f-squared, its t value or its partial correlation)"
         fields:
           # Cohen's f-squared, G*Power's input (12 November 2026): the engine
           # converts it (effectsize's f2_to_eta2()) into the R-squared the
@@ -3388,7 +3388,7 @@ forms:
           - {id: X_level1, label: "First condition", type: text, path: variables.X.levels.1, required: true}
           - {id: X_level2, label: "Second condition", type: text, path: variables.X.levels.2, required: true}
           - {id: Y_label, label: "Yes/no outcome", help: "For example, passed.", type: text, path: variables.Y.label, required: true}
-      - input: "The expected discordant proportions"
+      - input: "The expected discordant proportions, or each condition's share of yes and how related the answers are"
         fields:
           # Studies usually report each condition's share of yes rather than
           # the discordant cells (input-screen review I-11): the engine works
@@ -3954,7 +3954,7 @@ forms:
              shown_if: {field: X_type, is: binary}}
           - {id: X_level2, label: "Second group", type: text, path: variables.X.levels.2, required: true,
              shown_if: {field: X_type, is: binary}}
-      - input: "The odds ratio and the proportion of 'yes' at the starting point"
+      - input: "The odds ratio (or, for two groups, each group's proportion of 'yes') and the proportion of 'yes' at the starting point"
         fields:
           # A yes/no group's effect also from the two groups' proportions
           # (I-15, 28 November 2026): the engine works out the odds ratio.

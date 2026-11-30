@@ -54,7 +54,9 @@ test_that("the About panel says what the app keeps and sends", {
 test_that("the About panel credits every foundation tool, from its own citation()", {
   html <- about_html()
   foundation <- c("pwr", "pwrss", "Spower", "Superpower", "InteractionPoweR", "power4mome", "powertools", "semPower",
-    "TOSTER", "bfpwr", "BayesFactor", "metapower", "simr", "PUMP", "MBESS", "presize")
+    "TOSTER", "bfpwr", "BayesFactor", "metapower", "simr", "PUMP", "MBESS", "presize", "Hmisc", "powerSurvEpi",
+    "longpower", "irtpwr", "ICC.Sample.Size", "statpsych", "kappaSize", "pmsampsize", "pmvalsampsize", "WebPower", "POMADE",
+    "JustifyAlpha", "BUCSS", "BayesRepDesign")
   expect_setequal(vapply(about_foundation_tools, `[[`, "", "package"), foundation)
   for (p in c(foundation, "SimDesign", "afex", "MASS", "lavaan", "manymome", "shiny", "ARTool", "brunnermunzel", "quantreg")) {
     expect_match(html, sprintf("<strong>%s</strong>", p), fixed = TRUE, label = p)
