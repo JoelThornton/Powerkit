@@ -3879,8 +3879,20 @@ writeup_software <- function(result, full = FALSE, bayes = FALSE) {
   fun <- if (grepl("(", p$backend_function, fixed = TRUE)) p$backend_function else paste0(p$backend_function, "()")
   # The short version gives R's version; the build date is for the full one.
   r_version <- if (full) p$r_version else sub(" \\([0-9]{4}-[0-9]{2}-[0-9]{2}\\)$", "", p$r_version)
-  s <- sprintf("%s calculated %s, with the R package %s (version %s; %s), set up by %s in %s.",
-    if (bayes) "The probabilities of evidence at the threshold were" else "Power was", how, p$backend, p$packages[[p$backend]], fun, powerkit_cited(p$packages[["powerkit"]]), r_version)
+  # A formula powerkit computes with base R's distributions is named, with
+  # its source, before the R functions it uses, rather than in brackets
+  # inside the package's brackets ("stats::pf() (the F test of two
+  # variances)").
+  described <- identical(p$backend, "stats") && grepl("^(.*?) \\((.*)\\)$", fun, perl = TRUE)
+  s <- if (described) {
+    sprintf("%s calculated %s: %s, computed with R's stats package (version %s; %s), set up by %s in %s.",
+      if (bayes) "The probabilities of evidence at the threshold were" else "Power was", how,
+      sub("^(.*?) \\((.*)\\)$", "\\2", fun, perl = TRUE), p$packages[[p$backend]], sub("^(.*?) \\((.*)\\)$", "\\1", fun, perl = TRUE),
+      powerkit_cited(p$packages[["powerkit"]]), r_version)
+  } else {
+    sprintf("%s calculated %s, with the R package %s (version %s; %s), set up by %s in %s.",
+      if (bayes) "The probabilities of evidence at the threshold were" else "Power was", how, p$backend, p$packages[[p$backend]], fun, powerkit_cited(p$packages[["powerkit"]]), r_version)
+  }
   if (full) {
     s <- paste(s, sprintf("%sThe Powerkit specification's hash is %s. A check that %s reproduces the specified population %s.",
       if (simulated(result)) "" else sprintf("Random seed: %s (not used by the formula). ", p$seed),
