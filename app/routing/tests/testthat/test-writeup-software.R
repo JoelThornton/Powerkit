@@ -98,3 +98,14 @@ test_that("a calculated write-up names no other program", {
     expect_false(any(grepl(other_software, text)), label = paste(case$ep, "write-up"))
   }
 })
+
+test_that("a formula computed with base R is named before R's functions, not in brackets inside the package's", {
+  result <- list(provenance = list(method = "exact", backend = "stats",
+    backend_function = "stats::pf() (the F test of two variances)",
+    packages = list(stats = "4.5.3", powerkit = "0.83.1"), r_version = "R version 4.5.3 (2026-03-11)"))
+  s <- writeup_software(result)
+  expect_match(s, "Power was calculated by formula (no simulation): the F test of two variances, computed with R's stats package (version 4.5.3; stats::pf())", fixed = TRUE)
+  expect_no_match(s, "with the R package stats", fixed = TRUE)
+  result$provenance$backend_function <- "stats::power.prop.test()"
+  expect_match(writeup_software(result), "with the R package stats (version 4.5.3; stats::power.prop.test())", fixed = TRUE)
+})

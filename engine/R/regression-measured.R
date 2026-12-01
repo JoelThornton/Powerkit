@@ -74,8 +74,8 @@ regression_measured_tail <- function(critical, f2, n, k_total, k_tested) {
 
 regression_measured_description <- function() {
   paste0(
-    "stats::pf() averaged over stats::dchisq() (the F test with measured predictors: ",
-    "fixed-predictor power averaged over normal predictors, Shieh 2007)"
+    "stats::pf() averaged over stats::dchisq() (the F test with measured predictors, ",
+    "its fixed-predictor power averaged over normally distributed predictors as in Shieh, 2007)"
   )
 }
 

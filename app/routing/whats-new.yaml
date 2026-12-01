@@ -8,6 +8,13 @@
 # "Departure 6"; name the analysis instead.
 entries:
   - date: "2026-11-30"
+    title: "Clearer software line for formulas Powerkit computes"
+    text: >-
+      Where Powerkit computes a published formula itself, such as multiple
+      regression with measured predictors or the variance tests, the
+      write-up now names the formula first and then the R functions it
+      uses, instead of nesting it in brackets after "the R package stats".
+  - date: "2026-11-30"
     title: "Write-ups ask you to fill in what's missing"
     text: >-
       Where you haven't said why you chose an effect size, the methods
