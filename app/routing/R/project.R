@@ -101,7 +101,9 @@ calculation_stale_ui <- function() {
 
 # What to put back into the app's state when a project is opened, or a
 # plain-English problem (a string) if it can't be reopened here.
-restore_from_project <- function(route, tree, forms) {
+# `fill_claim`: a saved calculation without a claim was for one test; a
+# draft is mid-edit, so an unanswered claim stays unanswered.
+restore_from_project <- function(route, tree, forms, fill_claim = TRUE) {
   if (!identical(route$app, "routing-prototype")) {
     return("This project wasn't saved from the app, so there is no screen to reopen. You can still run it with powerkit's read_project() and reproduce_project().")
   }
@@ -119,7 +121,7 @@ restore_from_project <- function(route, tree, forms) {
     ctx = route$ctx %||% list(),
     history = route$history %||% list(),
     form_k = as.integer(route$form_k %||% 2L),
-    form_values = legacy_claim_values(route$form_values %||% list(), route$start, fill_claim = TRUE),
+    form_values = legacy_claim_values(route$form_values %||% list(), route$start, fill_claim = fill_claim),
     node = NULL
   )
 }

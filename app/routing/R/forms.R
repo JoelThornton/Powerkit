@@ -1257,6 +1257,7 @@ claim_groups <- function(claim = NULL, n_tests = NULL, from_plan = FALSE, method
            "For confirmatory tests, one false positive would undermine the conclusion, so the method should control the chance of any false positive, as Holm's does with never less power than Bonferroni's.",
            "For exploratory tests, where a few false leads are acceptable, the false discovery rate gives more power.",
            "Adjusted p-values and a lowered significance level are the same correction written two ways, so choose the method, not the way your software reports it.",
+           "If your software doesn't offer the method you want, Bonferroni's gives the same sample size here as Holm's, Hochberg's or the false discovery rate, and R's p.adjust() offers all four.",
            "Powerkit plans this test at the strictest level the method can give it, so the power shown is the least it will have.")),
     list(id = "all_dependence", label = "Planning for all tests: what can you assume?", type = "select", required = TRUE, default = "unknown",
          shown_for_goals = c("sample_size", "sensitivity"),
@@ -1313,10 +1314,12 @@ claim_method_words <- function(values, alpha_entered, k, alpha_used) {
   method <- values$claim_method
   name <- claim_method_name(method)
   sidak <- isTRUE(method %in% c("sidak", "holm_sidak"))
+  # The level entered, from the level used when the values don't hold it.
+  if (length(alpha_entered) != 1 || is.na(alpha_entered)) alpha_entered <- signif(if (sidak) 1 - (1 - alpha_used)^k else alpha_used * k, 3)
   level <- if (sidak) sprintf("1 - (1 - %s)^(1/%s) = %s (\u0160id\u00e1k)", format(alpha_entered), whole(k), format(signif(alpha_used, 3)))
     else sprintf("%s divided by %s = %s (Bonferroni)", format(alpha_entered), whole(k), format(signif(alpha_used, 3)))
   stepwise <- isTRUE(method %in% c("holm", "holm_sidak", "hochberg", "fdr"))
-  list(name = name, level = level, stepwise = stepwise,
+  list(name = name, level = level, stepwise = stepwise, entered = alpha_entered,
     lower_bound = if (stepwise) sprintf("%s applies this level to the smallest p-value and less strict levels to the others, depending on their results, so this test's power under it is at least what is shown, and the sample size may be a little larger than the method needs.", sub("^t", "T", name)))
 }
 
@@ -1357,7 +1360,7 @@ claim_result_note <- function(values, alpha_used, goal = NULL) {
       sprintf("Your claim: any of %s tests. A Bayes factor test has no significance level, so Powerkit applies no correction; the more tests you run, the more chances one of them has to give misleading evidence.", values$n_tests)
     } else {
       w <- claim_method_words(values, parse_number(values$alpha), k, alpha_used)
-      paste(sprintf("Your claim: any of %s tests, corrected with %s. The significance level for this test is %s. The power shown is for this test alone; the chance that at least one test in the set is significant is higher.",
+      paste(sprintf("Your claim: any of %s tests, corrected with %s. The significance level for this test is %s. The power shown is for this test at that level, not the chance that any test in the set succeeds, which is higher.",
         values$n_tests, w$name, w$level), w$lower_bound %||% "", claim_p_value_note(alpha_used, values))
     },
     all = if (!is.na(k) && isTRUE(goal %in% c("sample_size", "sensitivity"))) {
@@ -1391,7 +1394,7 @@ claim_alpha <- function(alpha, values) {
 # adjusted p-value with the lowered level would correct twice.
 claim_p_value_note <- function(alpha_used, values) {
   sprintf("If your software reports adjusted p-values (R's p.adjust() does; check what yours reports), compare them with %s, not with %s: the adjustment is already in the p-value.",
-    format(parse_number(values$alpha)), format(signif(alpha_used, 3)))
+    format(claim_method_words(values, parse_number(values$alpha), claim_tests(values), alpha_used)$entered), format(signif(alpha_used, 3)))
 }
 
 # The R script carries the level and target power already adjusted for the

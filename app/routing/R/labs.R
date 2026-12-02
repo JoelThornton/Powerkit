@@ -115,7 +115,9 @@ labs_sde <- function(forms, ep_id, n, power = "0.8", alpha = "0.05", p1 = NULL,
     alpha = as.character(alpha %||% ""), p1 = as.character(p1 %||% ""), just_type = "none",
     # The input screen no longer pre-fills the direction; Labs looks at the
     # original study's test, taken as two-sided (the packages' default).
-    alternative = "two_sided"
+    alternative = "two_sided",
+    # One test: the original study's.
+    claim = "one"
   ))
   # The panel's own boxes are checked first, in their own words: the
   # input screen's messages name fields this panel doesn't show.
@@ -153,7 +155,7 @@ labs_telescopes <- function(forms, ep_id, n, alpha = "0.05", run = engine_functi
   values <- utils::modifyList(values, c(list(
     X_label = "Group", X_level1 = "Group 1", X_level2 = "Group 2", Y_label = "Outcome", W_label = "Second measure",
     goal = "sample_size", power = "0.8", alpha = as.character(alpha %||% ""), alternative = "two_sided",
-    just_type = "prior_study", just_source = "The original study", sg_use = "telescopes"), effect, sizes))
+    just_type = "prior_study", just_source = "The original study", sg_use = "telescopes", claim = "one"), effect, sizes))
   if (length(form_problems(fields, values))) return(NULL)
   spec <- build_spec(forms, ep_id, fields, values)
   calc <- run_calculation(spec, run = run, seed = forms$default_seed)
