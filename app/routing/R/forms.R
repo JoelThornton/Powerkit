@@ -1252,7 +1252,12 @@ claim_groups <- function(claim = NULL, n_tests = NULL, from_plan = FALSE, method
          default = method, applies_if_claim = c("related", "any"),
          choices = claim_method_choices, choice_notes = claim_method_notes,
          shown_if = list(list(field = "claim", is_one_of = c("related", "any"))),
-         help = "The method you will report. Powerkit plans this test at the strictest level the method can give it, so the power shown is the least it will have."),
+         help = paste(
+           "Holm's method suits confirmatory tests; the false discovery rate suits exploratory ones.",
+           "For confirmatory tests, one false positive would undermine the conclusion, so the method should control the chance of any false positive, as Holm's does with never less power than Bonferroni's.",
+           "For exploratory tests, where a few false leads are acceptable, the false discovery rate gives more power.",
+           "Adjusted p-values and a lowered significance level are the same correction written two ways, so choose the method, not the way your software reports it.",
+           "Powerkit plans this test at the strictest level the method can give it, so the power shown is the least it will have.")),
     list(id = "all_dependence", label = "Planning for all tests: what can you assume?", type = "select", required = TRUE, default = "unknown",
          shown_for_goals = c("sample_size", "sensitivity"),
          default_source = "the sufficient union-bound target avoids assuming independence; the product rule remains an explicit option",
@@ -1272,16 +1277,16 @@ claim_groups <- function(claim = NULL, n_tests = NULL, from_plan = FALSE, method
 # alpha)^(1/k) for Sidak's and Holm-Sidak's. So the power shown is a lower
 # bound for the method chosen.
 claim_method_choices <- list(
-  holm = "Holm's method (recommended: never less power than Bonferroni's)",
+  holm = "Holm's method (recommended for confirmatory tests)",
   bonferroni = "Bonferroni's method",
   holm_sidak = "Holm-\u0160id\u00e1k method",
   sidak = "\u0160id\u00e1k's method",
   hochberg = "Hochberg's method",
-  fdr = "False discovery rate (Benjamini and Hochberg)"
+  fdr = "False discovery rate, Benjamini and Hochberg's (recommended for exploratory tests)"
 )
 
 claim_method_notes <- list(
-  holm = "Tests the smallest p-value at alpha divided by the number of tests, then relaxes the level step by step. It controls the same error as Bonferroni's, whatever the relationship between the tests.",
+  holm = "Tests the smallest p-value at alpha divided by the number of tests, then relaxes the level step by step. It controls the same error as Bonferroni's, whatever the relationship between the tests, and never has less power.",
   bonferroni = "Every test at alpha divided by the number of tests. Simple, and valid whatever the relationship between the tests.",
   holm_sidak = "Holm's stepwise approach, starting from \u0160id\u00e1k's level: a little more power than Holm's. Like \u0160id\u00e1k's, it holds the error at alpha for independent tests and most related ones, not all.",
   sidak = "Every test at 1 - (1 - alpha)^(1/number of tests): a little less strict than Bonferroni's. It holds the error at alpha exactly for independent tests, and at or below it for most related ones, not all.",
@@ -1312,7 +1317,7 @@ claim_method_words <- function(values, alpha_entered, k, alpha_used) {
     else sprintf("%s divided by %s = %s (Bonferroni)", format(alpha_entered), whole(k), format(signif(alpha_used, 3)))
   stepwise <- isTRUE(method %in% c("holm", "holm_sidak", "hochberg", "fdr"))
   list(name = name, level = level, stepwise = stepwise,
-    lower_bound = if (stepwise) sprintf("%s applies this level to the smallest p-value and less strict levels to the others, depending on their results, so this test's power under it is at least what is shown.", sub("^t", "T", name)))
+    lower_bound = if (stepwise) sprintf("%s applies this level to the smallest p-value and less strict levels to the others, depending on their results, so this test's power under it is at least what is shown, and the sample size may be a little larger than the method needs.", sub("^t", "T", name)))
 }
 
 # Whether separate claims need a correction depends on one's philosophy of

@@ -4,10 +4,11 @@ entries:
     text: >-
       The question "How many tests does your conclusion rest on?" no longer
       starts on "One test": you choose. If your tests are corrected as a
-      group, you can now name the correction you will use (Holm's,
-      Bonferroni's, Šidák's, Holm-Šidák, Hochberg's or the false discovery
-      rate), and the result and write-up say how this test was planned for
-      it. Powerkit warns when a significance level looks already corrected,
+      group, you can now name the correction you will use: Holm's is
+      recommended for confirmatory tests and the false discovery rate for
+      exploratory ones, with Bonferroni's, Šidák's, Holm-Šidák and
+      Hochberg's also offered. The result and write-up say how this test
+      was planned for it. Powerkit warns when a significance level looks already corrected,
       explains that adjusted p-values are compared with the usual level,
       and study plans and whole-study simulation now offer "each result a
       separate claim, corrected as a group".

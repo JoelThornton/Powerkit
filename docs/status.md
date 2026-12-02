@@ -40,9 +40,10 @@ freedom, the multinomial, interaction and item-bias tests), a mediation
 analysis or a pairwise adjustment, and the whole-study finder asks what a
 claim with two or more main analyses needs; "How many tests does your
 conclusion rest on?" starts unanswered, a corrected claim names its
-correction (Holm's, marked recommended, Bonferroni's, the two Šidák
-methods, Hochberg's or the false discovery rate) and is planned at the
-strictest level that method gives one test, a significance level that
+correction, by purpose (Holm's recommended for confirmatory tests,
+the false discovery rate for exploratory ones, with Bonferroni's, the
+two Šidák methods and Hochberg's) and is planned at the strictest level
+that method gives one test, a significance level that
 looks already divided by the number of tests is flagged, and study plans
 and whole-study simulation offer separate claims corrected as a group
 (2 December 2026); questions that describe the

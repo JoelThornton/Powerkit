@@ -418,8 +418,15 @@ test_that("each correction method is planned at the strictest level it gives one
   expect_match(writeup_claim(modifyList(values, list(claim_method = "holm")), spec), "power under the method is at least the power reported", fixed = TRUE)
   # The false discovery rate is labelled as a different error.
   expect_match(claim_method_notes$fdr, "not the chance of any false positive", fixed = TRUE)
-  # Holm's method is the one marked as recommended.
-  expect_match(claim_method_choices$holm, "recommended", fixed = TRUE)
+  # Recommended by purpose: Holm's for confirmatory tests, the false
+  # discovery rate for exploratory ones; adjusted p-values are the same
+  # correction as a lowered level.
+  expect_match(claim_method_choices$holm, "recommended for confirmatory tests", fixed = TRUE)
+  expect_match(claim_method_choices$fdr, "recommended for exploratory tests", fixed = TRUE)
+  method <- Filter(function(f) f$id == "claim_method", form_fields(form_groups(forms, "E2", start = list(claim = "related"))))[[1]]
+  expect_match(method$help, "the same correction written two ways", fixed = TRUE)
+  expect_null(method$default)
+  expect_match(claim_result_note(modifyList(values, list(claim_method = "holm")), 0.05 / 6), "may be a little larger than the method needs", fixed = TRUE)
 })
 
 test_that("a level already divided by the number of tests is flagged, and the hints no longer suggest it", {

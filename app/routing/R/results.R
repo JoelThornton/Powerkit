@@ -3935,7 +3935,7 @@ writeup_claim_level <- function(values, spec) {
 }
 writeup_claim_bound <- function(values) {
   if (!isTRUE(values$claim_method %in% c("holm", "holm_sidak", "hochberg", "fdr"))) return(NULL)
-  "That is the strictest level the method applies to any one test, so this test's power under the method is at least the power reported."
+  "That is the strictest level the method applies to any one test, so this test's power under the method is at least the power reported, and the sample size may be slightly larger than the method requires."
 }
 
 # A meta-analysis's effect for the write-up: the average effect, with what
