@@ -1,0 +1,11 @@
+entries:
+  - date: "2026-12-02"
+    title: "Info buttons open in one click, and tidier input screens"
+    text: >-
+      Pressing the info button beside a question now shows its example,
+      where to look and what to do if unknown straight away, instead of
+      another closed line that had to be pressed again. In the names box,
+      each factor sits on one row with its levels, so the boxes no longer
+      zig-zag between columns. The panel for sources and alternative values
+      is now two clear parts: one notes where a number comes from, the
+      other saves sets of answers to compare.

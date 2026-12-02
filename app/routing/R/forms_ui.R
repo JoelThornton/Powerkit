@@ -365,7 +365,8 @@ group_ui_build <- function(tree, g, values, index) {
     if (length(hints)) explanation_ui(sprintf("group-%d-terms", index), if (is_test_box) "How these tests differ" else terms_summary(vapply(hints, `[[`, "", "term")),
       class = "field-more terms-more",
       div(id = hint_id, class = "form-terms-list", lapply(hints, function(h) div(class = "hint", tags$dfn(h$term, .noWS = "after"), ": ", h$hint)))),
-    lapply(g$fields, function(f) field_ui(f, values[[f$id]] %||% f[["default"]], if (length(hints)) hint_id else character()))
+    if (names_only) names_rows_ui(g$fields, function(f) field_ui(f, values[[f$id]] %||% f[["default"]], if (length(hints)) hint_id else character()))
+    else lapply(g$fields, function(f) field_ui(f, values[[f$id]] %||% f[["default"]], if (length(hints)) hint_id else character()))
   )
   # Names that are all optional fold away (1 November 2026): they only
   # label the result and the write-up. Open when one is filled in.
@@ -382,6 +383,19 @@ group_ui_build <- function(tree, g, values, index) {
   # with them, so no empty heading is left (5 November 2026).
   shown <- group_shown_js(g)
   if (is.null(shown)) box else conditionalPanel(shown, box)
+}
+
+# A names box's fields in rows (2 December 2026): a factor with its levels
+# on one row, and the names of single variables (outcome, mediator,
+# moderator) together on another. Filled two to a row in turn, a factor's
+# name and its levels zig-zagged between the columns.
+names_rows_ui <- function(fields, render) {
+  variable <- sub("_(label|level[0-9]*|levels)$", "", vapply(fields, `[[`, "", "id"))
+  has_levels <- variable %in% variable[grepl("_(level[0-9]*|levels)$", vapply(fields, `[[`, "", "id"))]
+  # Consecutive variables without levels share a row.
+  row_key <- ifelse(has_levels, variable, "")
+  run <- cumsum(c(TRUE, utils::tail(row_key, -1) != utils::head(row_key, -1)))
+  lapply(split(seq_along(fields), run), function(i) div(class = "names-row", lapply(fields[i], render)))
 }
 
 # Which boxes take the effect size, in one line under the effect
@@ -681,7 +695,7 @@ form_sections_ui <- function(tree, groups, values, form = list()) {
     # The optional sections share one card, a row each (22 November 2026);
     # the Settings row keeps its summary of the choices that change the result.
     if (any(section %in% c("scenarios", "guess")) || length(settings)) div(class = "form-extras",
-    if (any(section == "scenarios")) tags$details(class = "form-scenarios", tags$summary("Assumptions, sources and named alternatives (optional)"), part("scenarios")),
+    if (any(section == "scenarios")) tags$details(class = "form-scenarios", tags$summary("Where your numbers come from, and other values to compare (optional)"), part("scenarios")),
     if (length(settings)) tags$details(class = "form-settings", open = if (changed) NA,
       tags$summary(tags$span(class = "form-settings-title", "Settings", .noWS = "after"), ": ",
         settings_summary_ui(settings, values), " \u00b7 ", tags$span(class = "form-settings-change", "Change")),
