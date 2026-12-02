@@ -45,7 +45,7 @@ for (const width of [1100, 375, 320]) test(`compact guidance is optional, access
   await help.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#f_power_help')).toBeVisible();
-  await expect(page.locator('#f_power_info .input-guide')).toHaveAttribute('open', '');
+  await expect(page.locator('#f_power_info .input-guide')).toBeVisible();
   await expect(page.locator('#f_power')).toHaveAttribute('aria-describedby', /f_power_help/);
   await page.keyboard.press('Enter');
   await expect(page.locator('#f_power_help')).toBeHidden();

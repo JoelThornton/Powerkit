@@ -103,16 +103,16 @@ test('calculate, edit, save and reopen an actual project', async ({ page }, info
 
 test('an unfinished draft preserves blanks and named alternatives', async ({ page }, info) => {
   await tPlan(page);
-  await page.getByText('Assumptions, sources and named alternatives (optional)', { exact: true }).click();
+  await page.getByText('Where your numbers come from, and other values to compare (optional)', { exact: true }).click();
   await page.locator('#scenario_field').selectOption('d');
   await page.locator('#scenario_status').selectOption('assumed');
   await page.locator('#scenario_source').fill('Conservative theory-based assumption.');
-  await page.getByRole('button', { name: 'Record input status/source', exact: true }).click();
+  await page.getByRole('button', { name: 'Add this note', exact: true }).click();
   await page.locator('#scenario_name').fill('Equal groups');
-  await page.getByRole('button', { name: 'Save these answers as a named alternative', exact: true }).click();
-  await expect(page.locator('#scenario_message')).toContainText('Alternative saved');
+  await page.getByRole('button', { name: 'Save these answers', exact: true }).click();
+  await expect(page.locator('#scenario_message')).toContainText('Saved as');
   await page.locator('#scenario_status').selectOption('unknown');
-  await page.getByRole('button', { name: 'Record input status/source', exact: true }).click();
+  await page.getByRole('button', { name: 'Add this note', exact: true }).click();
   await expect(page.locator('#f_d')).toHaveValue('');
   const draft = info.outputPath('unfinished.powerkit.json');
   await download(page, 'download_draft', draft);
@@ -120,12 +120,11 @@ test('an unfinished draft preserves blanks and named alternatives', async ({ pag
   await page.locator('#open_project').setInputFiles(draft);
   await expect(page.locator('#f_d')).toHaveValue('');
   await expect(page.locator('#form_result')).toContainText('Unfinished draft opened');
-  await page.getByText('Assumptions, sources and named alternatives (optional)', { exact: true }).click();
-  await page.getByRole('button', { name: 'Show saved alternatives and sources', exact: true }).click();
+  await page.getByText('Where your numbers come from, and other values to compare (optional)', { exact: true }).click();
   await expect(page.locator('#scenario_list')).toContainText('Equal groups');
-  await page.getByRole('button', { name: 'Load answers', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   await expect(page.locator('#f_d')).toHaveValue('0.4');
-  await expect(page.locator('#scenario_message')).toContainText('Recalculate');
+  await expect(page.locator('#scenario_message')).toContainText('Calculate again');
 });
 
 test('precision produces width rather than a power result', async ({ page }, info) => {
