@@ -107,7 +107,7 @@ scenario_library_ui <- function(f, value) {
           tags$select(id = "scenario_status", class = "form-control", lapply(names(scenario_status_labels), function(x) tags$option(value = x, scenario_status_labels[[x]]))))),
       tags$label(`for` = "scenario_source", "Source or reasoning"),
       tags$textarea(id = "scenario_source", class = "form-control", rows = 2,
-        placeholder = "For example: Smith et al. (2020), Table 2, the control group's SD"),
+        placeholder = "For example: the pilot study's Table 2, the control group's SD"),
       div(class = "scenario-actions",
         tags$button(type = "button", class = "btn btn-outline-primary", onclick = "pkScenarioRecord()", "Add this note")),
       p(id = "scenario_note_message", class = "scenario-message", role = "status", `aria-live` = "polite"),
