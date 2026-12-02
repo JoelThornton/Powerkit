@@ -38,7 +38,7 @@ const URL = process.env.PROTOTYPE_URL || 'http://127.0.0.1:8765/';
     // The goal comes first: target power appears once it is chosen.
     await p.selectOption('#f_goal', 'sample_size'); await p.selectOption('#f_alternative', 'two_sided');
     for (const [id, v] of [['X_label', 'Condition'], ['X_level1', 'Control'], ['X_level2', 'Training'], ['Y_label', 'Recall'], ['d', '0.4'], ['power', '0.8'], ['just_source', 'Example']]) await fill(id, v);
-    await p.selectOption('#f_just_type', 'smallest_effect_of_interest');
+    await p.selectOption('#f_just_type', 'smallest_effect_of_interest'); await p.selectOption('#f_claim', 'one');
     await btn('Calculate'); await p.waitForSelector('#form_result .not-wired, #form_result .form-problems, #form_result .result-panel:not(.calculating)', { timeout: 60000 }); await audit('result screen E2 (required N)');
     await btn('Back to the card');
     await btn('Start again'); await btn('Help me choose'); await label('Test a prediction'); await label('A score or scale'); await label('Independent people'); await label('Many times');

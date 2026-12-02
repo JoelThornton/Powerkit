@@ -1861,7 +1861,7 @@ server <- function(input, output, session) {
     cancel_job()
     # The same numbers as a result already worked out in this session: show
     # it again with the words as they now read, without running anything.
-    key <- if (identical(check$status, "ok")) calculation_key(spec, fields, c(list(state$endpoint), values[c("goal", "claim", "n_tests", "all_dependence", "situation")]))
+    key <- if (identical(check$status, "ok")) calculation_key(spec, fields, c(list(state$endpoint), values[c("goal", "claim", "n_tests", "all_dependence", "claim_method", "situation")]))
     kept <- if (!is.null(key)) calc_cache[[key]]
     if (!is.null(kept)) {
       calc <- reused_calculation(kept, spec)
@@ -2451,6 +2451,7 @@ server <- function(input, output, session) {
     content = function(file) {
       export <- engine_function("export_script")
       export(state$calc$spec, state$calc$result, file = file)
+      annotate_claim_script(file, state$calc$route$form_values, state$calc$spec)
     }
   )
   output$download_capabilities <- downloadHandler(

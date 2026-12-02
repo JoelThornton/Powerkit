@@ -3607,7 +3607,7 @@ result_panel_core <- function(tree, forms, ep_id, fields, values, calc, check_ad
   known <- known_differences_for(forms, ep_id, spec)
   folded <- names(departures) %in% unlist(forms$departures_folded)
   departures_in_view <- departures[!folded]
-  notes <- unique(c(claim_result_note(values, spec$target_test$alpha, values$goal), welch_population_note(spec), allocation_note(result), whole_groups_note(spec, result), small_count_note(spec, result), source_note(values), group_difference_note(spec), critical_effect_note(spec, result), check_advice, calc$notes))
+  notes <- unique(c(claim_double_correction(values), claim_result_note(values, spec$target_test$alpha, values$goal), welch_population_note(spec), allocation_note(result), whole_groups_note(spec, result), small_count_note(spec, result), source_note(values), group_difference_note(spec), critical_effect_note(spec, result), check_advice, calc$notes))
   # A missing reason no longer locks the downloads; the write-up says none was recorded.
   can_export <- !isTRUE(values$source_stale)
   # In cards: the answer first, with notes on reading it; then exploring
@@ -3905,10 +3905,10 @@ writeup_claim <- function(values, spec) {
   switch(values$claim %||% "one",
     one = NULL,
     each = "Each hypothesis was treated as a separate claim, so no correction for multiple tests was applied. This calculation plans one test; it does not control the chance of a false positive across the collection.",
-    related = if (!is.null(spec$target_test$alpha)) sprintf("Each of %s related tests supports its own claim, and the tests were corrected as a group: alpha was divided by %s (Bonferroni), giving α = %s for this test.",
-      values$n_tests, values$n_tests, writeup_alpha(spec$target_test$alpha)),
-    any = if (!is.null(spec$target_test$alpha)) sprintf("The claim is supported if any one of %s tests is significant, so alpha was divided by %s (Bonferroni), giving α = %s for this test. The reported power is for this test at its adjusted alpha, not the probability that any test in the set succeeds.",
-      values$n_tests, values$n_tests, writeup_alpha(spec$target_test$alpha)),
+    related = if (!is.null(spec$target_test$alpha)) paste(sprintf("Each of %s related tests supports its own claim, and the tests will be corrected as a group with %s. This test was planned at %s, giving α = %s.",
+      values$n_tests, writeup_claim_method(values), writeup_claim_level(values, spec), writeup_alpha(spec$target_test$alpha)), writeup_claim_bound(values)),
+    any = if (!is.null(spec$target_test$alpha)) paste(sprintf("The claim is supported if any one of %s tests is significant, with the tests corrected with %s. This test was planned at %s, giving α = %s. The reported power is for this test at that level, not the probability that any test in the set succeeds.",
+      values$n_tests, writeup_claim_method(values), writeup_claim_level(values, spec), writeup_alpha(spec$target_test$alpha)), writeup_claim_bound(values)),
     all = {
       k <- claim_tests(values)
       if (!is.na(k) && isTRUE(values$goal %in% c("sample_size", "sensitivity"))) {
@@ -3921,6 +3921,21 @@ writeup_claim <- function(values, spec) {
         "The claim requires every one of several tests to be significant; the joint chance cannot exceed the least powerful individual test."
       }
     })
+}
+
+# The correction method and the planning level, for the write-up. Saved
+# plans from before 2 December 2026 have no method: they were planned
+# with Bonferroni's.
+writeup_claim_method <- function(values) claim_method_name(values$claim_method)
+writeup_claim_level <- function(values, spec) {
+  k <- claim_tests(values)
+  if (isTRUE(values$claim_method %in% c("sidak", "holm_sidak")))
+    sprintf("\u0160id\u00e1k's level for %s tests, 1 - (1 - α)^(1/%s)", whole(k), whole(k))
+  else sprintf("alpha divided by %s (Bonferroni's level)", whole(k))
+}
+writeup_claim_bound <- function(values) {
+  if (!isTRUE(values$claim_method %in% c("holm", "holm_sidak", "hochberg", "fdr"))) return(NULL)
+  "That is the strictest level the method applies to any one test, so this test's power under the method is at least the power reported."
 }
 
 # A meta-analysis's effect for the write-up: the average effect, with what

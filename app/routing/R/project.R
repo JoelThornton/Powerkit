@@ -9,9 +9,15 @@
 # Preserve the meaning of saved plans created before a dependence choice
 # was recorded. New forms default to unknown; missing historical choices
 # used the product rule. Explicit saved choices always win.
-legacy_claim_values <- function(values) {
+legacy_claim_values <- function(values, start = NULL, fill_claim = FALSE) {
   if (identical(values$claim, "all") && is.null(values$all_dependence))
     values$all_dependence <- "independent"
+  # The claim question had a starting answer, "One test", until 2
+  # December 2026, and the corrected claims used Bonferroni's method: a
+  # single analysis saved earlier without them meant those. (A claim
+  # given by a plan or an older project's start is kept.)
+  if (fill_claim && length(values) && is.null(values$claim) && is.null(start$claim)) values$claim <- "one"
+  if (isTRUE(values$claim %in% c("related", "any")) && is.null(values$claim_method)) values$claim_method <- "bonferroni"
   # McNemar's screen asks how the proportions are given (28 November
   # 2026); one saved earlier gave the discordant shares.
   if (!is.null(values$p_first_only) && is.null(values$p_given)) values$p_given <- "discordant"
@@ -63,8 +69,8 @@ project_route <- function(state, form_values) {
 # may restore a number as text, so compare its displayed value.
 calculation_matches_values <- function(calc, values) {
   if (!identical(calc$status, "ok") || isFALSE(calc$form_consistent) || is.null(calc$route$form_values)) return(FALSE)
-  saved <- legacy_claim_values(calc$route$form_values)
-  values <- legacy_claim_values(values)
+  saved <- legacy_claim_values(calc$route$form_values, calc$route$start, fill_claim = TRUE)
+  values <- legacy_claim_values(values, calc$route$start, fill_claim = TRUE)
   ids <- sort(union(names(saved), names(values)))
   normalise <- function(x) vapply(ids, function(id) {
     paste(trimws(as.character(x[[id]] %||% "")), collapse = "\n")
@@ -113,7 +119,7 @@ restore_from_project <- function(route, tree, forms) {
     ctx = route$ctx %||% list(),
     history = route$history %||% list(),
     form_k = as.integer(route$form_k %||% 2L),
-    form_values = legacy_claim_values(route$form_values %||% list()),
+    form_values = legacy_claim_values(route$form_values %||% list(), route$start, fill_claim = TRUE),
     node = NULL
   )
 }
@@ -220,6 +226,10 @@ plan_questions <- function(values, result, alpha_default = 0.05) {
   alpha <- suppressWarnings(as.numeric(v("alpha") %||% alpha_default))
   if (!is.na(alpha) && !isTRUE(all.equal(alpha, alpha_default)) && is.null(v("alpha_reason"))) {
     out <- c(out, sprintf("The significance level is %s rather than %s, with no reason given. Ask why.", format(alpha), format(alpha_default)))
+  }
+  # A level that looks already divided, then divided again for the claim.
+  if (!is.null(claim_double_correction(values))) {
+    out <- c(out, "The significance level looks as if it was already adjusted for the number of tests before Powerkit adjusted it again. Ask whether the tests were corrected twice.")
   }
   if (!is.null(v("alternative")) && !identical(v("alternative"), "two_sided") && is.null(v("alternative_reason"))) {
     out <- c(out, "The test is one-sided, with no reason given. Ask why an effect in the other direction wouldn't count.")

@@ -474,8 +474,9 @@ whole_study_inputs <- function(spec) {
 
   alpha <- spec$alpha
   mains <- vapply(spec$analyses, function(a) identical(a$role, "main"), logical(1))
-  # Under "any", each main test is at alpha / (number of main analyses).
-  main_alpha <- if (identical(spec$claim, "any")) alpha / sum(mains) else alpha
+  # Under "any" and "related", each main test is at alpha / (number of
+  # main analyses) (Bonferroni).
+  main_alpha <- if (isTRUE(spec$claim %in% c("any", "related"))) alpha / sum(mains) else alpha
   fits <- list()
   analyses <- lapply(seq_along(spec$analyses), function(i) {
     a <- spec$analyses[[i]]
@@ -585,7 +586,7 @@ whole_study_fit <- function(a, spec) {
 #' several n smoothed by a probit curve), and then reports a full run at
 #' that n. What reaches the target depends on the claim: with one main
 #' analysis, its power; under "all", the chance that every main analysis is
-#' significant; under "any", that at least one is; under "each", the power
+#' significant; under "any", that at least one is; under "each" or "related", the power
 #' of every main analysis. A search simulates every analysis at many n, so
 #' it is slow (hours, for mediation): run it on your own computer, with the
 #' script from [export_whole_study_script()].
@@ -742,8 +743,9 @@ whole_study_counts <- function(inputs, n, nrep, seed, cores) {
 # What the sample size search aims for, from the claim: with one main
 # analysis, its power; with several, the joint power under "all" (every
 # main result significant) or "any" (at least one), and under "each" (every
-# main result a separate claim) the power of the weakest main analysis, so
-# that each reaches the target.
+# main result a separate claim) or "related" (separate claims corrected as
+# a group) the power of the weakest main analysis, so that each reaches the
+# target.
 whole_study_criterion <- function(spec, inputs) {
   mains <- inputs$mains
   if (length(mains) == 1) {
@@ -757,7 +759,7 @@ whole_study_criterion <- function(spec, inputs) {
       counts = function(totals) totals[c("joint_all:sig", "joint_all:valid")]),
     any = list(rule = "any", description = "the chance that at least one main analysis is significant",
       counts = function(totals) totals[c("joint_any:sig", "joint_any:valid")]),
-    each = list(rule = "each", description = "the power of each main analysis (the weakest one at each n)",
+    each = , related = list(rule = "each", description = "the power of each main analysis (the weakest one at each n)",
       counts = function(totals) {
         rates <- vapply(mains, function(id) totals[[paste0(id, ":sig")]] / max(1, totals[[paste0(id, ":valid")]]), numeric(1))
         weakest <- mains[which.min(rates)]

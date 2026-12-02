@@ -731,7 +731,7 @@ closing_groups <- function(forms, ep_id, start = list()) {
          # result shows what each costs (12 November 2026).
          shortcuts = c(tool[["alpha"]] %||% 0.05, 0.01, 0.005),
          shortcut_labels = c(sprintf("Use %s, the usual level", format(tool[["alpha"]] %||% 0.05)), "0.01", "0.005"),
-         prompt = "0.01 or 0.005 fit a study that runs many tests, or a surprising claim that needs stronger evidence. Results worked out by formula show what each would cost.",
+         prompt = "Several tests? Enter the level for the whole set and answer \u201cHow many tests does your conclusion rest on?\u201d: Powerkit adjusts it for them. 0.01 or 0.005 fit a surprising claim that needs stronger evidence; results worked out by formula show what each would cost.",
          default_source = sprintf("Empty on every card: choose the level your claim needs; %s is the usual one, %s", format(tool[["alpha"]] %||% 0.05),
            tool[["alpha_source"]]),
          # Not asked when the goal is to find the level (the balance of the
@@ -770,7 +770,7 @@ closing_groups <- function(forms, ep_id, start = list()) {
     list(list(input = NULL, title = "Scientific question (optional)", fields = list(
       list(id = "research_question", label = "What scientific question will this study address?", type = "text", optional = TRUE,
         help = "For example, whether training improves recall enough to change practice. This labels the report; it does not choose a statistical test for you.")))),
-    if (!isTRUE(form$precision) && !isTRUE(form$criteria)) claim_groups(start$claim, start$n_tests, isTRUE(start$claim_from_plan)),
+    if (!isTRUE(form$precision) && !isTRUE(form$criteria)) claim_groups(start$claim, start$n_tests, isTRUE(start$claim_from_plan), start$claim_method, factorial = isTRUE(form$base$template %in% c("2x2_between", "2x2_mixed", "mixed", "factorial_three", "factorial_within", "factorial_between"))),
     list(
     list(input = NULL, title = "Where these numbers come from", fields = c(list(
       list(id = "just_type", label = "Source of the numbers above", type = "select", path = "effect_justification.type", required = TRUE,
@@ -1208,7 +1208,7 @@ guess_note <- paste(
 claim_choices <- list(
   one = "One test: my conclusion rests on this test alone",
   each = "Several claims, each standing on its own (no correction)",
-  related = "Several claims from a related group of tests, corrected as a group (Bonferroni)",
+  related = "Several claims from a related group of tests, corrected as a group",
   any = "Any of several tests: the claim holds if at least one is significant",
   all = "All of several tests: the claim needs every one to be significant"
 )
@@ -1221,10 +1221,10 @@ claim_notes <- function() list(
   ),
   related = paste(
     "You said each test supports its own claim, and that the tests form a related group you want to correct for, such as several outcomes of the same treatment.",
-    "Powerkit divides your significance level by the number of tests (Bonferroni) and uses that for this test; plan each of the others the same way.",
+    "Powerkit adjusts your significance level for the number of tests, by the method you choose below, and uses that for this test; plan each of the others the same way.",
     "This follows the error-statistical view that a related group of tests needs a correction (Mayo, 2018, pp. 275\u2013276); under Rubin's (2021) view, separate claims need none."
   ),
-  any = "You said your claim is about the set: it is supported if any one of the tests is significant. So the chance of a false positive is spread over the set: Powerkit divides your significance level by the number of tests (Bonferroni) and uses that for this test.",
+  any = "You said your claim is about the set: it is supported if any one of the tests is significant. So the chance of a false positive is spread over the set: Powerkit adjusts your significance level for the number of tests, by the method you choose below, and uses that for this test.",
   all = paste(
     "You said your claim needs every test to be significant. No correction to the significance level is needed, but the joint chance cannot exceed the least powerful individual test:",
     "two independent tests at 0.8 each succeed together only about 0.8 x 0.8 = 0.64 of the time.",
@@ -1232,17 +1232,27 @@ claim_notes <- function() list(
   )
 )
 
-claim_groups <- function(claim = "one", n_tests = NULL, from_plan = FALSE) {
-  claim <- claim %||% "one"
-  if (!claim %in% names(claim_choices)) claim <- "one"
+claim_groups <- function(claim = NULL, n_tests = NULL, from_plan = FALSE, method = NULL, factorial = FALSE) {
+  # No starting answer (2 December 2026): whether the conclusion rests on
+  # one test or several is the researcher's to say, as the significance
+  # level is, so the question starts on "Choose one". A plan, a saved
+  # project or a shared link starts at the claim given then.
+  if (!isTRUE(claim %in% names(claim_choices))) claim <- NULL
+  if (!isTRUE(method %in% names(claim_method_choices))) method <- NULL
   fields <- list(
-    list(id = "claim", label = "How many tests does your conclusion rest on?", type = "select",
+    list(id = "claim", label = "How many tests does your conclusion rest on?", type = "select", required = TRUE,
          choices = claim_choices, default = claim, choice_notes = claim_notes(),
-         help = if (isTRUE(from_plan)) "Set by your study plan, so that every analysis in it agrees. To change it, change the plan's claim." else
-           "Most studies rest on one test. If yours runs several, say how they count: it can change the significance level or the power each test needs."),
+         help = if (isTRUE(from_plan)) "Set by your study plan, so that every analysis in it agrees. To change it, change the plan's claim." else paste(
+           "Count the tests your conclusion rests on, not every test you report. If yours runs several, say how they count: it can change the significance level or the power each test needs.",
+           if (isTRUE(factorial)) "A factorial ANOVA reports several F tests (a 2 x 2 gives two main effects and the interaction). If your hypothesis is about one of them, that is one test; if any of them would count as support, choose \u201cany of several\u201d with the number of effects.")),
     list(id = "n_tests", label = "Number of tests", type = "number", required = TRUE, min = 2, integer = TRUE,
          default = n_tests, applies_if_claim = c("related", "any", "all"),
-         shown_if = list(list(field = "claim", is_not = "one"), list(field = "claim", is_not = "each"))),
+         shown_if = list(list(field = "claim", is_one_of = c("related", "any", "all")))),
+    list(id = "claim_method", label = "How you will correct the p-values", type = "select", required = TRUE,
+         default = method, applies_if_claim = c("related", "any"),
+         choices = claim_method_choices, choice_notes = claim_method_notes,
+         shown_if = list(list(field = "claim", is_one_of = c("related", "any"))),
+         help = "The method you will report. Powerkit plans this test at the strictest level the method can give it, so the power shown is the least it will have."),
     list(id = "all_dependence", label = "Planning for all tests: what can you assume?", type = "select", required = TRUE, default = "unknown",
          shown_for_goals = c("sample_size", "sensitivity"),
          default_source = "the sufficient union-bound target avoids assuming independence; the product rule remains an explicit option",
@@ -1252,6 +1262,57 @@ claim_groups <- function(claim = "one", n_tests = NULL, from_plan = FALSE) {
          help = "If you can't say how the tests' results are related, choose \"unknown\": measuring the same participants does not make the tests independent. Powerkit then sets each test's power high enough that all of them succeed together at least as often as your target, whatever the relationship. This is a safe bound: the true chance is usually higher.")
   )
   list(list(input = NULL, title = "Your claim", fields = fields))
+}
+
+# How the p-values of a corrected set will be adjusted (2 December 2026).
+# Each is planned at the strictest level it can apply to one test: alpha /
+# k for Bonferroni's and the methods built on it (Holm's step-down,
+# Hochberg's step-up and Benjamini and Hochberg's false discovery rate all
+# reject any p-value at or below alpha / k), and Sidak's level 1 - (1 -
+# alpha)^(1/k) for Sidak's and Holm-Sidak's. So the power shown is a lower
+# bound for the method chosen.
+claim_method_choices <- list(
+  holm = "Holm's method (recommended: never less power than Bonferroni's)",
+  bonferroni = "Bonferroni's method",
+  holm_sidak = "Holm-\u0160id\u00e1k method",
+  sidak = "\u0160id\u00e1k's method",
+  hochberg = "Hochberg's method",
+  fdr = "False discovery rate (Benjamini and Hochberg)"
+)
+
+claim_method_notes <- list(
+  holm = "Tests the smallest p-value at alpha divided by the number of tests, then relaxes the level step by step. It controls the same error as Bonferroni's, whatever the relationship between the tests.",
+  bonferroni = "Every test at alpha divided by the number of tests. Simple, and valid whatever the relationship between the tests.",
+  holm_sidak = "Holm's stepwise approach, starting from \u0160id\u00e1k's level: a little more power than Holm's. Like \u0160id\u00e1k's, it holds the error at alpha for independent tests and most related ones, not all.",
+  sidak = "Every test at 1 - (1 - alpha)^(1/number of tests): a little less strict than Bonferroni's. It holds the error at alpha exactly for independent tests, and at or below it for most related ones, not all.",
+  hochberg = "Starts from the largest p-value: if it is below alpha, every test is significant. A little more power than Holm's, but it holds the error at alpha only if the tests are independent or positively related.",
+  fdr = paste(
+    "Controls a different error: the expected share of significant results that are false (Benjamini & Hochberg, 1995), not the chance of any false positive.",
+    "It suits many tests where a few false leads are acceptable, as in exploratory screening; for a conclusion that one false positive would undermine, choose another method.")
+)
+
+# The level one test is planned at: the strictest the method can apply.
+claim_method_alpha <- function(alpha, k, method = NULL) {
+  if (isTRUE(method %in% c("sidak", "holm_sidak"))) 1 - (1 - alpha)^(1 / k) else alpha / k
+}
+
+# How the level was found, for the result and the write-up.
+claim_method_name <- function(method = NULL) {
+  switch(if (isTRUE(method %in% names(claim_method_choices))) method else "bonferroni",
+    bonferroni = "Bonferroni's method", holm = "Holm's step-down method", sidak = "\u0160id\u00e1k's method",
+    holm_sidak = "the Holm-\u0160id\u00e1k method", hochberg = "Hochberg's step-up method",
+    fdr = "Benjamini and Hochberg's false discovery rate method")
+}
+
+claim_method_words <- function(values, alpha_entered, k, alpha_used) {
+  method <- values$claim_method
+  name <- claim_method_name(method)
+  sidak <- isTRUE(method %in% c("sidak", "holm_sidak"))
+  level <- if (sidak) sprintf("1 - (1 - %s)^(1/%s) = %s (\u0160id\u00e1k)", format(alpha_entered), whole(k), format(signif(alpha_used, 3)))
+    else sprintf("%s divided by %s = %s (Bonferroni)", format(alpha_entered), whole(k), format(signif(alpha_used, 3)))
+  stepwise <- isTRUE(method %in% c("holm", "holm_sidak", "hochberg", "fdr"))
+  list(name = name, level = level, stepwise = stepwise,
+    lower_bound = if (stepwise) sprintf("%s applies this level to the smallest p-value and less strict levels to the others, depending on their results, so this test's power under it is at least what is shown.", sub("^t", "T", name)))
 }
 
 # Whether separate claims need a correction depends on one's philosophy of
@@ -1281,17 +1342,19 @@ claim_result_note <- function(values, alpha_used, goal = NULL) {
     each = "Your claim: several claims, each standing on its own. This result is for one test, with no correction; work out each of the others the same way.",
     related = if (is.null(alpha_used)) {
       sprintf("Your claim: %s related tests, corrected as a group. A Bayes factor test has no significance level, so Powerkit applies no correction.", values$n_tests)
-    } else sprintf(
-      "Your claim: %s related tests, each its own claim, corrected as a group. The significance level for this test is %s divided by %s (Bonferroni): %s. Work out each of the others the same way.",
-      values$n_tests, format(signif(alpha_used * as.numeric(values$n_tests), 3)), values$n_tests, format(signif(alpha_used, 3))
-    ),
+    } else {
+      w <- claim_method_words(values, parse_number(values$alpha), k, alpha_used)
+      paste(sprintf("Your claim: %s related tests, each its own claim, corrected as a group with %s. The significance level for this test is %s. Work out each of the others the same way.",
+        values$n_tests, w$name, w$level), w$lower_bound %||% "", claim_p_value_note(alpha_used, values))
+    },
     any = if (is.null(alpha_used)) {
       # Bayes factor tests have no significance level to divide.
       sprintf("Your claim: any of %s tests. A Bayes factor test has no significance level, so Powerkit applies no correction; the more tests you run, the more chances one of them has to give misleading evidence.", values$n_tests)
-    } else sprintf(
-      "Your claim: any of %s tests. The significance level for this test is %s divided by %s (Bonferroni): %s. The power shown is for this test at its adjusted alpha, not the chance that any test in the set succeeds.",
-      values$n_tests, format(signif(alpha_used * as.numeric(values$n_tests), 3)), values$n_tests, format(signif(alpha_used, 3))
-    ),
+    } else {
+      w <- claim_method_words(values, parse_number(values$alpha), k, alpha_used)
+      paste(sprintf("Your claim: any of %s tests, corrected with %s. The significance level for this test is %s. The power shown is for this test alone; the chance that at least one test in the set is significant is higher.",
+        values$n_tests, w$name, w$level), w$lower_bound %||% "", claim_p_value_note(alpha_used, values))
+    },
     all = if (!is.na(k) && isTRUE(goal %in% c("sample_size", "sensitivity"))) {
       target <- parse_number(values$power)
       if (identical(values$all_dependence, "unknown")) return(sprintf(
@@ -1313,7 +1376,59 @@ claim_result_note <- function(values, alpha_used, goal = NULL) {
 claim_alpha <- function(alpha, values) {
   k <- claim_tests(values)
   if (identical(values$claim, "all") || is.na(k)) return(alpha)
-  alpha / k
+  claim_method_alpha(alpha, k, values$claim_method)
+}
+
+# Statistics software often reports adjusted p-values instead of a lower
+# significance level: R's p.adjust(method = "bonferroni") gives each
+# p-value multiplied by the number of tests (at most 1), to compare with
+# the unadjusted level. The two are the same decision; comparing an
+# adjusted p-value with the lowered level would correct twice.
+claim_p_value_note <- function(alpha_used, values) {
+  sprintf("If your software reports adjusted p-values (R's p.adjust() does; check what yours reports), compare them with %s, not with %s: the adjustment is already in the p-value.",
+    format(parse_number(values$alpha)), format(signif(alpha_used, 3)))
+}
+
+# The R script carries the level and target power already adjusted for the
+# claim; a comment above them says how (2 December 2026), so that a reader
+# of the script alone sees why alpha is not the level the researcher chose.
+claim_script_comment <- function(values, spec) {
+  k <- claim_tests(values)
+  if (is.na(k)) return(NULL)
+  alpha <- parse_number(values$alpha)
+  if (isTRUE(values$claim %in% c("related", "any")) && !is.na(alpha) && is.numeric(spec$target_test$alpha)) {
+    return(sprintf("# Your claim rests on %s tests, corrected with %s: alpha below is %s, the strictest level that method gives one test.",
+      whole(k), claim_method_name(values$claim_method), claim_method_words(values, alpha, k, spec$target_test$alpha)$level))
+  }
+  if (identical(values$claim, "all") && is.numeric(spec$goal$power) && isTRUE(values$goal %in% c("sample_size", "sensitivity"))) {
+    return(sprintf("# Your claim needs all %s tests to be significant: the target power below is %s for this test, so that all of them succeed with a chance of at least %s.",
+      whole(k), format(signif(spec$goal$power, 4)), format(parse_number(values$power))))
+  }
+  NULL
+}
+
+annotate_claim_script <- function(file, values, spec) {
+  comment <- claim_script_comment(values %||% list(), spec)
+  if (is.null(comment) || !file.exists(file)) return(invisible(file))
+  lines <- readLines(file, encoding = "UTF-8", warn = FALSE)
+  at <- grep("^(alpha|power|target_power) <- ", lines)[1]
+  if (is.na(at)) at <- max(c(0, which(!grepl("^#", lines))[1] - 1), na.rm = TRUE)
+  else at <- at - 1
+  writeLines(append(lines, comment, after = at), file, useBytes = TRUE)
+  invisible(file)
+}
+
+# A significance level that already looks divided by the number of tests
+# (0.05 / k, or 0.01 / k), with a claim that divides it again.
+claim_double_correction <- function(values) {
+  k <- claim_tests(values)
+  alpha <- parse_number(values$alpha)
+  if (is.na(k) || identical(values$claim, "all") || is.na(alpha)) return(NULL)
+  looks_divided <- any(abs(alpha * k - c(0.05, 0.1, 0.01)) / c(0.05, 0.1, 0.01) < 0.03) ||
+    any(abs((1 - (1 - alpha)^k) - c(0.05, 0.1, 0.01)) / c(0.05, 0.1, 0.01) < 0.03)
+  if (!looks_divided) return(NULL)
+  sprintf(paste("Your significance level, %s, looks as if it is already divided by the %s tests, and Powerkit divides it again for your claim.",
+    "Enter the level for the whole set (such as 0.05): Powerkit makes the adjustment."), format(alpha), whole(k))
 }
 
 # Target power for this test: when the claim is "all of several", the

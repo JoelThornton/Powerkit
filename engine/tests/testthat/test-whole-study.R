@@ -188,6 +188,17 @@ test_that("a whole-study run reports each analysis, the joint power and its prov
   expect_gte(any$joint$power, max(any$analyses$power))
 })
 
+test_that("separate claims corrected as a group test each main analysis at alpha / k", {
+  # The claim "related" (2 December 2026): Bonferroni's level, as under
+  # "any", with the search aiming at each main analysis, as under "each".
+  related <- run_whole_study(regression_study(claim = "related", nrep = 100, seed = 11))
+  expect_identical(related$claim, "related")
+  expect_equal(related$analyses$alpha, c(0.025, 0.025))
+  spec <- regression_study(claim = "related")
+  expect_s3_class(validate_whole_study(spec), "powerkit_whole_study")
+  expect_identical(whole_study_criterion(spec, whole_study_inputs(spec))$rule, "each")
+})
+
 test_that("the goal is either the power at n or the n for a target power", {
   spec <- regression_study()
   spec$goal <- list(type = "sample_size", power = 0.8)

@@ -105,8 +105,8 @@
       }
     },
     "claim": {
-      "description": "How the main analyses support the study's claim. each: every main result is a separate claim, each tested at alpha. all: the claim needs every main result to be significant, each tested at alpha (joint power is the chance that all are). any: any one significant main result supports the claim, each main test at alpha divided by the number of main analyses (Bonferroni; joint power is the chance that at least one is).",
-      "enum": ["each", "all", "any"]
+      "description": "How the main analyses support the study's claim. each: every main result is a separate claim, each tested at alpha. all: the claim needs every main result to be significant, each tested at alpha (joint power is the chance that all are). any: any one significant main result supports the claim, each main test at alpha divided by the number of main analyses (Bonferroni; joint power is the chance that at least one is). related: every main result is a separate claim, and the claims are corrected as a group: each main test at alpha divided by the number of main analyses (Bonferroni).",
+      "enum": ["each", "all", "any", "related"]
     },
     "alpha": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
     "effect_justification": {

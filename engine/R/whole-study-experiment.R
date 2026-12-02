@@ -74,13 +74,13 @@ whole_study_experiment_problems <- function(spec) {
 
 # Everything a run needs: the Superpower inputs, the analyses with the
 # column of ANOVA_power()'s sim_data that holds each one's p-value, and
-# each one's alpha (under the claim "any", each main test at alpha divided
+# each one's alpha (under the claims "any" and "related", each main test at alpha divided
 # by the number of main analyses, as for the other whole studies).
 whole_study_experiment_inputs <- function(spec) {
   exp <- whole_study_experiment_spec(spec)
   inputs <- superpower_inputs(exp)
   mains <- vapply(spec$analyses, function(a) identical(a$role, "main"), logical(1))
-  main_alpha <- if (identical(spec$claim, "any")) spec$alpha / sum(mains) else spec$alpha
+  main_alpha <- if (isTRUE(spec$claim %in% c("any", "related"))) spec$alpha / sum(mains) else spec$alpha
   factor_of <- c(main_effect_A = "a", main_effect_B = "b", interaction = "a:b")
   analyses <- lapply(seq_along(spec$analyses), function(i) {
     a <- spec$analyses[[i]]

@@ -328,9 +328,18 @@ route_start_screens <- local({
     c(intersect(names(route_starts), s[grepl("(^|\\.)id$", names(s))]), if (isTRUE(form$correlation_route)) "paths_given")
   })
 })
+# "How many tests does your conclusion rest on?" has no starting answer
+# (2 December 2026): the examples rest on one test, on every screen that
+# asks it (all but the precision and criteria screens).
+claim_screens <- local({
+  path <- if (exists("routing") && is.character(routing)) file.path(routing, "forms.yaml") else file.path("..", "..", "forms.yaml")
+  y <- yaml::read_yaml(path)
+  names(Filter(function(form) !isTRUE(form$precision) && !isTRUE(form$criteria), y$forms))
+})
 with_route_starts <- function(examples) {
   for (ep in names(examples)) {
     for (id in route_start_screens[[ep]]) if (is.null(examples[[ep]][[id]])) examples[[ep]][[id]] <- route_starts[[id]]
+    if (ep %in% claim_screens && is.null(examples[[ep]]$claim)) examples[[ep]]$claim <- "one"
   }
   examples
 }

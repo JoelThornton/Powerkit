@@ -38,7 +38,14 @@ test (22 November 2026); input screens no longer preselect a test where
 neither is clearly better (the mixed models' yes/no test and degrees of
 freedom, the multinomial, interaction and item-bias tests), a mediation
 analysis or a pairwise adjustment, and the whole-study finder asks what a
-claim with two or more main analyses needs; questions that describe the
+claim with two or more main analyses needs; "How many tests does your
+conclusion rest on?" starts unanswered, a corrected claim names its
+correction (Holm's, marked recommended, Bonferroni's, the two Šidák
+methods, Hochberg's or the false discovery rate) and is planned at the
+strictest level that method gives one test, a significance level that
+looks already divided by the number of tests is flagged, and study plans
+and whole-study simulation offer separate claims corrected as a group
+(2 December 2026); questions that describe the
 study, and levels that work like alpha (the confidence level, the factor
 analysis's congruence, the whole-study screen's alpha and target power,
 the replication planner's and Tools' thresholds), start unanswered (22

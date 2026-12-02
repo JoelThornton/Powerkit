@@ -364,7 +364,7 @@ whole_study_entry_ui <- function(plan, ticked = NULL, labels = NULL, badge = NUL
 whole_study_ui <- function(forms, plan, params, labels, prefill, n, rule, values = list(), path = NULL, problem = NULL) {
   value_of <- function(key) values[[key]] %||% prefill[[key]] %||% ""
   d_keys <- whole_study_d_keys(plan, params)
-  rule_words <- c(each = "each main result is a separate claim", all = "the claim needs every main result to be significant",
+  rule_words <- c(each = "each main result is a separate claim", related = "each main result is a separate claim, and they are corrected as a group (Bonferroni)", all = "the claim needs every main result to be significant",
     any = "any one significant main result supports the claim")
   nrep_choices <- forms$whole_study$nrep_choices
   tagList(
@@ -535,7 +535,7 @@ whole_study_script_ui <- function(forms, plan, n, rule, mains) {
   target_of <- if (mains == 1) "your main analysis" else switch(rule,
     all = "the chance that all of your main analyses are significant in the same study",
     any = "the chance that at least one of your main analyses is significant",
-    each = "each of your main analyses")
+    each = , related = "each of your main analyses")
   div(class = "script-offer ws-script",
     h4(class = "h5", "Run the full simulation on your computer"),
     p("The quick look above is for exploring. The R script runs the full simulation on your computer with the same population and seed, so anyone can rerun it and get the same numbers."),
@@ -620,7 +620,7 @@ whole_study_result_ui <- function(calc, plan_values = list(), departure = NULL, 
   rule_text <- c(all = "all of your main analyses are significant", any = "at least one of your main analyses is significant")
   pv <- r$provenance
   experiment <- identical(pv$backend, "Superpower")
-  show_joint <- !is.null(joint) && !identical(r$claim, "each")
+  show_joint <- !is.null(joint) && !isTRUE(r$claim %in% c("each", "related"))
   methods <- whole_study_methods(r)
   methods_full <- paste(whole_study_methods(r, full = TRUE), sprintf("The Powerkit specification's hash is %s. A check run (n = 100,000) %s.", pv$spec_hash,
     if (all(r$check_run$ok)) "passed" else "failed"))
@@ -661,6 +661,8 @@ whole_study_result_ui <- function(calc, plan_values = list(), departure = NULL, 
           tags$td(class = "ws-bar-col", whole_study_power_bar(a$power[i], a$lower[i], a$upper[i]),
             tags$span(class = "ws-bar-text", sprintf("%s to %s", percent(a$lower[i]), percent(a$upper[i]))))))))),
       if (identical(r$claim, "each")) p(class = "text-muted", "Each main result is a separate claim, so each analysis's own power is what matters."),
+      if (identical(r$claim, "related")) p(class = "text-muted",
+        "Each main result is a separate claim, corrected as a group: each main analysis is tested at alpha divided by the number of main analyses (Bonferroni). If you will correct with Holm's or another stepwise method, the powers shown are the least each analysis will have."),
       if (identical(r$claim, "any")) p(class = "text-muted",
         "Your claim counts any one significant main result, so each main analysis is tested at alpha divided by the number of main analyses (Bonferroni), as on the plan's input screens."),
       p(class = "small", sprintf(if (experiment)
@@ -773,7 +775,7 @@ whole_study_methods <- function(r, full = FALSE) {
   if (n_cov > 0) baseline <- paste0(baseline, sprintf(
     "Every analysis adjusted each of its regressions (for the mediators and the outcome) for %s, which predicted the mediators and the outcome in the population model. ",
     if (n_cov == 1) "the covariate (C1)" else sprintf("the %s covariates (%s)", c("two", "three")[n_cov - 1], paste0("C", seq_len(n_cov), collapse = ", "))))
-  joint <- if (!is.null(r$joint) && !identical(r$claim, "each")) sprintf(
+  joint <- if (!is.null(r$joint) && !isTRUE(r$claim %in% c("each", "related"))) sprintf(
     " The study's claim needs %s to be significant: the chance that %s was significant in the same simulated study was %s.",
     if (r$joint$rule == "all") "every main analysis" else "at least one main analysis",
     if (r$joint$rule == "all") "every main analysis" else "at least one main analysis",
@@ -790,7 +792,7 @@ whole_study_methods <- function(r, full = FALSE) {
       "Estimated power was %s.%s Random seed %s."),
       powerkit_cited(pv$packages[["powerkit"]]), pv$packages[["Superpower"]], pv$packages[["afex"]],
       population, whole(pv$nrep), whole(r$n), format(r$alpha),
-      if (identical(r$claim, "any")) " divided by the number of main analyses (Bonferroni)" else "",
+      if (isTRUE(r$claim %in% c("any", "related"))) " divided by the number of main analyses (Bonferroni)" else "",
       powers, joint, pv$seed), failures)))
   }
   trimws(paste(sprintf(paste0(
@@ -799,7 +801,7 @@ whole_study_methods <- function(r, full = FALSE) {
     "(regressions by ordinary least squares; mediation models in lavaan, with indirect effects tested by Monte Carlo confidence intervals) at alpha = %s%s. ",
     "%s%sEstimated power was %s.%s Random seed %s."),
     powerkit_cited(pv$packages[["powerkit"]]), pv$packages[["power4mome"]], whole(pv$nrep), whole(r$n), format(r$alpha),
-    if (identical(r$claim, "any")) " divided by the number of main analyses (Bonferroni)" else "",
+    if (isTRUE(r$claim %in% c("any", "related"))) " divided by the number of main analyses (Bonferroni)" else "",
     population, baseline, powers, joint, pv$seed), failures))
 }
 
@@ -848,7 +850,7 @@ whole_study_means_grid_ui <- function(plan, labels, values) {
 }
 
 whole_study_experiment_ui <- function(forms, plan, labels, n, rule, values = list(), problem = NULL, alpha = NULL) {
-  rule_words <- c(each = "each main result is a separate claim", all = "the claim needs every main result to be significant",
+  rule_words <- c(each = "each main result is a separate claim", related = "each main result is a separate claim, and they are corrected as a group (Bonferroni)", all = "the claim needs every main result to be significant",
     any = "any one significant main result supports the claim")
   value_of <- function(key, default = "") values[[key]] %||% default
   design_words <- if (!plan$has_w) {
@@ -1053,12 +1055,13 @@ whole_study_planning_document <- function(calc, script, departure = NULL) {
   claim <- switch(r$claim %||% "each",
     all = sprintf("The study's claim needs every main analysis (%d) to be significant in the same study.", mains),
     any = sprintf("The study's claim needs at least one of the %d main analyses to be significant, so each main analysis is tested at alpha divided by %d (Bonferroni).", mains, mains),
+    related = sprintf("Each main result is a separate claim, and the %d main analyses are corrected as a group: each is tested at alpha divided by %d (Bonferroni).", mains, mains),
     "Each main result is a separate claim, so each analysis's own power is what matters.")
   analysis_lines <- vapply(seq_len(nrow(a)), function(i) sprintf("- **%s** (%s analysis): power %s, 95%% interval %s to %s, tested at alpha = %s.",
     a$label[i], if (a$role[i] == "main") "main" else "extra", percent(a$power[i]), percent(a$lower[i]), percent(a$upper[i]),
     format(signif(a$alpha[i], 3))), "")
   joint <- r$joint
-  joint_lines <- if (!is.null(joint) && !identical(r$claim, "each")) c(sprintf(
+  joint_lines <- if (!is.null(joint) && !isTRUE(r$claim %in% c("each", "related"))) c(sprintf(
     "The chance that %s in the same simulated study is **%s** (95%% interval %s to %s). It is counted directly from the simulated studies, not assumed from the separate powers.",
     if (joint$rule == "all") "every main analysis is significant" else "at least one main analysis is significant",
     percent(joint$power), percent(joint$lower), percent(joint$upper)), "")
@@ -1113,7 +1116,7 @@ whole_study_summary <- function(calc, now = Sys.time()) {
   a <- r$analyses
   joint <- r$joint
   list(at = format(now, "%Y-%m-%d %H:%M:%S UTC", tz = "UTC"), n = r$n, nrep = r$provenance$nrep, claim = r$claim,
-    joint = if (!is.null(joint) && !identical(r$claim, "each")) list(rule = joint$rule, power = joint$power, lower = joint$lower, upper = joint$upper),
+    joint = if (!is.null(joint) && !isTRUE(r$claim %in% c("each", "related"))) list(rule = joint$rule, power = joint$power, lower = joint$lower, upper = joint$upper),
     analyses = lapply(seq_len(nrow(a)), function(i) list(label = a$label[i], role = a$role[i], power = a$power[i])))
 }
 

@@ -12,7 +12,7 @@
 #' spec's seed, and the power at each n is read by the claim's criterion,
 #' as in a sample size search: with one main analysis, its power; under
 #' "all", the chance that every main analysis is significant; under "any",
-#' that at least one is; under "each", the power of the weakest main
+#' that at least one is; under "each" or "related", the power of the weakest main
 #' analysis. The curve is offered for experiments and for regressions
 #' (effects of X, interactions, effects on the mediator); a mediation's
 #' confidence intervals make even a rough curve too slow to run here.

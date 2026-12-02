@@ -48,7 +48,7 @@ power reaches the goal's \code{power}, by the same simulation search as
 several n smoothed by a probit curve), and then reports a full run at
 that n. What reaches the target depends on the claim: with one main
 analysis, its power; under "all", the chance that every main analysis is
-significant; under "any", that at least one is; under "each", the power
+significant; under "any", that at least one is; under "each" or "related", the power
 of every main analysis. A search simulates every analysis at many n, so
 it is slow (hours, for mediation): run it on your own computer, with the
 script from \code{\link[=export_whole_study_script]{export_whole_study_script()}}.
