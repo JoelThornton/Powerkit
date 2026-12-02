@@ -37,9 +37,14 @@ analysed with every planned analysis, each fitted with its own model as
 it would be analysed on its own, so all the analyses' power comes from
 the same replications. Under the claim "all", the joint power is the
 proportion of replications in which every main analysis is significant;
-under "any", in which at least one is (each main test at alpha divided
-by the number of main analyses). All of the simulation, model fitting
-and testing is power4mome's \code{\link[power4mome:power4test]{power4mome::power4test()}}.
+under "any", in which at least one is. Under "any" and "related" the
+main tests are corrected as a group by the spec's \code{claim_method}:
+Holm's, Hochberg's and the false discovery rate are applied by
+\code{\link[stats:p.adjust]{stats::p.adjust()}} to the main analyses' p-values in each simulated
+study when every main analysis has one; otherwise (and for Bonferroni's
+and Sidak's methods) each main test is at the strictest level the method
+gives one test. All of the simulation, model fitting and testing is
+power4mome's \code{\link[power4mome:power4test]{power4mome::power4test()}}.
 }
 \details{
 With the goal \code{sample_size}, it first searches for the smallest n whose
