@@ -387,8 +387,9 @@ test_that("the claim is asked in view, starts with no answer, and notes each oth
   expect_length(form_problems(fields, values), 0)
   expect_equal(build_spec(forms, "E2", fields, values)$target_test$alpha, 0.05 / 4)
   expect_match(form_problems(fields, modifyList(form_examples[["E2"]], list(claim = "any"))), "Number of tests", fixed = TRUE, all = FALSE)
-  # A corrected claim asks for the method; "all of several" doesn't.
-  expect_match(form_problems(fields, modifyList(values, list(claim_method = NULL))), "How you will correct the p-values", fixed = TRUE, all = FALSE)
+  # The method is optional: left blank, Bonferroni's level, said as such.
+  expect_length(form_problems(fields, modifyList(values, list(claim_method = NULL))), 0)
+  expect_match(claim_result_note(modifyList(values, list(claim_method = NULL)), 0.0125), "Bonferroni's level, as no method was named", fixed = TRUE)
   expect_length(form_problems(fields, modifyList(values, list(claim = "all", claim_method = NULL, all_dependence = "unknown"))), 0)
   # Back to one test: a number typed earlier is ignored.
   expect_equal(build_spec(forms, "E2", fields, modifyList(values, list(claim = "one")))$target_test$alpha, 0.05)

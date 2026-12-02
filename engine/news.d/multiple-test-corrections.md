@@ -7,10 +7,11 @@
 * App: the input screen's claim question has no starting answer, so the
   researcher says whether the conclusion rests on one test or several.
   Saved records without a claim open as one test (`legacy_claim_values()`).
-* App: a corrected claim ("related" or "any") asks for the correction
+* App: a corrected claim ("related" or "any") can name its correction
   method: Holm (marked recommended for confirmatory tests), Bonferroni,
   Holm-Šidák, Šidák, Hochberg or Benjamini and Hochberg's false discovery
-  rate (marked recommended for exploratory tests). Each test is planned at the strictest
+  rate (marked recommended for exploratory tests); left blank, it is
+  planned at Bonferroni's level and the write-up says so. Each test is planned at the strictest
   level the method gives one test (alpha / k, or Šidák's
   1 - (1 - alpha)^(1/k) for the two Šidák methods), so the power shown is a
   lower bound under the stepwise methods; the result note, the write-up

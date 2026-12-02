@@ -1248,12 +1248,15 @@ claim_groups <- function(claim = NULL, n_tests = NULL, from_plan = FALSE, method
     list(id = "n_tests", label = "Number of tests", type = "number", required = TRUE, min = 2, integer = TRUE,
          default = n_tests, applies_if_claim = c("related", "any", "all"),
          shown_if = list(list(field = "claim", is_one_of = c("related", "any", "all")))),
-    list(id = "claim_method", label = "How you will correct the p-values", type = "select", required = TRUE,
+    # Optional (2 December 2026): every method but Sidak's is planned at
+    # the same level, so the choice names the method for the write-up;
+    # left blank, the test is planned at Bonferroni's level.
+    list(id = "claim_method", label = "How you will correct the p-values (optional)", type = "select", optional = TRUE,
          default = method, applies_if_claim = c("related", "any"),
          choices = claim_method_choices, choice_notes = claim_method_notes,
          shown_if = list(list(field = "claim", is_one_of = c("related", "any"))),
          help = paste(
-           "Holm's method suits confirmatory tests; the false discovery rate suits exploratory ones.",
+           "Optional: names the method in your write-up. Left blank, this test is planned at Bonferroni's level. Holm's method suits confirmatory tests; the false discovery rate suits exploratory ones.",
            "For confirmatory tests, one false positive would undermine the conclusion, so the method should control the chance of any false positive, as Holm's does with never less power than Bonferroni's.",
            "For exploratory tests, where a few false leads are acceptable, the false discovery rate gives more power.",
            "Adjusted p-values and a lowered significance level are the same correction written two ways, so choose the method, not the way your software reports it.",
@@ -1304,7 +1307,8 @@ claim_method_alpha <- function(alpha, k, method = NULL) {
 
 # How the level was found, for the result and the write-up.
 claim_method_name <- function(method = NULL) {
-  switch(if (isTRUE(method %in% names(claim_method_choices))) method else "bonferroni",
+  if (!isTRUE(method %in% names(claim_method_choices))) return("Bonferroni's level, as no method was named")
+  switch(method,
     bonferroni = "Bonferroni's method", holm = "Holm's step-down method", sidak = "\u0160id\u00e1k's method",
     holm_sidak = "the Holm-\u0160id\u00e1k method", hochberg = "Hochberg's step-up method",
     fdr = "Benjamini and Hochberg's false discovery rate method")

@@ -7,8 +7,10 @@ preselected "One test" let a study of several confirmatory tests go
 uncorrected without the question being read.
 
 When the claim is corrected ("several claims from a related group,
-corrected as a group", or "any of several"), the researcher names the
-method they will report, chosen by purpose. For confirmatory tests,
+corrected as a group", or "any of several"), the researcher may name the
+method they will report (optional: every method but Šidák's is planned
+at the same level, so the choice names the method in the write-up; left
+blank, the test is planned at Bonferroni's level), chosen by purpose. For confirmatory tests,
 where one false positive would undermine the conclusion, the menu marks
 Holm's method as recommended: it controls the same familywise error as
 Bonferroni's under any dependence and never has less power; Bonferroni's,
