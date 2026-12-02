@@ -29,6 +29,7 @@ source(file.path("R", "forms_ui.R"), local = TRUE)
 source(file.path("R", "input-support.R"), local = TRUE)
 source(file.path("R", "feedback.R"), local = TRUE)
 source(file.path("R", "results.R"), local = TRUE)
+source(file.path("R", "corrected-method.R"), local = TRUE)
 source(file.path("R", "results-prediction.R"), local = TRUE)
 source(file.path("R", "results-precision.R"), local = TRUE)
 source(file.path("R", "results-screening.R"), local = TRUE)
@@ -1483,6 +1484,29 @@ server <- function(input, output, session) {
     updateTextInput(session, "f_n", value = values$n)
     output$form_result <- renderUI(div(class = "alert alert-info", role = "status",
       "The proposed sample size is ready for a fixed-N check. Choose the simulation accuracy you need and press Calculate. This check estimates power; it does not guarantee the target."))
+  })
+  # A stepwise correction's own sample size (R/corrected-method.R), by
+  # PUMP through the engine's corrected_power().
+  observeEvent(input$cm_calculate, {
+    calc <- state$calc
+    values <- current_form_values()
+    req(calculation_matches_values(calc, values), identical(calc$status, "ok"))
+    out <- if (!corrected_method_offered(calc$spec, values)) {
+      "This calculation isn't available for this result."
+    } else if (is.null(fn <- engine_function("corrected_power"))) {
+      "This needs powerkit's engine, which isn't installed where this app is running."
+    } else {
+      inputs <- corrected_method_inputs(values, input$cm_real, input$cm_rho)
+      if (is.character(inputs)) inputs else withProgress(message = "Simulating the tests together", value = 0.5, tryCatch(
+        corrected_method_run(fn, calc$spec, values, inputs),
+        error = function(e) if (inherits(e, "powerkit_error")) conditionMessage(e) else "The correction's own sample size couldn't be calculated."))
+    }
+    output$cm_result <- renderUI(if (is.character(out)) div(class = "form-problems", role = "alert", out) else {
+      words <- corrected_method_sentences(out, values)
+      div(class = "result-panel mt-2", role = "status",
+        p(tags$strong(words[["headline"]])), p(class = "small", words[["detail"]]),
+        p(class = "small", tags$strong("For your write-up, if you plan with this number: "), words[["writeup"]]))
+    })
   })
   observeEvent(input$verify_corrected_anova, {
     req(calculation_matches_values(state$calc, current_form_values()))
@@ -3691,12 +3715,13 @@ server <- function(input, output, session) {
             else p("The simulation needs powerkit's engine, which isn't installed where this prototype is running."))
         } else if (isTRUE(ws$plan$experiment)) {
           isolate(whole_study_experiment_ui(forms, ws$plan, ws$labels,
-            whole_study_start_n(state$plan_results, state$primary), state$rule %||% "each", values = state$ws_values,
+            whole_study_start_n(state$plan_results, state$primary), state$rule %||% "each",
+            values = whole_study_with_plan_method(state$ws_values, state$plan_values),
             alpha = whole_study_plan_alpha(state$plan_values)))
         } else {
           isolate(whole_study_ui(forms, ws$plan, ws$params, ws$labels, whole_study_prefill(state$plan_shared, ws$plan, state$plan_values),
             whole_study_start_n(state$plan_results, state$primary), state$rule %||% "each",
-            values = state$ws_values, path = state$ws_values$path))
+            values = whole_study_with_plan_method(state$ws_values, state$plan_values), path = state$ws_values$path))
         }
       })
     ))

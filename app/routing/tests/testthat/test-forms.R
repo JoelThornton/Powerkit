@@ -427,7 +427,7 @@ test_that("each correction method is planned at the strictest level it gives one
   method <- Filter(function(f) f$id == "claim_method", form_fields(form_groups(forms, "E2", start = list(claim = "related"))))[[1]]
   expect_match(method$help, "the same correction written two ways", fixed = TRUE)
   expect_null(method$default)
-  expect_match(claim_result_note(modifyList(values, list(claim_method = "holm")), 0.05 / 6), "may be a little larger than the method needs", fixed = TRUE)
+  expect_match(claim_result_note(modifyList(values, list(claim_method = "holm")), 0.05 / 6), "may be larger than the method needs when several of the effects are real", fixed = TRUE)
 })
 
 test_that("a level already divided by the number of tests is flagged, and the hints no longer suggest it", {

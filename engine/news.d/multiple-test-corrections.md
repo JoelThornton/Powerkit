@@ -25,5 +25,26 @@
 * App: factorial ANOVA screens explain that the ANOVA reports several F
   tests; pairwise comparison screens say their adjustment already covers
   the pairs.
+* New `corrected_power()`: the power or sample size of a group of
+  corrected tests under the correction's own procedure (Holm's, Hochberg's
+  as a bound from Holm's, Benjamini and Hochberg's, or Bonferroni's), for
+  several outcomes of one randomised comparison (independent t-test,
+  cluster-randomised or multisite trial), with PUMP's `pump_power()` and
+  `pump_sample()`; it takes the number of tests with a real effect and
+  the correlation between the tests, and reports Bonferroni's number from
+  the same simulation. `pump_design_args()` is shared with `joint_power()`.
+  Checked against an independent simulation with `p.adjust()`.
+* Whole-study simulation takes `claim_method` under the claims
+  `"related"` and `"any"`: Holm's, Hochberg's and the false discovery rate
+  are applied by `p.adjust()` to the main analyses' p-values in each
+  simulated study when every main analysis has one (regressions,
+  moderation and F tests); with an indirect effect among them each is
+  tested at alpha / k (a lower bound). Results carry `correction`.
+* App: under a card's result, a corrected claim with a stepwise method on
+  a two-group, cluster-randomised or multisite card offers the method's
+  own sample size (`R/corrected-method.R`); the whole-study screen asks
+  for the method under a corrected claim and says how the main analyses
+  were corrected.
 * refs.bib: Benjamini and Hochberg (1995), for what the false discovery
-  rate controls.
+  rate controls; Hochberg (1988), for the step-up procedure rejecting
+  whatever Holm's does.

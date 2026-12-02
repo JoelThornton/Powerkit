@@ -74,19 +74,22 @@ whole_study_experiment_problems <- function(spec) {
 
 # Everything a run needs: the Superpower inputs, the analyses with the
 # column of ANOVA_power()'s sim_data that holds each one's p-value, and
-# each one's alpha (under the claims "any" and "related", each main test at alpha divided
-# by the number of main analyses, as for the other whole studies).
+# each one's alpha (under the claims "any" and "related", the main tests
+# corrected as a group, as for the other whole studies).
 whole_study_experiment_inputs <- function(spec) {
   exp <- whole_study_experiment_spec(spec)
   inputs <- superpower_inputs(exp)
   mains <- vapply(spec$analyses, function(a) identical(a$role, "main"), logical(1))
-  main_alpha <- if (isTRUE(spec$claim %in% c("any", "related"))) spec$alpha / sum(mains) else spec$alpha
+  # Every F test has a p-value, so a stepwise correction is applied by
+  # p.adjust() (whole_study_correction()).
+  correction <- whole_study_correction(spec, TRUE)
+  main_alpha <- whole_study_main_alpha(spec, sum(mains), correction)
   factor_of <- c(main_effect_A = "a", main_effect_B = "b", interaction = "a:b")
   analyses <- lapply(seq_along(spec$analyses), function(i) {
     a <- spec$analyses[[i]]
     c(a, list(term = factor_of[[a$effect]], alpha = if (mains[i]) main_alpha else spec$alpha))
   })
-  list(spec = exp, superpower = inputs, analyses = analyses,
+  list(spec = exp, superpower = inputs, analyses = analyses, alpha = spec$alpha, correction = correction,
     mains = vapply(spec$analyses[mains], function(a) a$id, character(1)),
     model = inputs$design)
 }
@@ -124,6 +127,13 @@ whole_study_experiment_batch <- function(inputs, n, k, seed) {
   }, logical(k))
   sig <- matrix(sig, nrow = k)
   colnames(sig) <- vapply(inputs$analyses, function(a) a$id, character(1))
+  if (!is.null(inputs$correction$adjust)) {
+    p <- vapply(inputs$analyses[match(inputs$mains, colnames(sig))], function(a) {
+      sims[[experiment_p_column(names(sims), a$term)]]
+    }, numeric(k))
+    corrected <- whole_study_adjusted(matrix(p, nrow = k), inputs$correction$adjust, inputs$alpha)
+    sig[, inputs$mains] <- !is.na(corrected) & corrected
+  }
   mains <- sig[, inputs$mains, drop = FALSE]
   counts <- unlist(lapply(colnames(sig), function(id) c(sum(sig[, id]), k)))
   if (length(inputs$mains) > 1) {
@@ -217,6 +227,7 @@ run_whole_study_experiment <- function(spec) {
       goal = spec$goal,
       claim = spec$claim,
       alpha = spec$alpha,
+      correction = inputs$correction,
       analyses = per_analysis,
       joint = joint,
       sample_size = search,

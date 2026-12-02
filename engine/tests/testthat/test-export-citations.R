@@ -137,7 +137,7 @@ test_that("every refs.bib entry is copied from citation() or a DOI verified with
       Karhulahti2025_prereplication = "verified",
       Rubin2022_twosided = "verified", Rubin2024_typeI = "verified",
       FrancisThunell2021_reversing = "verified", Mayo2018_severe = "verified",
-      BenjaminiHochberg1995_fdr = "verified",
+      BenjaminiHochberg1995_fdr = "verified", Hochberg1988_stepup = "verified",
       Perugini2014_safeguard = "verified", Lakens2013_effectsizes = "verified", semPower_method = "verified",
       bfpwr_method = "citation", presize_method = "citation", Brysbaert2018_mixed = "verified",
       Tein2013_lpa = "verified", Nylund2007_classes = "verified",

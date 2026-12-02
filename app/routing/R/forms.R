@@ -1261,7 +1261,7 @@ claim_groups <- function(claim = NULL, n_tests = NULL, from_plan = FALSE, method
            "For exploratory tests, where a few false leads are acceptable, the false discovery rate gives more power.",
            "Adjusted p-values and a lowered significance level are the same correction written two ways, so choose the method, not the way your software reports it.",
            "If your software doesn't offer the method you want, Bonferroni's gives the same sample size here as Holm's, Hochberg's or the false discovery rate, and R's p.adjust() offers all four.",
-           "Powerkit plans this test at the strictest level the method can give it, so the power shown is the least it will have.")),
+           "Powerkit plans this test at the strictest level the method can give it, so the power shown is the least it will have. For several outcomes of one randomised comparison (two groups, or a cluster-randomised or multisite trial), the result can also simulate the tests together and give Holm's, Hochberg's or the false discovery rate's own sample size, often smaller when several effects are real.")),
     list(id = "all_dependence", label = "Planning for all tests: what can you assume?", type = "select", required = TRUE, default = "unknown",
          shown_for_goals = c("sample_size", "sensitivity"),
          default_source = "the sufficient union-bound target avoids assuming independence; the product rule remains an explicit option",
@@ -1324,7 +1324,7 @@ claim_method_words <- function(values, alpha_entered, k, alpha_used) {
     else sprintf("%s divided by %s = %s (Bonferroni)", format(alpha_entered), whole(k), format(signif(alpha_used, 3)))
   stepwise <- isTRUE(method %in% c("holm", "holm_sidak", "hochberg", "fdr"))
   list(name = name, level = level, stepwise = stepwise, entered = alpha_entered,
-    lower_bound = if (stepwise) sprintf("%s applies this level to the smallest p-value and less strict levels to the others, depending on their results, so this test's power under it is at least what is shown, and the sample size may be a little larger than the method needs.", sub("^t", "T", name)))
+    lower_bound = if (stepwise) sprintf("%s applies this level to the smallest p-value and less strict levels to the others, depending on their results, so this test's power under it is at least what is shown, and the sample size may be larger than the method needs when several of the effects are real.", sub("^t", "T", name)))
 }
 
 # Whether separate claims need a correction depends on one's philosophy of

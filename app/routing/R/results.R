@@ -3671,6 +3671,7 @@ result_panel_core <- function(tree, forms, ep_id, fields, values, calc, check_ad
     result_details_ui(calc$usual_line %||% calc$rank_line, actual_power_sentence(spec, result), reasoning_line(values), words[["detail"]]),
     rank_switch_ui(forms, ep_id, spec, result),
     if (length(notes)) tagList(h4(class = "h6", "Notes"), tags$ul(class = "result-notes", lapply(notes, tags$li))),
+    corrected_method_ui(spec, values),
     # Not when the only difference is Welch's test and Student's answer,
     # shown just above, is the same: then the usual tools agree.
     if ((length(known) || length(departures_in_view)) &&
@@ -3935,7 +3936,7 @@ writeup_claim_level <- function(values, spec) {
 }
 writeup_claim_bound <- function(values) {
   if (!isTRUE(values$claim_method %in% c("holm", "holm_sidak", "hochberg", "fdr"))) return(NULL)
-  "That is the strictest level the method applies to any one test, so this test's power under the method is at least the power reported, and the sample size may be slightly larger than the method requires."
+  "That is the strictest level the method applies to any one test, so this test's power under the method is at least the power reported, and the sample size may be larger than the method requires when several of the effects are real."
 }
 
 # A meta-analysis's effect for the write-up: the average effect, with what

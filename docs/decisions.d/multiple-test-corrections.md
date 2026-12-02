@@ -25,11 +25,42 @@ at the strictest level its method can apply to it: alpha / k for
 Bonferroni's, Holm's, Hochberg's and the false discovery rate (each
 rejects any p-value at or below alpha / k), and 1 - (1 - alpha)^(1/k) for
 Šidák's and Holm-Šidák. The power shown is therefore a lower bound under
-the stepwise methods, so the sample size may be a little larger than they
+the stepwise methods, so the sample size may be larger than they
 need; the result and write-up say so. No setting changes this, because
-any less strict level could overstate the power. Planning a stepwise method's actual power needs
-all the tests simulated together; whole-study simulation, which uses
-Bonferroni's level, is where that would be added.
+any less strict level could overstate the power.
+
+A stepwise method's own power depends on how many of the tests have a
+real effect and how their statistics are correlated: with one real effect
+Holm's method has Bonferroni's power, and with six real effects of
+d = 0.5 correlated 0.3 it needs about 164 people for 80% power against
+Bonferroni's 198. That needs the tests simulated together, so it is
+offered where an established package does it, beside the safe number
+rather than in place of it, because the gain rests on two assumptions the
+safe number doesn't need:
+
+* For several outcomes of one randomised comparison (two independent
+  groups, a cluster-randomised or a multisite trial), the result offers
+  the method's own sample size or power from PUMP (Hunter, Miratrix &
+  Porter, 2024), the package powerkit already uses for joint power, which
+  applies Bonferroni's, Holm's or Benjamini and Hochberg's procedure to
+  correlated test statistics (`corrected_power()`). The researcher says
+  how many of the tests have a real effect (nothing is filled in) and how
+  correlated the outcomes are; "not sure" tries 0, 0.3 and 0.6 and plans
+  for the least favourable. Bonferroni's number from the same simulation
+  is shown beside it. PUMP has no Hochberg procedure; Hochberg's method
+  rejects whatever Holm's does (Hochberg, 1988), so Holm's number is
+  shown as a bound for it. The Šidák methods are not offered: Šidák's is
+  exact at its level, and Holm-Šidák stays at Šidák's level.
+* Whole-study simulation applies Holm's, Hochberg's or the false
+  discovery rate with R's `p.adjust()` to the main analyses' p-values in
+  each simulated study, so its powers are the method's own. Indirect
+  effects are tested by Monte Carlo confidence intervals, which give no
+  p-value, so with one among the main analyses each main analysis stays
+  at the strictest level, and the result says the power is the least the
+  method gives.
+
+Other cards keep the safe number: a correlated-tests simulation for
+them would mean writing new simulation code with no package behind it.
 
 Study plans and whole-study simulation gain the "corrected as a group"
 claim, so the choice offered on a single input screen is also available
