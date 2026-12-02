@@ -1296,6 +1296,20 @@ test_that("a field's guide doesn't repeat the field's own help as its meaning", 
   expect_match(guide, "<dt>Example</dt>", fixed = TRUE)
 })
 
+test_that("an info button shows its explanation straight away, never another closed fold", {
+  # Pressing a field's or a box's info button used to open only a second
+  # closed line ("What this means and where to find it") to press again.
+  skip_if_not_installed("xml2")
+  for (ep in form_ids) {
+    html <- as.character(form_ui(tree, forms, ep, form_groups(forms, ep)))
+    doc <- xml2::read_html(html)
+    nested <- xml2::xml_find_all(doc, "//details[contains(concat(' ', normalize-space(@class), ' '), ' explanation-help ')]//details")
+    expect_length(nested, 0)
+  }
+  d <- Filter(function(f) identical(f$id, "d"), fields_for("E2"))[[1]]
+  expect_no_match(as.character(input_guide_ui(d)), "<details", fixed = TRUE)
+})
+
 test_that("with explanations off, a form box's one info button opens its fields' explanations", {
   # The corner button covers field and box explanations, and the per-field
   # buttons inside such a box are hidden.
@@ -1395,4 +1409,26 @@ test_that("the effect-size route is offered only where the engine takes it, and 
     ids <- vapply(form_fields(form_groups(forms, ep)), `[[`, "", "id")
     expect_false(anyDuplicated(ids) > 0, label = ep)
   }
+})
+
+test_that("a names box puts each factor with its levels on one row", {
+  html <- as.character(form_ui(tree, forms, "E8", form_groups(forms, "E8")))
+  doc <- xml2::read_html(html)
+  rows <- xml2::xml_find_all(doc, "//div[@class='names-row']")
+  ids <- lapply(rows, function(r) xml2::xml_attr(xml2::xml_find_all(r, ".//input"), "id"))
+  expect_true(list(c("f_A_label", "f_A_level1", "f_A_level2")) %in% ids)
+  expect_true(list(c("f_B_label", "f_B_level1", "f_B_level2")) %in% ids)
+  expect_true(list("f_Y_label") %in% ids)
+  # Names without levels share one row.
+  doc <- xml2::read_html(as.character(form_ui(tree, forms, "E10", form_groups(forms, "E10"))))
+  expect_length(xml2::xml_find_all(doc, "//div[@class='names-row']"), 1)
+})
+
+test_that("the sources and alternatives panel has one part for each job, in plain words", {
+  f <- list(scenario_fields = list(list(id = "d", type = "number", label = "Effect", path = "effect.d")))
+  html <- as.character(scenario_library_ui(f, ""))
+  expect_match(html, "Where a number comes from", fixed = TRUE)
+  expect_match(html, "Compare other plausible values", fixed = TRUE)
+  expect_match(html, ">Reported in a study</option>", fixed = TRUE)
+  expect_no_match(html, "input status/source", fixed = TRUE)
 })

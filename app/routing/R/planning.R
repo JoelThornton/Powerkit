@@ -466,10 +466,12 @@ additional_input_guide <- function(f) {
 input_guide_ui <- function(f) {
   guide <- input_guide(f)
   if (is.null(guide)) return(NULL)
-  tags$details(class = "input-guide small", tags$summary("What this means and where to find it", `aria-label` = paste("Help for", f$label)),
-    # The field's own help is shown just above and says what the field
-    # means, so the family's general meaning is left out (it repeated it,
-    # 22 November 2026).
+  # Shown straight away inside the field's info panel (2 December 2026):
+  # it used to be a second closed fold there, so pressing the info button
+  # opened only another line to press. The field's own help is shown just
+  # above and says what the field means, so the family's general meaning
+  # is left out (it repeated it, 22 November 2026).
+  div(class = "input-guide small",
     tags$dl(if (is.null(f$help)) tagList(tags$dt("Meaning"), tags$dd(guide$meaning)), tags$dt("Example"), tags$dd(guide$example),
       tags$dt("Where to look"), tags$dd(guide$source), tags$dt("If unknown"), tags$dd(guide$unknown)))
 }

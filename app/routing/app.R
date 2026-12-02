@@ -194,7 +194,6 @@ app_css <- "
   .explanation-help > summary:focus-visible { outline: 3px solid #0a5a8c; outline-offset: 2px; }
   .terms-mode .explanation-help:not([data-explanation-ready]) > .explanation-content { display: none; }
   .terms-mode .explanation-help[open] > .explanation-content { margin-top: 0.4rem; }
-  .terms-mode .explanation-help[open] .input-guide > summary { display: none; }
   .usual-values { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .terms-mode .form-field { position: relative; margin-bottom: 0.4rem; }
   .terms-mode .form-field > .explanation-help { margin: 0; }
@@ -404,8 +403,29 @@ app_css <- "
   .effect-help > summary { cursor: pointer; color: #0a5a8c; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
   .effect-help dt { margin-top: 0.5rem; }
   .form-section { margin-bottom: 0.5rem; }
-  @media (min-width: 768px) { .form-group-names { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
-    .form-group-names > legend, .form-group-names > .hint, .form-group-names > .group-note { grid-column: 1 / -1; } }
+  /* A names box: one row per factor with its levels, one for the other
+     names, in three even columns (2 December 2026). */
+  .names-row { display: grid; grid-template-columns: 1fr; column-gap: 1rem; align-items: start; }
+  @media (min-width: 768px) { .names-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* Every box in a row starts at the same height, with or without an
+     info button beside its label. */
+  .names-row .form-group > input { margin-top: 0.4rem; }
+  /* The sources and alternatives panel: two parts, one job each. */
+  .scenario-part { border: 1px solid var(--pk-line, #dde2ea); border-radius: 0.6rem; padding: 0.9rem 1rem; margin: 0.75rem 0; background: #fff; }
+  .scenario-part-title { font-size: 1rem; font-weight: 650; margin: 0 0 0.25rem; }
+  .scenario-part-lead { font-size: 0.9rem; color: #4a4a4a; margin-bottom: 0.6rem; }
+  .scenario-part label { display: block; font-weight: 600; margin: 0.5rem 0 0.2rem; }
+  .scenario-row { display: grid; grid-template-columns: 1fr; column-gap: 1rem; }
+  @media (min-width: 768px) { .scenario-row { grid-template-columns: 1fr 1fr; } }
+  .scenario-actions { margin-top: 0.6rem; }
+  .scenario-name-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .scenario-name-row > input { flex: 1 1 16rem; width: auto; }
+  .scenario-list:empty { display: none; }
+  .scenario-list { margin-top: 0.6rem; font-size: 0.9rem; }
+  .scenario-list p { margin: 0 0 0.35rem; }
+  .scenario-list .btn { margin-left: 0.4rem; }
+  .scenario-message:empty { display: none; }
+  .scenario-message { margin: 0.5rem 0 0; font-size: 0.9rem; }
   .form-section-title { margin: 1.25rem 0 0.6rem 0; }
   .form-section-effect > .form-group-box { border-color: #0a5a8c; border-width: 2px; }
   .form-settings, .form-guess { background: #fff; border: 1px solid #dde2ea; border-radius: 0.6rem; padding: 0.6rem 1rem; margin: 1rem 0; }
