@@ -529,7 +529,7 @@ plan_settings_ui <- function(plan) {
     div(class = "row g-3",
       div(class = "col-sm-6", choose("alpha", "Significance level",
         c("Choose on each card" = "", "0.05, the usual level" = "0.05", "0.01" = "0.01", "0.005" = "0.005"),
-        "If your conclusions rest on several tests, the level after any correction for them.")),
+        "The level for the whole set of tests, before any correction: each analysis's question \u201cHow many tests does your conclusion rest on?\u201d adjusts it for several tests.")),
       div(class = "col-sm-6", choose("power", "Target power",
         c("Choose on each card" = "", "80%" = "0.8", "90%" = "0.9", "95%" = "0.95"),
         "For analyses planned for a sample size."))))

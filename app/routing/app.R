@@ -29,6 +29,7 @@ source(file.path("R", "forms_ui.R"), local = TRUE)
 source(file.path("R", "input-support.R"), local = TRUE)
 source(file.path("R", "feedback.R"), local = TRUE)
 source(file.path("R", "results.R"), local = TRUE)
+source(file.path("R", "corrected-method.R"), local = TRUE)
 source(file.path("R", "results-prediction.R"), local = TRUE)
 source(file.path("R", "results-precision.R"), local = TRUE)
 source(file.path("R", "results-screening.R"), local = TRUE)
@@ -194,7 +195,6 @@ app_css <- "
   .explanation-help > summary:focus-visible { outline: 3px solid #0a5a8c; outline-offset: 2px; }
   .terms-mode .explanation-help:not([data-explanation-ready]) > .explanation-content { display: none; }
   .terms-mode .explanation-help[open] > .explanation-content { margin-top: 0.4rem; }
-  .terms-mode .explanation-help[open] .input-guide > summary { display: none; }
   .usual-values { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .terms-mode .form-field { position: relative; margin-bottom: 0.4rem; }
   .terms-mode .form-field > .explanation-help { margin: 0; }
@@ -404,8 +404,29 @@ app_css <- "
   .effect-help > summary { cursor: pointer; color: #0a5a8c; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
   .effect-help dt { margin-top: 0.5rem; }
   .form-section { margin-bottom: 0.5rem; }
-  @media (min-width: 768px) { .form-group-names { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
-    .form-group-names > legend, .form-group-names > .hint, .form-group-names > .group-note { grid-column: 1 / -1; } }
+  /* A names box: one row per factor with its levels, one for the other
+     names, in three even columns (2 December 2026). */
+  .names-row { display: grid; grid-template-columns: 1fr; column-gap: 1rem; align-items: start; }
+  @media (min-width: 768px) { .names-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* Every box in a row starts at the same height, with or without an
+     info button beside its label. */
+  .names-row .form-group > input { margin-top: 0.4rem; }
+  /* The sources and alternatives panel: two parts, one job each. */
+  .scenario-part { border: 1px solid var(--pk-line, #dde2ea); border-radius: 0.6rem; padding: 0.9rem 1rem; margin: 0.75rem 0; background: #fff; }
+  .scenario-part-title { font-size: 1rem; font-weight: 650; margin: 0 0 0.25rem; }
+  .scenario-part-lead { font-size: 0.9rem; color: #4a4a4a; margin-bottom: 0.6rem; }
+  .scenario-part label { display: block; font-weight: 600; margin: 0.5rem 0 0.2rem; }
+  .scenario-row { display: grid; grid-template-columns: 1fr; column-gap: 1rem; }
+  @media (min-width: 768px) { .scenario-row { grid-template-columns: 1fr 1fr; } }
+  .scenario-actions { margin-top: 0.6rem; }
+  .scenario-name-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .scenario-name-row > input { flex: 1 1 16rem; width: auto; }
+  .scenario-list:empty { display: none; }
+  .scenario-list { margin-top: 0.6rem; font-size: 0.9rem; }
+  .scenario-list p { margin: 0 0 0.35rem; }
+  .scenario-list .btn { margin-left: 0.4rem; }
+  .scenario-message:empty { display: none; }
+  .scenario-message { margin: 0.5rem 0 0; font-size: 0.9rem; }
   .form-section-title { margin: 1.25rem 0 0.6rem 0; }
   .form-section-effect > .form-group-box { border-color: #0a5a8c; border-width: 2px; }
   .form-settings, .form-guess { background: #fff; border: 1px solid #dde2ea; border-radius: 0.6rem; padding: 0.6rem 1rem; margin: 1rem 0; }
@@ -1464,6 +1485,29 @@ server <- function(input, output, session) {
     output$form_result <- renderUI(div(class = "alert alert-info", role = "status",
       "The proposed sample size is ready for a fixed-N check. Choose the simulation accuracy you need and press Calculate. This check estimates power; it does not guarantee the target."))
   })
+  # A stepwise correction's own sample size (R/corrected-method.R), by
+  # PUMP through the engine's corrected_power().
+  observeEvent(input$cm_calculate, {
+    calc <- state$calc
+    values <- current_form_values()
+    req(calculation_matches_values(calc, values), identical(calc$status, "ok"))
+    out <- if (!corrected_method_offered(calc$spec, values)) {
+      "This calculation isn't available for this result."
+    } else if (is.null(fn <- engine_function("corrected_power"))) {
+      "This needs powerkit's engine, which isn't installed where this app is running."
+    } else {
+      inputs <- corrected_method_inputs(values, input$cm_real, input$cm_rho)
+      if (is.character(inputs)) inputs else withProgress(message = "Simulating the tests together", value = 0.5, tryCatch(
+        corrected_method_run(fn, calc$spec, values, inputs),
+        error = function(e) if (inherits(e, "powerkit_error")) conditionMessage(e) else "The correction's own sample size couldn't be calculated."))
+    }
+    output$cm_result <- renderUI(if (is.character(out)) div(class = "form-problems", role = "alert", out) else {
+      words <- corrected_method_sentences(out, values)
+      div(class = "result-panel mt-2", role = "status",
+        p(tags$strong(words[["headline"]])), p(class = "small", words[["detail"]]),
+        p(class = "small", tags$strong("For your write-up, if you plan with this number: "), words[["writeup"]]))
+    })
+  })
   observeEvent(input$verify_corrected_anova, {
     req(calculation_matches_values(state$calc, current_form_values()))
     values <- corrected_anova_verification_values(state$calc, current_form_values())
@@ -1841,7 +1885,7 @@ server <- function(input, output, session) {
     cancel_job()
     # The same numbers as a result already worked out in this session: show
     # it again with the words as they now read, without running anything.
-    key <- if (identical(check$status, "ok")) calculation_key(spec, fields, c(list(state$endpoint), values[c("goal", "claim", "n_tests", "all_dependence", "situation")]))
+    key <- if (identical(check$status, "ok")) calculation_key(spec, fields, c(list(state$endpoint), values[c("goal", "claim", "n_tests", "all_dependence", "claim_method", "situation")]))
     kept <- if (!is.null(key)) calc_cache[[key]]
     if (!is.null(kept)) {
       calc <- reused_calculation(kept, spec)
@@ -2431,6 +2475,7 @@ server <- function(input, output, session) {
     content = function(file) {
       export <- engine_function("export_script")
       export(state$calc$spec, state$calc$result, file = file)
+      annotate_claim_script(file, state$calc$route$form_values, state$calc$spec)
     }
   )
   output$download_capabilities <- downloadHandler(
@@ -3670,12 +3715,13 @@ server <- function(input, output, session) {
             else p("The simulation needs powerkit's engine, which isn't installed where this prototype is running."))
         } else if (isTRUE(ws$plan$experiment)) {
           isolate(whole_study_experiment_ui(forms, ws$plan, ws$labels,
-            whole_study_start_n(state$plan_results, state$primary), state$rule %||% "each", values = state$ws_values,
+            whole_study_start_n(state$plan_results, state$primary), state$rule %||% "each",
+            values = whole_study_with_plan_method(state$ws_values, state$plan_values),
             alpha = whole_study_plan_alpha(state$plan_values)))
         } else {
           isolate(whole_study_ui(forms, ws$plan, ws$params, ws$labels, whole_study_prefill(state$plan_shared, ws$plan, state$plan_values),
             whole_study_start_n(state$plan_results, state$primary), state$rule %||% "each",
-            values = state$ws_values, path = state$ws_values$path))
+            values = whole_study_with_plan_method(state$ws_values, state$plan_values), path = state$ws_values$path))
         }
       })
     ))

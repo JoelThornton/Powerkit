@@ -7,6 +7,27 @@
 # sentence or two of text; newest first; no internal codes such as E5 or
 # "Departure 6"; name the analysis instead.
 entries:
+  - date: "2026-12-02"
+    title: "Clearer handling of studies with several tests"
+    text: >-
+      "How many tests does your conclusion rest on?" no longer starts on
+      "One test": you choose. When your tests are corrected as a group, you
+      can name the method (Holm's for confirmatory tests, the false
+      discovery rate for exploratory ones, or others). For several outcomes
+      of one randomised comparison, and in whole-study simulation, Powerkit
+      can now work out your method's own sample size, which is often
+      smaller than Bonferroni's. It also warns when a significance level
+      looks already corrected.
+  - date: "2026-12-02"
+    title: "Info buttons open in one click, and tidier input screens"
+    text: >-
+      Pressing the info button beside a question now shows its example,
+      where to look and what to do if unknown straight away, instead of
+      another closed line that had to be pressed again. In the names box,
+      each factor sits on one row with its levels, so the boxes no longer
+      zig-zag between columns. The panel for sources and alternative values
+      is now two clear parts: one notes where a number comes from, the
+      other saves sets of answers to compare.
   - date: "2026-11-30"
     title: "Clearer software line for formulas Powerkit computes"
     text: >-
@@ -2552,276 +2573,3 @@ entries:
       in scores, and the Cochran-Armitage test, for a rising or falling
       proportion of "yes". Both can be one- or two-sided, with equal or
       unequal groups, and the design finder leads to them.
-  - date: "2026-10-31"
-    title: "The power visualiser shows a correlation too"
-    text: >-
-      In Labs, the power visualiser now also draws power for a
-      correlation: move the number of participants and the correlation,
-      and see how the two curves pull apart, with the smallest correlation
-      that would be significant.
-  - date: "2026-10-31"
-    title: "Choose a significance level by weighing the two mistakes"
-    text: >-
-      The one-sample, paired and two-group t-tests and the correlation
-      have a new goal: instead of always using 5%, find the significance
-      level that best balances a false positive against a missed effect,
-      for the sample size you have. You say how much worse a false
-      positive would be; the result shows the level, the power at it and
-      the power at 5% for comparison.
-  - date: "2026-10-31"
-    title: "Many items per person in three or more conditions"
-    text: >-
-      A new card plans studies where each participant responds to many
-      items or stimuli in three or more conditions, such as happy, angry and
-      neutral faces, with every participant in every condition or each in
-      one of them: either whether the conditions differ at all, or one pair
-      of conditions, adjusted for the number of pairs.
-  - date: "2026-10-31"
-    title: "Minimum-effect tests, and a point-biserial r for two groups"
-    text: >-
-      The one-sample, paired and two-group t-test cards have a new test
-      version, the minimum-effect test: it plans to show an effect is
-      larger than your smallest effect of interest, not only that it isn't
-      zero. The two-group card also takes the effect as a point-biserial
-      correlation, as G*Power's point-biserial model does.
-  - date: "2026-10-31"
-    title: "Many items per person, with the conditions given to different people"
-    text: >-
-      The card for participants responding to many items or stimuli now
-      also plans studies where each participant is in one of the two
-      conditions, for example one group rating emotional words and another
-      neutral words.
-  - date: "2026-10-31"
-    title: "MANOVA with two factors"
-    text: >-
-      The MANOVA card now plans a study with two factors crossed, such as
-      condition by delivery, compared on several outcomes at once: either
-      factor's effect, or their interaction.
-  - date: "2026-10-31"
-    title: "Whole-study simulation for before-and-after studies"
-    text: >-
-      "Plan my whole study" now simulates studies where each person is
-      measured twice, for example before and after a programme. Every
-      analysis compares the second measurement after adjusting for the
-      first, as an ANCOVA does, so a group comparison can be planned
-      together with a moderation or a mediation. Still experimental.
-  - date: "2026-10-31"
-    title: "Saved results open straight away; more tests calculated exactly"
-    text: >-
-      Opening a saved project now shows its result as it was saved, without
-      running it again, so a long simulation doesn't have to be repeated;
-      a button runs it again to check. Projects saved before this version
-      still run when opened. The tests of one or two variances, and
-      Hotelling's T-squared (one group's several outcomes compared with
-      fixed values, or a MANOVA of two groups), are now calculated exactly,
-      as G*Power does, instead of simulated, so they answer straight away.
-  - date: "2026-10-31"
-    title: "Fixes, and clearer names"
-    text: >-
-      Repeated-measures and mixed ANOVA with three or more conditions now
-      give the right answer from a published partial eta-squared (before,
-      power was too low). MANOVA, and 2 x 2 designs with unequal groups,
-      now work for every goal. Long simulations show a progress bar. The
-      meta-analysis card talks about studies, not participants. The search
-      finds more test names, such as Mann-Whitney, Kruskal-Wallis and post
-      hoc. The Labs tools have plain names: Methods map, Power visualiser
-      and Effect size converter.
-  - date: "2026-10-31"
-    title: "Multilevel models with predictors at both levels"
-    text: >-
-      For people within groups (pupils in classes, patients in clinics),
-      powerkit now simulates power for a predictor measured on each person,
-      one measured on each group, and whether the person-level effect
-      depends on the group-level one. "Help me choose" asks one new
-      question to tell this apart from a cluster-randomised trial. Not yet
-      checked by a statistician.
-  - date: "2026-10-31"
-    title: "Whole-study simulation with two groups"
-    text: >-
-      "Plan my whole study" can now simulate a study whose main predictor is
-      two groups or conditions: the comparison of the groups together with
-      a moderation or a mediation on the same people, with the chance that
-      all of them come out significant together. Still experimental.
-  - date: "2026-10-31"
-    title: "Show or hide explanations"
-    text: >-
-      Turn "Explanations" off at the top of the page to see the technical
-      names first (one-way repeated-measures ANOVA, rather than its plain
-      description) and hide the explanations of terms. The help under each
-      question, and warnings and notes that change what you should do,
-      stay. Your browser remembers the setting.
-  - date: "2026-10-31"
-    title: "Find your analysis faster"
-    text: >-
-      "I know my analysis" now goes straight to a list of every analysis,
-      grouped by family (t-tests, ANOVA, regression, mediation and so on),
-      with a search box at the top. Open a group, or type a few words such
-      as "repeated measures" or "logistic". The screening questions are
-      still there under "Help me choose".
-  - date: "2026-10-31"
-    title: "Meta-analysis: the Hartung-Knapp test"
-    text: >-
-      The meta-analysis card now plans for the Hartung-Knapp test under the
-      random-effects model, which keeps false positives closer to the
-      significance level than the z test, especially with few studies. It
-      gives a more cautious number of studies; the z test is still one
-      click away.
-  - date: "2026-10-31"
-    title: "Planning a meta-analysis"
-    text: >-
-      A new card plans a meta-analysis: how many studies you need, or the
-      power you can expect, to detect the average effect, under the
-      fixed-effect or random-effects model. Choose "Combine studies others
-      have done" when the design finder asks what your study is trying to
-      do.
-  - date: "2026-10-31"
-    title: "Cohen's w for the chi-square tests"
-    text: >-
-      The chi-square test of independence and the goodness-of-fit test now
-      accept Cohen's w, as G*Power does, instead of a table of proportions,
-      for when w is the number an earlier paper gives.
-  - date: "2026-10-31"
-    title: "Partial eta-squared for ANCOVA and three-factor designs"
-    text: >-
-      The ANCOVA card and the three-factor card (when every factor is
-      between participants) now accept the partial eta-squared of the
-      effect, as G*Power does, so you no longer need adjusted means or the
-      covariates' R-squared from an earlier paper. A published F converts
-      into it.
-  - date: "2026-10-31"
-    title: "Repeated measures that don't vary equally"
-    text: >-
-      The one-way repeated-measures card can now take a different SD for
-      each condition and a different correlation for each pair, with a
-      Greenhouse-Geisser or Huynh-Feldt correction if you will report one.
-  - date: "2026-10-31"
-    title: "A picture of power, in Labs"
-    text: >-
-      Labs has a new tool for seeing what power is: move the sample size
-      and the effect for a two-group t-test, and watch the two t
-      distributions, the power and the smallest effect that would be
-      significant change.
-  - date: "2026-10-31"
-    title: "More simulated data sets"
-    text: >-
-      The simulated data set download now covers MANOVA, one group's several
-      outcomes against fixed values, and the one-way ANCOVA, where one
-      covariate stands for all of yours; the page says so beside the download.
-  - date: "2026-10-31"
-    title: "Friedman's test, and rank correlations for skewed data"
-    text: >-
-      The one-way repeated-measures card now calculates Friedman's test,
-      the rank-based version, for normal, skewed or heavy-tailed scores.
-      Spearman's and Kendall's correlations can now be planned for skewed or
-      heavy-tailed scores too, where they have their advantage.
-  - date: "2026-10-31"
-    title: "Pairwise comparisons after an ANOVA"
-    text: >-
-      If you will analyse a study with three or more groups or conditions
-      by comparing pairs of them, the one-way ANOVA cards can now give the
-      power of the pair you care about, with the comparisons adjusted for
-      their number by Holm's or Bonferroni's method.
-  - date: "2026-10-31"
-    title: "One group's several outcomes against fixed values"
-    text: >-
-      You can now plan a study that compares one group with fixed values,
-      such as published norms, on several outcomes at once (a one-sample
-      Hotelling's T-squared test). Give each outcome's expected mean, the
-      value it is compared with, the SDs and how strongly the outcomes are
-      correlated.
-  - date: "2026-10-31"
-    title: "A published t converted more exactly"
-    text: >-
-      When you enter an effect as a published t or F, powerkit now turns it
-      into Cohen's d from the study's sample size rather than its degrees of
-      freedom, as the usual formula does, and can take the two group sizes
-      when they differ. With small or uneven groups the effect size can
-      change noticeably, so check any plan made on 30 October with a
-      converted t or F.
-  - date: "2026-10-31"
-    title: "Saved simulations reopen with the same answer"
-    text: >-
-      A saved plan whose power was simulated now reproduces exactly on
-      another computer, whatever number of processor cores it has.
-  - date: "2026-10-30"
-    title: "MANOVA and Hotelling's T-squared"
-    text: >-
-      You can now plan a study that compares two or more groups on several
-      outcomes at once (a one-way MANOVA, or Hotelling's T-squared for two
-      groups). Give each group's expected means, the outcomes' SDs and how
-      strongly the outcomes are correlated.
-  - date: "2026-10-30"
-    title: "The chance that every outcome is significant"
-    text: >-
-      When your study plan compares the same randomised groups on several
-      outcomes, it can now tell you the chance that all of them are
-      significant in the same study, given how strongly the outcomes are
-      correlated. It is lower than each outcome's own power.
-  - date: "2026-10-30"
-    title: "Latent profile and latent class analysis"
-    text: >-
-      Planning to find types or profiles of people? A new card explains
-      what decides whether a study can find them, from published
-      simulation studies: how far apart the profiles are matters more than
-      the sample size. powerkit can't calculate this, and the card says how
-      to simulate your own model.
-  - date: "2026-10-30"
-    title: "A study plan for several analyses"
-    text: >-
-      After any result, you can add the analysis to your study plan, then
-      find the next one with "Help me choose". The plan lists every
-      analysis with its sample size, names the largest, and saves as one
-      file you can open again from the start screen.
-  - date: "2026-10-30"
-    title: "Example values for participants and items"
-    text: >-
-      The mixed model for participants responding to many items now shows
-      example values beside each of its inputs, from a published
-      response-time study, with the source named. Few papers report these
-      numbers, so they give you a starting point; your own task's values are
-      better where you have them.
-  - date: "2026-10-30"
-    title: "Moderation from the R-squared change"
-    text: >-
-      For an interaction between two scores, you can now give the R-squared
-      the interaction adds, as papers usually report it and as G*Power asks
-      for it, instead of correlations. The result says how this compares
-      with the correlation route.
-  - date: "2026-10-30"
-    title: "Repeated-measures ANOVA from an effect size"
-    text: >-
-      For a repeated-measures or mixed ANOVA, you can now give the effect as
-      partial eta-squared. Because a published value and a G*Power-style
-      effect size are different numbers for the same study, powerkit asks
-      which one you have, so the sample size comes out right either way.
-  - date: "2026-10-30"
-    title: "Labs: plan from a published result"
-    text: >-
-      A new Labs tool takes an effect as a paper reported it, such as
-      t(58) = 2.5, an F or an odds ratio, and shows it as the effect size a
-      power analysis uses, with a safeguard value to plan with instead,
-      because published effects tend to be too large.
-  - date: "2026-10-30"
-    title: "ANOVA from an effect size, as in G*Power"
-    text: >-
-      For a one-way or factorial ANOVA with different people in each group,
-      you can now give the effect as partial eta-squared, or as a published
-      F with its two degrees of freedom, instead of guessing the group
-      means. powerkit works out power the way G*Power does and says which
-      package did it.
-  - date: "2026-10-30"
-    title: "Use a published t, F, r or odds ratio"
-    text: >-
-      On the one-sample, paired and two-group t-tests and the correlation,
-      you can now enter an effect the way a paper reported it, such as
-      t(58) = 2.5 or an odds ratio, instead of working out Cohen's d or r
-      yourself. powerkit converts it, shows the result and the function
-      that did it, and puts the conversion in the write-up.
-  - date: "2026-10-30"
-    title: "Many trials or stimuli per person"
-    text: >-
-      If each participant responds to many items, such as words, faces or
-      trials, in two conditions, powerkit now works out power with a mixed
-      model that lets both participants and items vary. Give the difference
-      you expect and how much participants and items vary, in your outcome's
-      own units.

@@ -83,27 +83,48 @@ compare_named_alternatives <- function(forms, ep_id, fields, values) {
   }))
 }
 
+# Two jobs, each in its own part with one line on what it does
+# (2 December 2026): a note on where one number comes from, which goes into
+# the planning document, and named sets of answers to compare. They were
+# one block of fields with four similar buttons, and the "Record" button
+# ran into the next field's label.
+scenario_status_labels <- c(reported = "Reported in a study", derived = "Worked out from reported figures",
+  assumed = "Assumed", unknown = "Not known yet")
+
 scenario_library_ui <- function(f, value) {
   fields <- f$scenario_fields
   candidates <- Filter(function(x) x$type %in% c("number", "numbers", "table") &&
     !x$id %in% c("seed", "nrep", "guess") && !is.null(x$path), fields)
   tagList(
     div(style = "display:none", textAreaInput("f_scenario_library", "Assumptions and named alternatives", value = value)),
-    p("Record where an input comes from, then save named alternatives such as lower correlation, larger SD or unequal allocation. These records are your assessment; the app cannot verify a source. Unknown means no number, rather than zero."),
-    tags$label(`for` = "scenario_field", "Input to document"),
-    tags$select(id = "scenario_field", class = "form-control", lapply(candidates, function(x) tags$option(value = x$id, x$label))),
-    tags$label(`for` = "scenario_status", "How is the value known?"),
-    tags$select(id = "scenario_status", class = "form-control", lapply(c("reported", "derived", "assumed", "unknown"), function(x) tags$option(value = x, x))),
-    tags$label(`for` = "scenario_source", "Source, derivation or reason for the assumption"),
-    tags$textarea(id = "scenario_source", class = "form-control", rows = 2),
-    tags$button(type = "button", class = "btn btn-outline-secondary mt-2", onclick = "pkScenarioRecord()", "Record input status/source"),
-    tags$label(`for` = "scenario_name", "Name for an alternative set of answers"),
-    tags$input(id = "scenario_name", class = "form-control", maxlength = 120),
-    tags$button(type = "button", class = "btn btn-outline-secondary mt-2", onclick = "pkScenarioSave()", "Save these answers as a named alternative"),
-    tags$button(type = "button", class = "btn btn-outline-secondary mt-2", onclick = "pkScenarioShow()", "Show saved alternatives and sources"),
-    actionButton("scenario_compare", "Compare saved alternatives by formula", class = "btn btn-outline-secondary mt-2"),
-    p(id = "scenario_message", role = "status", `aria-live` = "polite"), tags$div(id = "scenario_list"), uiOutput("scenario_comparison"),
-    p(class = "small", "Alternatives stay on this input screen and are saved with its draft/analysis file. Save a file before leaving. Loading an alternative edits the form and makes an existing result stale; calculate again before saving its result. Formula comparisons exclude simulations and do not choose your assumptions for you."),
+    div(class = "scenario-part",
+      h4(class = "scenario-part-title", "Where a number comes from"),
+      p(class = "scenario-part-lead", "Note the source of any number above. The notes go into the planning document; Powerkit can't check them. A number you don't know yet is left blank, not set to zero."),
+      div(class = "scenario-row",
+        div(tags$label(`for` = "scenario_field", "Number"),
+          tags$select(id = "scenario_field", class = "form-control", lapply(candidates, function(x) tags$option(value = x$id, x$label)))),
+        div(tags$label(`for` = "scenario_status", "How you know it"),
+          tags$select(id = "scenario_status", class = "form-control", lapply(names(scenario_status_labels), function(x) tags$option(value = x, scenario_status_labels[[x]]))))),
+      tags$label(`for` = "scenario_source", "Source or reasoning"),
+      tags$textarea(id = "scenario_source", class = "form-control", rows = 2,
+        placeholder = "For example: the pilot study's Table 2, the control group's SD"),
+      div(class = "scenario-actions",
+        tags$button(type = "button", class = "btn btn-outline-primary", onclick = "pkScenarioRecord()", "Add this note")),
+      p(id = "scenario_note_message", class = "scenario-message", role = "status", `aria-live` = "polite"),
+      tags$div(id = "scenario_notes", class = "scenario-list")),
+    div(class = "scenario-part",
+      h4(class = "scenario-part-title", "Compare other plausible values"),
+      p(class = "scenario-part-lead", "Save your answers under a name, change a number (for example a smaller correlation or a larger SD), save again, then compare the sets side by side."),
+      tags$label(`for` = "scenario_name", "Name for these answers"),
+      div(class = "scenario-name-row",
+        tags$input(id = "scenario_name", class = "form-control", maxlength = 120, placeholder = "For example: smaller correlation"),
+        tags$button(type = "button", class = "btn btn-outline-primary", onclick = "pkScenarioSave()", "Save these answers")),
+      tags$div(id = "scenario_list", class = "scenario-list"),
+      div(class = "scenario-actions",
+        actionButton("scenario_compare", "Compare the saved sets", class = "btn btn-outline-primary")),
+      p(id = "scenario_message", class = "scenario-message", role = "status", `aria-live` = "polite"),
+      uiOutput("scenario_comparison"),
+      p(class = "small text-muted mb-0", "The saved sets are kept in this screen's draft or analysis file, so save one before you leave. Loading a set changes the answers above; calculate again afterwards. Designs that need a simulation can't be compared here: calculate each set on its own.")),
     tags$script(HTML(scenario_js)))
 }
 
@@ -111,11 +132,17 @@ scenario_js <- "
 (function(){
  var get=function(id){return document.getElementById(id);};
  var message=function(t){get('scenario_message').textContent=t;};
+ var noteMessage=function(t){get('scenario_note_message').textContent=t;};
  var read=function(){var t=get('f_scenario_library').value;var x=t?JSON.parse(t):{version:1,assumptions:[],alternatives:[]};if(x.version!==1||!Array.isArray(x.assumptions)||!Array.isArray(x.alternatives))throw Error('Unsupported scenario record');return x;};
  var write=function(x){get('f_scenario_library').value=JSON.stringify(x);get('f_scenario_library').dispatchEvent(new Event('change',{bubbles:true}));};
  var answers=function(){var v={};document.querySelectorAll('#screen .form-field input[id^=f_],#screen .form-field select[id^=f_],#screen .form-field textarea[id^=f_]').forEach(function(el){if(el.id!=='f_scenario_library')v[el.id.slice(2)]=el.value;});return v;};
- window.pkScenarioRecord=function(){try{var x=read(),id=get('scenario_field').value,el=get('f_'+id),status=get('scenario_status').value,source=get('scenario_source').value;if(!el)throw Error('Choose an input available on this screen.');if((status==='reported'||status==='derived')&&!source.trim())throw Error('Give the source or derivation for this status.');if(status==='unknown'){el.value='';el.dispatchEvent(new Event('change',{bubbles:true}));}x.assumptions=x.assumptions.filter(function(a){return a.field!==id;});x.assumptions.push({field:id,status:status,value:el.value,source:source});if(x.assumptions.length>100)throw Error('Keep at most 100 input records.');write(x);message('Recorded. Save a draft or analysis file to keep it.');}catch(e){message(e.message);}};
- window.pkScenarioSave=function(){try{var x=read(),name=get('scenario_name').value.trim();if(!name)throw Error('Give the alternative a name.');if(x.alternatives.some(function(a){return a.name===name;}))throw Error('That name is already saved; choose another or delete the old alternative.');if(x.alternatives.length>=20)throw Error('Keep at most 20 alternatives.');x.alternatives.push({name:name,values:answers(),assumptions:JSON.parse(JSON.stringify(x.assumptions))});write(x);window.pkScenarioShow();message('Alternative saved in these answers. Save a draft or analysis file before leaving.');}catch(e){message(e.message);}};
- window.pkScenarioShow=function(){try{var x=read(),out=get('scenario_list');out.replaceChildren();x.assumptions.forEach(function(a){var p=document.createElement('p'),opt=Array.from(get('scenario_field').options).find(function(o){return o.value===a.field;}),el=get('f_'+a.field),changed=el&&el.value.trim()!==a.value.trim();p.textContent=(opt?opt.textContent:a.field)+': '+a.status+(changed?' (value changed: review this source)':'')+'; '+(a.status==='unknown'?'no number':a.value)+'; '+a.source;out.appendChild(p);});x.alternatives.forEach(function(a,i){var row=document.createElement('p'),name=document.createElement('strong');name.textContent=a.name+' ';row.appendChild(name);var load=document.createElement('button');load.type='button';load.className='btn btn-sm btn-outline-primary';load.textContent='Load answers';load.onclick=function(){var ids=Object.keys(a.values);if(ids.some(function(id){return !get('f_'+id);})){message('This alternative needs fields absent from this screen. Restore its matching design/mediator count first. No answers were changed.');return;}ids.forEach(function(id){var el=get('f_'+id);el.value=a.values[id];el.dispatchEvent(new Event('change',{bubbles:true}));});var latest=read();latest.assumptions=a.assumptions||[];write(latest);message('Answers loaded. Recalculate; the old result is not current.');};row.appendChild(load);var del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-secondary';del.textContent='Delete alternative';del.onclick=function(){var latest=read();latest.alternatives.splice(i,1);write(latest);window.pkScenarioShow();};row.appendChild(del);out.appendChild(row);});}catch(e){message('Cannot read saved alternatives: '+e.message);}};
+ window.pkScenarioRecord=function(){try{var x=read(),id=get('scenario_field').value,el=get('f_'+id),status=get('scenario_status').value,source=get('scenario_source').value;if(!el)throw Error('Choose an input available on this screen.');if((status==='reported'||status==='derived')&&!source.trim())throw Error('Say where the number was reported or how you worked it out.');if(status==='unknown'){el.value='';el.dispatchEvent(new Event('change',{bubbles:true}));}x.assumptions=x.assumptions.filter(function(a){return a.field!==id;});x.assumptions.push({field:id,status:status,value:el.value,source:source});if(x.assumptions.length>100)throw Error('Keep at most 100 notes.');write(x);get('scenario_source').value='';window.pkScenarioShow();noteMessage('Note added. Save a draft or analysis file to keep it.');}catch(e){noteMessage(e.message);}};
+ window.pkScenarioSave=function(){try{var x=read(),name=get('scenario_name').value.trim();if(!name)throw Error('Give these answers a name first.');if(x.alternatives.some(function(a){return a.name===name;}))throw Error('That name is already used; choose another, or delete the saved set.');if(x.alternatives.length>=20)throw Error('Keep at most 20 saved sets.');x.alternatives.push({name:name,values:answers(),assumptions:JSON.parse(JSON.stringify(x.assumptions))});write(x);window.pkScenarioShow();get('scenario_name').value='';message('Saved as \u201c'+name+'\u201d.');}catch(e){message(e.message);}};
+ var statusText={reported:'reported in a study',derived:'worked out from reported figures',assumed:'assumed',unknown:'not known yet'};
+ window.pkScenarioShow=function(){try{var x=read(),notes=get('scenario_notes'),out=get('scenario_list');if(!notes||!out)return;notes.replaceChildren();out.replaceChildren();
+  x.assumptions.forEach(function(a){var p=document.createElement('p'),opt=Array.from(get('scenario_field').options).find(function(o){return o.value===a.field;}),el=get('f_'+a.field),changed=el&&el.value.trim()!==a.value.trim();var name=document.createElement('strong');name.textContent=(opt?opt.textContent:a.field)+': ';p.appendChild(name);p.appendChild(document.createTextNode((a.status==='unknown'||!a.value.trim()?'no number yet':a.value)+', '+(statusText[a.status]||a.status)+(a.source?'. '+a.source:'')+(changed?' (the number has changed since: check this note)':'')));notes.appendChild(p);});
+  x.alternatives.forEach(function(a,i){var row=document.createElement('p'),name=document.createElement('strong');name.textContent=a.name+' ';row.appendChild(name);var load=document.createElement('button');load.type='button';load.className='btn btn-sm btn-outline-primary';load.textContent='Load';load.onclick=function(){var ids=Object.keys(a.values);if(ids.some(function(id){return !get('f_'+id);})){message('This set has answers for questions not on the screen now (for example a different number of mediators). Change those choices back first. No answers were changed.');return;}ids.forEach(function(id){var el=get('f_'+id);el.value=a.values[id];el.dispatchEvent(new Event('change',{bubbles:true}));});var latest=read();latest.assumptions=a.assumptions||[];write(latest);window.pkScenarioShow();message('Answers loaded. Calculate again: the result shown before is for the old answers.');};row.appendChild(load);var del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-secondary';del.textContent='Delete';del.onclick=function(){var latest=read();latest.alternatives.splice(i,1);write(latest);window.pkScenarioShow();};row.appendChild(del);out.appendChild(row);});
+ }catch(e){message('The saved notes and sets could not be read: '+e.message);}};
+ setTimeout(function(){window.pkScenarioShow();},0);
 })();
 "

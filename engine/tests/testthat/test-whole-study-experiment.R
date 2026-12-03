@@ -109,3 +109,14 @@ test_that("fully within-people experiments: each test's power matches its exact 
     expect_true(all(abs(r$analyses$power - exact) < 4.5 * sqrt(pmax(exact * (1 - exact), 0.01) / 2000)), label = case[[1]])
   }
 })
+
+test_that("an experiment's main F tests are corrected by p.adjust() under a stepwise method", {
+  bonferroni <- run_whole_study(experiment_whole_study(claim = "related", nrep = 200L))
+  spec <- experiment_whole_study(claim = "related", nrep = 200L)
+  spec$claim_method <- "hochberg"
+  hochberg <- run_whole_study(spec)
+  expect_identical(hochberg$correction$adjust, "hochberg")
+  expect_equal(hochberg$analyses$alpha, c(0.05, 0.05))
+  # The same simulated data sets: Hochberg's rejects whatever Bonferroni's does.
+  expect_true(all(hochberg$analyses$power >= bonferroni$analyses$power))
+})

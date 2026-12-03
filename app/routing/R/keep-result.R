@@ -200,7 +200,10 @@ write_bundle <- function(calc, ep, file, tree, forms, engine = engine_function) 
     }
   }
   files <- attempt("script", file.path(dir, sprintf("powerkit-%s-script.R", ep)),
-    function(p) engine("export_script")(calc$spec, calc$result, file = p))
+    function(p) {
+      engine("export_script")(calc$spec, calc$result, file = p)
+      annotate_claim_script(p, calc$route$form_values, calc$spec)
+    })
   files <- attempt("citations", file.path(dir, sprintf("powerkit-%s-citations.txt", ep)),
     function(p) engine("export_citations")(calc$result, format = "text", file = p))
   n <- simulated_data_n_for(calc$spec, calc$result)

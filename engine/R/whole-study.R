@@ -474,8 +474,11 @@ whole_study_inputs <- function(spec) {
 
   alpha <- spec$alpha
   mains <- vapply(spec$analyses, function(a) identical(a$role, "main"), logical(1))
-  # Under "any", each main test is at alpha / (number of main analyses).
-  main_alpha <- if (identical(spec$claim, "any")) alpha / sum(mains) else alpha
+  # Under "any" and "related", the main tests are corrected as a group
+  # (whole_study_correction()): by their p-values when every main analysis
+  # has one, otherwise at the strictest level the method gives one test.
+  correction <- whole_study_correction(spec, all(vapply(spec$analyses[mains], function(a) a$test %in% whole_study_p_value_tests, logical(1))))
+  main_alpha <- whole_study_main_alpha(spec, sum(mains), correction)
   fits <- list()
   analyses <- lapply(seq_along(spec$analyses), function(i) {
     a <- spec$analyses[[i]]
@@ -515,6 +518,8 @@ whole_study_inputs <- function(spec) {
     mains = vapply(analyses, function(a) a$id, character(1))[mains],
     # A two-group X: power4mome draws it with rbinary_rs() (power4mome_call()),
     # standardised like every variable, with this share in its second group.
+    alpha = alpha,
+    correction = correction,
     x_prob = if (identical(spec$variables$X$type, "binary")) spec$population$x_prob %||% 0.5,
     needs_draws = any(vapply(analyses, function(a) a$test %in% c("indirect", "index_of_mome"), logical(1))),
     ci_draws = spec$options$ci_draws %||% default_ci_draws()
@@ -575,9 +580,14 @@ whole_study_fit <- function(a, spec) {
 #' it would be analysed on its own, so all the analyses' power comes from
 #' the same replications. Under the claim "all", the joint power is the
 #' proportion of replications in which every main analysis is significant;
-#' under "any", in which at least one is (each main test at alpha divided
-#' by the number of main analyses). All of the simulation, model fitting
-#' and testing is power4mome's [power4mome::power4test()].
+#' under "any", in which at least one is. Under "any" and "related" the
+#' main tests are corrected as a group by the spec's `claim_method`:
+#' Holm's, Hochberg's and the false discovery rate are applied by
+#' [stats::p.adjust()] to the main analyses' p-values in each simulated
+#' study when every main analysis has one; otherwise (and for Bonferroni's
+#' and Sidak's methods) each main test is at the strictest level the method
+#' gives one test. All of the simulation, model fitting and testing is
+#' power4mome's [power4mome::power4test()].
 #'
 #' With the goal `sample_size`, it first searches for the smallest n whose
 #' power reaches the goal's `power`, by the same simulation search as
@@ -585,7 +595,7 @@ whole_study_fit <- function(a, spec) {
 #' several n smoothed by a probit curve), and then reports a full run at
 #' that n. What reaches the target depends on the claim: with one main
 #' analysis, its power; under "all", the chance that every main analysis is
-#' significant; under "any", that at least one is; under "each", the power
+#' significant; under "any", that at least one is; under "each" or "related", the power
 #' of every main analysis. A search simulates every analysis at many n, so
 #' it is slow (hours, for mediation): run it on your own computer, with the
 #' script from [export_whole_study_script()].
@@ -683,6 +693,7 @@ run_whole_study <- function(spec) {
       goal = spec$goal,
       claim = spec$claim,
       alpha = spec$alpha,
+      correction = inputs$correction,
       analyses = per_analysis,
       joint = joint,
       sample_size = search,
@@ -742,8 +753,9 @@ whole_study_counts <- function(inputs, n, nrep, seed, cores) {
 # What the sample size search aims for, from the claim: with one main
 # analysis, its power; with several, the joint power under "all" (every
 # main result significant) or "any" (at least one), and under "each" (every
-# main result a separate claim) the power of the weakest main analysis, so
-# that each reaches the target.
+# main result a separate claim) or "related" (separate claims corrected as
+# a group) the power of the weakest main analysis, so that each reaches the
+# target.
 whole_study_criterion <- function(spec, inputs) {
   mains <- inputs$mains
   if (length(mains) == 1) {
@@ -757,7 +769,7 @@ whole_study_criterion <- function(spec, inputs) {
       counts = function(totals) totals[c("joint_all:sig", "joint_all:valid")]),
     any = list(rule = "any", description = "the chance that at least one main analysis is significant",
       counts = function(totals) totals[c("joint_any:sig", "joint_any:valid")]),
-    each = list(rule = "each", description = "the power of each main analysis (the weakest one at each n)",
+    each = , related = list(rule = "each", description = "the power of each main analysis (the weakest one at each n)",
       counts = function(totals) {
         rates <- vapply(mains, function(id) totals[[paste0(id, ":sig")]] / max(1, totals[[paste0(id, ":valid")]]), numeric(1))
         weakest <- mains[which.min(rates)]
@@ -829,10 +841,89 @@ whole_study_batch <- function(inputs, n, nrep, seed) {
     out
   }
   per_test <- unlist(lapply(inputs$analyses, function(a) counts(only(a$id))))
+  if (!is.null(inputs$correction$adjust)) {
+    p <- vapply(inputs$mains, function(id) whole_study_p_values(obj$test_all[[id]], nrep), numeric(nrep))
+    return(whole_study_corrected_counts(per_test, p, inputs, nrep))
+  }
   mains <- only(inputs$mains)
   joint <- if (length(inputs$mains) > 1) {
     c(counts(mains, merge_all_tests = TRUE, collapse = "all_sig"),
       counts(mains, merge_all_tests = TRUE, collapse = "at_least_one_sig"))
+  } else {
+    rep(0, 4)
+  }
+  c(per_test, joint)
+}
+
+# The tests whose p-values power4mome reports (test_parameters() and
+# test_moderation()); the indirect effects are tested by confidence
+# intervals, which give no p-value.
+whole_study_p_value_tests <- c("x_y", "w_y", "x_m", "interaction", "anova_effect")
+
+# How the main analyses are corrected as a group under the claims "related"
+# and "any" (2 December 2026). `claim_method` names the researcher's
+# correction (Bonferroni's when it is absent). Holm's, Hochberg's and the
+# false discovery rate (Benjamini and Hochberg's) are applied as R's
+# p.adjust() applies them, to the main analyses' p-values in each simulated
+# study, when every main analysis has a p-value (`p_values`); then the
+# power shown is the method's own. Bonferroni's and Sidak's methods are
+# single-step, so testing each main analysis at alpha / k, or Sidak's
+# 1 - (1 - alpha)^(1/k), is the method itself. Otherwise (Holm-Sidak, or a
+# stepwise method with an indirect effect among the main analyses) each is
+# tested at the strictest level the method gives one test, and the power
+# shown is the least the method gives (`exact` FALSE).
+whole_study_correction <- function(spec, p_values) {
+  if (!isTRUE(spec$claim %in% c("any", "related"))) return(list(method = NULL, adjust = NULL, exact = TRUE))
+  method <- spec$claim_method %||% "bonferroni"
+  adjust <- c(holm = "holm", hochberg = "hochberg", fdr = "BH")[method]
+  if (!is.na(adjust) && isTRUE(p_values)) return(list(method = method, adjust = unname(adjust), exact = TRUE))
+  list(method = method, adjust = NULL, exact = method %in% c("bonferroni", "sidak"))
+}
+
+# The level each main analysis is tested at: alpha itself when p.adjust()
+# decides (and outside the claims "related" and "any"), otherwise the
+# strictest level the method gives one test.
+whole_study_main_alpha <- function(spec, k, correction) {
+  if (is.null(correction$method) || !is.null(correction$adjust)) return(spec$alpha)
+  if (correction$method %in% c("sidak", "holm_sidak")) 1 - (1 - spec$alpha)^(1 / k) else spec$alpha / k
+}
+
+# Each replication's p-value from a power4mome test's stored results (NA
+# where the replication couldn't be analysed).
+whole_study_p_values <- function(results, nrep) {
+  vapply(seq_len(nrep), function(i) {
+    r <- if (i <= length(results)) results[[i]]
+    p <- tryCatch(r$test$pvalue, error = function(e) NULL)
+    if (is.numeric(p) && length(p) == 1 && !is.na(p)) p else NA_real_
+  }, numeric(1))
+}
+
+# Significance after the correction: the main analyses' p-values in each
+# replication (a row of `p`) adjusted by p.adjust() as a group of k tests
+# and compared with alpha. An analysis that couldn't be analysed counts as
+# a test in the group (n = k), so the others are never corrected less.
+whole_study_adjusted <- function(p, adjust, alpha) {
+  p <- matrix(p, ncol = ncol(p) %||% 1)
+  adjusted <- t(apply(p, 1, function(row) stats::p.adjust(row, method = adjust, n = length(row))))
+  matrix(adjusted <= alpha, nrow = nrow(p))
+}
+
+# The batch's counts (whole_study_batch_template()'s order) with each main
+# analysis's significance replaced by its corrected decision.
+whole_study_corrected_counts <- function(per_test, p, inputs, nrep) {
+  p <- matrix(p, nrow = nrep)
+  sig <- whole_study_adjusted(p, inputs$correction$adjust, inputs$alpha)
+  per_test <- unname(per_test)
+  ids <- vapply(inputs$analyses, function(a) a$id, character(1))
+  for (j in seq_along(inputs$mains)) {
+    i <- match(inputs$mains[[j]], ids)
+    per_test[2 * i - 1] <- sum(sig[, j], na.rm = TRUE)
+    per_test[2 * i] <- sum(!is.na(p[, j]))
+  }
+  complete <- stats::complete.cases(p)
+  joint <- if (length(inputs$mains) > 1) {
+    c(sum(apply(sig[complete, , drop = FALSE], 1, all)), sum(complete),
+      sum(apply(sig[complete, , drop = FALSE], 1, any)), sum(complete))
   } else {
     rep(0, 4)
   }

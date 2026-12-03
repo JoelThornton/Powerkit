@@ -252,9 +252,6 @@ terms_js <- "
       el.setAttribute('data-explanation-ready', '1');
       var summary = el.querySelector(':scope > summary');
       if (summary) summary.setAttribute('aria-expanded', el.open ? 'true' : 'false');
-      el.querySelectorAll('.input-guide').forEach(function(guide) {
-        if (compact && el.open) guide.open = true; else if (reset) guide.open = false;
-      });
     });
     document.querySelectorAll('[data-guidance-describedby]').forEach(function(el) {
       var base = el.getAttribute('data-guidance-describedby').split(' ').filter(Boolean);
@@ -1457,7 +1454,7 @@ plan_form_start <- function(start, id, primary, rule) {
   start <- start %||% list()
   several <- id %in% primary && length(primary) >= 2
   start$claim <- if (several) rule %||% "each" else "one"
-  start$n_tests <- if (several && start$claim %in% c("any", "all")) length(primary)
+  start$n_tests <- if (several && start$claim %in% c("related", "any", "all")) length(primary)
   start$claim_from_plan <- TRUE
   start
 }

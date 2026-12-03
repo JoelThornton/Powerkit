@@ -366,25 +366,100 @@ test_that("a fixed sample size starts the goal at the smallest detectable effect
   expect_setequal(situation(list())$shown_for_goals, c("power", "sensitivity", "justified_alpha"))
 })
 
-test_that("the claim is asked in view, starts at one test, and notes each other claim", {
+test_that("the claim is asked in view, starts with no answer, and notes each other claim", {
   groups <- function(claim = NULL) form_groups(forms, "E2", start = list(claim = claim))
   claim_field <- function(claim = NULL) Filter(function(f) f$id == "claim", form_fields(groups(claim)))[[1]]
-  expect_equal(claim_field()$default, "one")
-  for (claim in c("each", "any", "all")) expect_equal(claim_field(claim)$default, claim, info = claim)
+  # No starting answer (2 December 2026); a plan or a saved record starts
+  # at the claim given then.
+  expect_null(claim_field()$default)
+  expect_true(claim_field()$required)
+  for (claim in c("each", "related", "any", "all")) expect_equal(claim_field(claim)$default, claim, info = claim)
+  expect_match(form_problems(form_fields(groups()), modifyList(form_examples[["E2"]], list(claim = ""))),
+    "How many tests does your conclusion rest on?", fixed = TRUE, all = FALSE)
   expect_equal(form_section(Filter(function(g) identical(g$title, "Your claim"), groups())[[1]]), "study")
   expect_true("n_tests" %in% vapply(form_fields(groups()), `[[`, "", "id"))
   html <- as.character(form_ui(tree, forms, "E2", groups()))
   expect_match(html, "raises each test's target power", fixed = TRUE)
   expect_match(html, "error-statistical view", fixed = TRUE)
-  expect_match(html, "input.f_claim == &#39;any&#39;|input.f_claim == 'any'")
+  expect_match(html, "'related', 'any', 'all'\\].indexOf\\(input.f_claim|&#39;related&#39;, &#39;any&#39;, &#39;all&#39;\\].indexOf\\(input.f_claim")
   fields <- form_fields(groups("any"))
-  values <- c(form_examples[["E2"]], list(claim = "any", n_tests = "4"))
+  values <- modifyList(form_examples[["E2"]], list(claim = "any", n_tests = "4", claim_method = "holm"))
   expect_length(form_problems(fields, values), 0)
   expect_equal(build_spec(forms, "E2", fields, values)$target_test$alpha, 0.05 / 4)
-  expect_match(form_problems(fields, c(form_examples[["E2"]], list(claim = "any"))), "Number of tests", fixed = TRUE, all = FALSE)
+  expect_match(form_problems(fields, modifyList(form_examples[["E2"]], list(claim = "any"))), "Number of tests", fixed = TRUE, all = FALSE)
+  # The method is optional: left blank, Bonferroni's level, said as such.
+  expect_length(form_problems(fields, modifyList(values, list(claim_method = NULL))), 0)
+  expect_match(claim_result_note(modifyList(values, list(claim_method = NULL)), 0.0125), "Bonferroni's level, as no method was named", fixed = TRUE)
+  expect_length(form_problems(fields, modifyList(values, list(claim = "all", claim_method = NULL, all_dependence = "unknown"))), 0)
   # Back to one test: a number typed earlier is ignored.
   expect_equal(build_spec(forms, "E2", fields, modifyList(values, list(claim = "one")))$target_test$alpha, 0.05)
-  expect_match(claim_result_note(values, 0.0125), "0.05 divided by 4 (Bonferroni): 0.0125", fixed = TRUE)
+  note <- claim_result_note(values, 0.0125)
+  expect_match(note, "corrected with Holm's step-down method", fixed = TRUE)
+  expect_match(note, "0.05 divided by 4 = 0.0125 (Bonferroni)", fixed = TRUE)
+  expect_match(note, "at least what is shown", fixed = TRUE)
+  expect_match(note, "compare them with 0.05, not with 0.0125", fixed = TRUE)
+})
+
+test_that("each correction method is planned at the strictest level it gives one test", {
+  # Bonferroni's, Holm's, Hochberg's and the false discovery rate reject any
+  # p-value at or below alpha / k; Sidak's and Holm-Sidak's at Sidak's level.
+  for (m in c("bonferroni", "holm", "hochberg", "fdr")) expect_equal(claim_method_alpha(0.05, 6, m), 0.05 / 6, info = m)
+  for (m in c("sidak", "holm_sidak")) expect_equal(claim_method_alpha(0.05, 6, m), 1 - 0.95^(1 / 6), info = m)
+  expect_gt(claim_method_alpha(0.05, 6, "sidak"), 0.05 / 6)
+  # Records without a method were planned with Bonferroni's.
+  expect_equal(claim_method_alpha(0.05, 6, NULL), 0.05 / 6)
+  fields <- form_fields(form_groups(forms, "E2", start = list(claim = "related")))
+  values <- modifyList(form_examples[["E2"]], list(claim = "related", n_tests = "6", claim_method = "sidak"))
+  spec <- build_spec(forms, "E2", fields, values)
+  expect_equal(spec$target_test$alpha, 1 - 0.95^(1 / 6))
+  expect_match(claim_result_note(values, spec$target_test$alpha), "1 - (1 - 0.05)^(1/6) = 0.00851", fixed = TRUE)
+  expect_no_match(claim_result_note(values, spec$target_test$alpha), "at least what is shown", fixed = TRUE)
+  text <- writeup_claim(values, spec)
+  expect_match(text, "corrected as a group with \u0160id\u00e1k's method", fixed = TRUE)
+  expect_match(writeup_claim(modifyList(values, list(claim_method = "holm")), spec), "power under the method is at least the power reported", fixed = TRUE)
+  # The false discovery rate is labelled as a different error.
+  expect_match(claim_method_notes$fdr, "not the chance of any false positive", fixed = TRUE)
+  # Recommended by purpose: Holm's for confirmatory tests, the false
+  # discovery rate for exploratory ones; adjusted p-values are the same
+  # correction as a lowered level.
+  expect_match(claim_method_choices$holm, "recommended for confirmatory tests", fixed = TRUE)
+  expect_match(claim_method_choices$fdr, "recommended for exploratory tests", fixed = TRUE)
+  method <- Filter(function(f) f$id == "claim_method", form_fields(form_groups(forms, "E2", start = list(claim = "related"))))[[1]]
+  expect_match(method$help, "the same correction written two ways", fixed = TRUE)
+  expect_null(method$default)
+  expect_match(claim_result_note(modifyList(values, list(claim_method = "holm")), 0.05 / 6), "may be larger than the method needs when several of the effects are real", fixed = TRUE)
+})
+
+test_that("a level already divided by the number of tests is flagged, and the hints no longer suggest it", {
+  expect_match(claim_double_correction(list(claim = "related", n_tests = "6", alpha = "0.0083")), "already divided by the 6 tests", fixed = TRUE)
+  expect_match(claim_double_correction(list(claim = "any", n_tests = "5", alpha = "0.01")), "already divided", fixed = TRUE)
+  expect_null(claim_double_correction(list(claim = "related", n_tests = "6", alpha = "0.05")))
+  expect_null(claim_double_correction(list(claim = "all", n_tests = "6", alpha = "0.0083")))
+  expect_null(claim_double_correction(list(claim = "one", alpha = "0.0083")))
+  alpha <- Filter(function(f) f$id == "alpha", form_fields(form_groups(forms, "E2")))[[1]]
+  expect_no_match(alpha$prompt, "fit a study that runs many tests", fixed = TRUE)
+  expect_match(alpha$prompt, "Enter the level for the whole set", fixed = TRUE)
+  expect_match(paste(plan_questions(list(claim = "related", n_tests = "6", alpha = "0.0083", alpha_reason = "x", just_source = "x"),
+    list(goal_type = "power")), collapse = " "), "corrected twice", fixed = TRUE)
+})
+
+test_that("the R script says how the claim adjusted alpha or the target power", {
+  file <- tempfile(fileext = ".R")
+  writeLines(c("# header", "alpha <- 0.0125 # significance level", "target_power <- 0.8"), file)
+  annotate_claim_script(file, list(claim = "any", n_tests = "4", alpha = "0.05", claim_method = "holm"), list(target_test = list(alpha = 0.0125), goal = list(power = 0.8)))
+  lines <- readLines(file, encoding = "UTF-8")
+  expect_match(lines[2], "corrected with Holm's step-down method: alpha below is 0.05 divided by 4 = 0.0125", fixed = TRUE)
+  expect_equal(lines[3], "alpha <- 0.0125 # significance level")
+  # One test: the script is left as it is.
+  writeLines(c("alpha <- 0.05"), file)
+  annotate_claim_script(file, list(claim = "one", alpha = "0.05"), list(target_test = list(alpha = 0.05)))
+  expect_equal(readLines(file), "alpha <- 0.05")
+})
+
+test_that("factorial ANOVA screens explain that the ANOVA reports several F tests", {
+  claim_help <- function(ep) Filter(function(f) f$id == "claim", form_fields(form_groups(forms, ep)))[[1]]$help
+  for (ep in c("E7", "E21")) expect_match(claim_help(ep), "A factorial ANOVA reports several F tests", fixed = TRUE, info = ep)
+  expect_no_match(claim_help("E2"), "factorial ANOVA", fixed = TRUE)
 })
 
 test_that("the t-tests and the correlation need no effect size for the smallest detectable effect", {
@@ -1296,6 +1371,20 @@ test_that("a field's guide doesn't repeat the field's own help as its meaning", 
   expect_match(guide, "<dt>Example</dt>", fixed = TRUE)
 })
 
+test_that("an info button shows its explanation straight away, never another closed fold", {
+  # Pressing a field's or a box's info button used to open only a second
+  # closed line ("What this means and where to find it") to press again.
+  skip_if_not_installed("xml2")
+  for (ep in form_ids) {
+    html <- as.character(form_ui(tree, forms, ep, form_groups(forms, ep)))
+    doc <- xml2::read_html(html)
+    nested <- xml2::xml_find_all(doc, "//details[contains(concat(' ', normalize-space(@class), ' '), ' explanation-help ')]//details")
+    expect_length(nested, 0)
+  }
+  d <- Filter(function(f) identical(f$id, "d"), fields_for("E2"))[[1]]
+  expect_no_match(as.character(input_guide_ui(d)), "<details", fixed = TRUE)
+})
+
 test_that("with explanations off, a form box's one info button opens its fields' explanations", {
   # The corner button covers field and box explanations, and the per-field
   # buttons inside such a box are hidden.
@@ -1395,4 +1484,26 @@ test_that("the effect-size route is offered only where the engine takes it, and 
     ids <- vapply(form_fields(form_groups(forms, ep)), `[[`, "", "id")
     expect_false(anyDuplicated(ids) > 0, label = ep)
   }
+})
+
+test_that("a names box puts each factor with its levels on one row", {
+  html <- as.character(form_ui(tree, forms, "E8", form_groups(forms, "E8")))
+  doc <- xml2::read_html(html)
+  rows <- xml2::xml_find_all(doc, "//div[@class='names-row']")
+  ids <- lapply(rows, function(r) xml2::xml_attr(xml2::xml_find_all(r, ".//input"), "id"))
+  expect_true(list(c("f_A_label", "f_A_level1", "f_A_level2")) %in% ids)
+  expect_true(list(c("f_B_label", "f_B_level1", "f_B_level2")) %in% ids)
+  expect_true(list("f_Y_label") %in% ids)
+  # Names without levels share one row.
+  doc <- xml2::read_html(as.character(form_ui(tree, forms, "E10", form_groups(forms, "E10"))))
+  expect_length(xml2::xml_find_all(doc, "//div[@class='names-row']"), 1)
+})
+
+test_that("the sources and alternatives panel has one part for each job, in plain words", {
+  f <- list(scenario_fields = list(list(id = "d", type = "number", label = "Effect", path = "effect.d")))
+  html <- as.character(scenario_library_ui(f, ""))
+  expect_match(html, "Where a number comes from", fixed = TRUE)
+  expect_match(html, "Compare other plausible values", fixed = TRUE)
+  expect_match(html, ">Reported in a study</option>", fixed = TRUE)
+  expect_no_match(html, "input status/source", fixed = TRUE)
 })

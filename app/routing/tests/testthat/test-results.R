@@ -733,7 +733,7 @@ test_that("the write-up says when no reasoning was recorded, and words the fixed
   expect_match(w[["short"]], "fixed by resource constraints at 80 participants", fixed = TRUE)
   expect_match(w[["short"]], sprintf("r = %s", format(round(calc$result$sensitivity$effect, 3), nsmall = 2)), fixed = TRUE)
   expect_match(w[["short"]], "No effect size was chosen in advance", fixed = TRUE)
-  expect_match(w[["short"]], "divided by 2 (Bonferroni), giving \u03b1 = .025", fixed = TRUE)
+  expect_match(w[["short"]], "alpha divided by 2 (Bonferroni's level), giving \u03b1 = .025", fixed = TRUE)
 })
 
 test_that("the write-up gives the reasons for a changed alpha or a one-sided test", {
@@ -3688,7 +3688,7 @@ test_that("Cochran's Q has its own card (E78): one yes/no answer per condition, 
 test_that("the Bayes factor for R-squared (E24) builds a BayesFactor spec and words the result as evidence", {
   fields <- form_fields(form_groups(forms, "E24"))
   values <- list(Y_label = "Wellbeing score", question = "r2_zero", r2_test = "bayes_factor", evidence_threshold = "10", prior_scale = "0.354",
-    predictor_model = "random",
+    predictor_model = "random", claim = "one",
     r2_given = "r2", r2 = "0.1", predictors = "3", goal = "power", n = "150", just_type = "smallest_effect_of_interest", just_source = "Example only")
   applies <- Filter(function(f) field_applies(f, values), fields)
   expect_false("alpha" %in% vapply(applies, function(f) f$id, ""))

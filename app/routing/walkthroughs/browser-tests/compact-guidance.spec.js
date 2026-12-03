@@ -45,7 +45,7 @@ for (const width of [1100, 375, 320]) test(`compact guidance is optional, access
   await help.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#f_power_help')).toBeVisible();
-  await expect(page.locator('#f_power_info .input-guide')).toHaveAttribute('open', '');
+  await expect(page.locator('#f_power_info .input-guide')).toBeVisible();
   await expect(page.locator('#f_power')).toHaveAttribute('aria-describedby', /f_power_help/);
   await page.keyboard.press('Enter');
   await expect(page.locator('#f_power_help')).toBeHidden();
@@ -74,7 +74,7 @@ for (const width of [1100, 375, 320]) test(`compact guidance is optional, access
 
 test('compact results keep the answer, its plain reading and the analysis visible', async ({ page }) => {
   await open(page);
-  for (const [id, value] of Object.entries({ power: '0.9', d: '0.4', alpha: '0.05', alternative: 'two_sided',
+  for (const [id, value] of Object.entries({ power: '0.9', d: '0.4', alpha: '0.05', alternative: 'two_sided', claim: 'one',
     just_type: 'smallest_effect_of_interest', just_source: 'Fictional compact-mode check.' })) await put(page, id, value);
   await page.locator('#explanations_on').uncheck();
   await page.locator('#form_check').click();

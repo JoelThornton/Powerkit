@@ -179,3 +179,14 @@ test_that("the plan checker's questions follow what the plan states", {
   expect_match(q(claim = "all"), "every one of several tests", fixed = TRUE)
   expect_match(q(just_type = "prior_study", just_adjustment = "halved"), "adjusted as follows: “halved”", fixed = TRUE)
 })
+
+test_that("a record saved before the claim question had no starting answer opens as one test", {
+  # 2 December 2026: the question starts with no answer; a single analysis
+  # saved earlier without a claim meant one test, and a corrected claim
+  # without a method meant Bonferroni's.
+  expect_identical(legacy_claim_values(list(d = "0.5"), fill_claim = TRUE)$claim, "one")
+  expect_null(legacy_claim_values(list(d = "0.5"), start = list(claim = "all"), fill_claim = TRUE)$claim)
+  expect_null(legacy_claim_values(list(d = "0.5"))$claim)
+  expect_identical(legacy_claim_values(list(claim = "any", n_tests = "3"))$claim_method, "bonferroni")
+  expect_null(legacy_claim_values(list(claim = "all", n_tests = "3"))$claim_method)
+})

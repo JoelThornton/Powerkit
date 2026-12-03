@@ -37,9 +37,14 @@ analysed with every planned analysis, each fitted with its own model as
 it would be analysed on its own, so all the analyses' power comes from
 the same replications. Under the claim "all", the joint power is the
 proportion of replications in which every main analysis is significant;
-under "any", in which at least one is (each main test at alpha divided
-by the number of main analyses). All of the simulation, model fitting
-and testing is power4mome's \code{\link[power4mome:power4test]{power4mome::power4test()}}.
+under "any", in which at least one is. Under "any" and "related" the
+main tests are corrected as a group by the spec's \code{claim_method}:
+Holm's, Hochberg's and the false discovery rate are applied by
+\code{\link[stats:p.adjust]{stats::p.adjust()}} to the main analyses' p-values in each simulated
+study when every main analysis has one; otherwise (and for Bonferroni's
+and Sidak's methods) each main test is at the strictest level the method
+gives one test. All of the simulation, model fitting and testing is
+power4mome's \code{\link[power4mome:power4test]{power4mome::power4test()}}.
 }
 \details{
 With the goal \code{sample_size}, it first searches for the smallest n whose
@@ -48,7 +53,7 @@ power reaches the goal's \code{power}, by the same simulation search as
 several n smoothed by a probit curve), and then reports a full run at
 that n. What reaches the target depends on the claim: with one main
 analysis, its power; under "all", the chance that every main analysis is
-significant; under "any", that at least one is; under "each", the power
+significant; under "any", that at least one is; under "each" or "related", the power
 of every main analysis. A search simulates every analysis at many n, so
 it is slow (hours, for mediation): run it on your own computer, with the
 script from \code{\link[=export_whole_study_script]{export_whole_study_script()}}.

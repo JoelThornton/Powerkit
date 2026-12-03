@@ -1,7 +1,9 @@
 # Valid example values for each input screen (the engine's example specs in
 # engine/inst/specs/, where there is one), used by test-forms.R.
+# Every example rests on one test: "How many tests does your conclusion
+# rest on?" has no starting answer (2 December 2026).
 closing_ok <- list(goal = "sample_size", power = "0.8", alpha = "0.05",
-  just_type = "smallest_effect_of_interest", just_source = "Example only")
+  just_type = "smallest_effect_of_interest", just_source = "Example only", claim = "one")
 
 form_examples <- list(
   E1 = c(list(Y_label = "Change in wellbeing", d = "0.3", method = "t_test", alternative = "two_sided"), closing_ok),
@@ -157,7 +159,7 @@ form_examples_rank <- list(
 
 # E23 with two crossed factors (a two-way ANCOVA): the same screen, another
 # template.
-form_example_ancova_two <- modifyList(form_examples$E23, list(
+form_example_ancova_two <- modifyList(form_examples$E23, list(claim = "one",
   factors = "factorial_ancova", A_levels = "Control, Mindfulness",
   B_label = "Delivery", B_levels = "In person, Online, App",
   cell_means = "20, 20, 20\n16, 17, 18", effect = "interaction"
@@ -328,9 +330,18 @@ route_start_screens <- local({
     c(intersect(names(route_starts), s[grepl("(^|\\.)id$", names(s))]), if (isTRUE(form$correlation_route)) "paths_given")
   })
 })
+# "How many tests does your conclusion rest on?" has no starting answer
+# (2 December 2026): the examples rest on one test, on every screen that
+# asks it (all but the precision and criteria screens).
+claim_screens <- local({
+  path <- if (exists("routing") && is.character(routing)) file.path(routing, "forms.yaml") else file.path("..", "..", "forms.yaml")
+  y <- yaml::read_yaml(path)
+  names(Filter(function(form) !isTRUE(form$precision) && !isTRUE(form$criteria), y$forms))
+})
 with_route_starts <- function(examples) {
   for (ep in names(examples)) {
     for (id in route_start_screens[[ep]]) if (is.null(examples[[ep]][[id]])) examples[[ep]][[id]] <- route_starts[[id]]
+    if (ep %in% claim_screens && is.null(examples[[ep]]$claim)) examples[[ep]]$claim <- "one"
   }
   examples
 }
