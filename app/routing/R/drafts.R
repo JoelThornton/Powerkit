@@ -41,7 +41,7 @@ restore_draft <- function(record, tree, forms) {
     values[id] <- list(if (is.null(x) || !length(x) || anyNA(x)) "" else as.character(x))
   }
   route$form_values <- values
-  restored <- tryCatch(restore_from_project(route, tree, forms), error = function(e) bad)
+  restored <- tryCatch(restore_from_project(route, tree, forms, fill_claim = FALSE), error = function(e) bad)
   if (is.character(restored)) return(restored)
   fields <- tryCatch(form_fields(form_groups(forms, restored$endpoint, restored$form_k, restored$start)), error = function(e) NULL)
   if (is.null(fields)) return(bad)

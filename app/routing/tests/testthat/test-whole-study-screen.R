@@ -161,6 +161,48 @@ test_that("the spec is built from the screen's values, and problems are named in
   expect_match(paste(whole_study_check(built$spec), collapse = " "), "impossible together", fixed = TRUE)
 })
 
+test_that("a corrected claim asks for the method and says how the main analyses were corrected", {
+  # The method is optional (2 December 2026): blank is Bonferroni's.
+  expect_null(whole_study_method_field("each"))
+  field <- as.character(whole_study_method_field("related", "holm"))
+  expect_match(field, "ws_claim_method", fixed = TRUE)
+  expect_match(field, "Not named (planned with Bonferroni", fixed = TRUE)
+  expect_match(field, '<option value="holm" selected>', fixed = TRUE)
+  expect_null(whole_study_claim_method("all", "holm"))
+  expect_null(whole_study_claim_method("related", ""))
+  expect_identical(whole_study_claim_method("any", "fdr"), "fdr")
+  # The plan's own method is the screen's until one is chosen here.
+  plan_values <- list(compare = list(claim_method = "holm"), moderation = list(claim_method = "holm"))
+  expect_identical(whole_study_with_plan_method(list(), plan_values)$claim_method, "holm")
+  expect_identical(whole_study_with_plan_method(list(claim_method = ""), plan_values)$claim_method, "")
+  expect_null(whole_study_plan_method(list(a = list(claim_method = "holm"), b = list(claim_method = "fdr"))))
+
+  analyses <- data.frame(label = c("A", "B"), role = c("main", "main"), alpha = c(0.05, 0.05), power = c(0.8, 0.7))
+  holm <- list(claim = "related", analyses = analyses, correction = list(method = "holm", adjust = "holm", exact = TRUE))
+  expect_match(whole_study_correction_words(holm), "p-values were corrected with Holm's step-down method", fixed = TRUE)
+  expect_match(whole_study_correction_methods(holm), "corrected by Holm's step-down method (R's p.adjust())", fixed = TRUE)
+  expect_identical(whole_study_alpha_cell(holm, 1), "0.05, after Holm's")
+  bound <- list(claim = "any", analyses = transform(analyses, alpha = 0.025),
+    correction = list(method = "fdr", adjust = NULL, exact = FALSE))
+  expect_match(whole_study_correction_words(bound), "the least each will have (an indirect effect", fixed = TRUE)
+  expect_identical(whole_study_alpha_cell(bound, 1), "0.025")
+  # A result from before methods were named reads as Bonferroni's.
+  old <- list(claim = "related", analyses = transform(analyses, alpha = 0.025))
+  expect_match(whole_study_correction_words(old), "alpha divided by 2 (Bonferroni's level), as Bonferroni's method does", fixed = TRUE)
+  expect_identical(whole_study_correction_methods(old), " divided by the number of main analyses (Bonferroni)")
+
+  params_of <- engine_function("whole_study_parameters")
+  skip_if(is.null(params_of), "engine not available")
+  plan <- whole_study_plan(tree, ws_answers, c("compare", "moderation"), c("compare", "moderation"), list())
+  skeleton <- whole_study_skeleton(plan, whole_study_labels(plan$roles, list()))
+  values <- list("X->Y" = "0.2", "W->Y" = "-0.1", "XW->Y" = "-0.15", "X<->W" = "-0.2", n = "150", alpha = "0.05",
+    nrep = "200", seed = "1", claim_method = "hochberg")
+  built <- whole_study_spec(skeleton, params_of(skeleton), values, "related")
+  expect_identical(built$spec$claim_method, "hochberg")
+  expect_length(whole_study_check(built$spec), 0)
+  expect_null(whole_study_spec(skeleton, params_of(skeleton), values, "all")$spec$claim_method)
+})
+
 test_that("the result shows each analysis, the joint power for the claim, the implied values and the methods", {
   run <- engine_function("run_whole_study")
   skip_if(is.null(run), "engine not available")

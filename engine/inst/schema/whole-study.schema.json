@@ -105,8 +105,12 @@
       }
     },
     "claim": {
-      "description": "How the main analyses support the study's claim. each: every main result is a separate claim, each tested at alpha. all: the claim needs every main result to be significant, each tested at alpha (joint power is the chance that all are). any: any one significant main result supports the claim, each main test at alpha divided by the number of main analyses (Bonferroni; joint power is the chance that at least one is).",
-      "enum": ["each", "all", "any"]
+      "description": "How the main analyses support the study's claim. each: every main result is a separate claim, each tested at alpha. all: the claim needs every main result to be significant, each tested at alpha (joint power is the chance that all are). any: any one significant main result supports the claim, the main tests corrected as a group by 'claim_method' (Bonferroni's by default: each at alpha divided by the number of main analyses; joint power is the chance that at least one is). related: every main result is a separate claim, and the claims are corrected as a group, by 'claim_method' (Bonferroni's by default: each main test at alpha divided by the number of main analyses).",
+      "enum": ["each", "all", "any", "related"]
+    },
+    "claim_method": {
+      "description": "Under the claims 'related' and 'any': the correction the main analyses are corrected with as a group (default bonferroni). holm, hochberg and fdr (Benjamini and Hochberg's false discovery rate) are applied by R's p.adjust() to the main analyses' p-values in each simulated study when every main analysis has a p-value, so the power is the method's own; with an indirect effect among them (tested by a confidence interval), each is tested at alpha divided by the number of main analyses, the least power the method gives. bonferroni and sidak test each at alpha / k or 1 - (1 - alpha)^(1/k); holm_sidak at the latter, the least power it gives.",
+      "enum": ["bonferroni", "holm", "hochberg", "fdr", "sidak", "holm_sidak"]
     },
     "alpha": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
     "effect_justification": {

@@ -33,6 +33,8 @@ async function tPlan(page) {
   await setValue(page, 'just_type', 'smallest_effect_of_interest');
   await setValue(page, 'just_source', 'A justified planning scenario for browser regression checks.');
   await setValue(page, 'research_question', 'Does training improve recall?');
+  // How many tests the conclusion rests on starts unchosen (2 December 2026).
+  await setValue(page, 'claim', 'one');
 }
 async function calculate(page) {
   await page.locator('#form_check').click();

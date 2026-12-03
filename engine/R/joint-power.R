@@ -73,7 +73,6 @@ joint_power <- function(specs, rho, n, seed = 1L, tnum = 10000L) {
   problem <- joint_power_problem(specs)
   if (!is.null(problem)) abort_run(problem)
   first <- specs[[1]]
-  pop <- first$population
   if (!is.numeric(n) || length(n) != 1 || is.na(n) || n < 4) {
     abort_run("The sample size should be a whole number of at least 4.")
   }
@@ -92,24 +91,7 @@ joint_power <- function(specs, rho, n, seed = 1L, tnum = 10000L) {
     numCovar.1 = 0, R2.1 = 0,
     rho = rho, rho.matrix = signed$rho_matrix, tnum = tnum
   )
-  if (identical(first$template, "independent_t")) {
-    ratio <- allocation_ratio(first)
-    args <- c(args, list(d_m = "d1.1_m1c", nbar = n, J = 1, Tbar = ratio / (1 + ratio)))
-  } else {
-    groups <- n / pop$cluster_size
-    if (abs(groups - round(groups)) > 1e-8) {
-      abort_run(sprintf("For a %s trial, the sample size should be a whole number of groups of %s.",
-        if (identical(first$template, "multisite")) "multisite" else "cluster-randomised", pop$cluster_size))
-    }
-    args <- c(args, if (identical(first$template, "multisite")) {
-      joint_power_multisite_args(pop, round(groups), args$MDES)
-    } else {
-      list(d_m = "d2.2_m2rc", nbar = pop$cluster_size, J = round(groups), Tbar = 0.5,
-        numCovar.2 = 0, R2.2 = 0, ICC.2 = pop$icc)
-    })
-    args$MDES <- args$MDES * (args$mdes_scale %||% 1)
-    args$mdes_scale <- NULL
-  }
+  args <- pump_design_args(first, n, args)
   out <- with_seed(seed, suppressMessages(do.call(PUMP::pump_power, args)))
   table <- as.data.frame(out)
   none <- table[table$MTP == "None", , drop = FALSE]
@@ -173,6 +155,33 @@ joint_power_multisite_args <- function(pop, groups, mdes) {
     ICC.2 = icc2, omega.2 = 4 * icc1 / (1 - icc1) / icc2,
     mdes_scale = 1 / sqrt((1 - icc1) * (1 - (pop$baseline_r2_within %||% 0)))
   )
+}
+
+# PUMP's design arguments for the spec's design at a total of n people
+# (n NULL: left out, for pump_sample() to find), added to `args`, with the
+# effect sizes in args$MDES rescaled as the design needs (see
+# joint_power()). Shared by joint_power() and corrected_power().
+pump_design_args <- function(spec, n, args) {
+  pop <- spec$population
+  if (identical(spec$template, "independent_t")) {
+    ratio <- allocation_ratio(spec)
+    return(c(args, list(d_m = "d1.1_m1c", nbar = n, J = 1, Tbar = ratio / (1 + ratio))))
+  }
+  groups <- if (!is.null(n)) n / pop$cluster_size
+  if (!is.null(groups) && abs(groups - round(groups)) > 1e-8) {
+    abort_run(sprintf("For a %s trial, the sample size should be a whole number of groups of %s.",
+      if (identical(spec$template, "multisite")) "multisite" else "cluster-randomised", pop$cluster_size))
+  }
+  groups <- if (!is.null(groups)) round(groups)
+  args <- c(args, if (identical(spec$template, "multisite")) {
+    joint_power_multisite_args(pop, groups, args$MDES)
+  } else {
+    list(d_m = "d2.2_m2rc", nbar = pop$cluster_size, J = groups, Tbar = 0.5,
+      numCovar.2 = 0, R2.2 = 0, ICC.2 = pop$icc)
+  })
+  args$MDES <- args$MDES * (args$mdes_scale %||% 1)
+  args$mdes_scale <- NULL
+  args
 }
 
 # NULL when joint_power() can calculate for these specs, otherwise why not

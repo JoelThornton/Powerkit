@@ -1733,7 +1733,7 @@ forms:
           - {id: p_adjust, label: "Adjustment for the number of comparisons", type: select, path: target_test.p_adjust, required: true,
              shown_if: {field: conditions_test, is: pairwise},
              choices: {holm: "Holm's method (recommended if you correct: never less power than Bonferroni's)", bonferroni: "Bonferroni's method", none: "None: each comparison is its own claim"},
-             help: "Whether to correct depends on your claim: correct if the comparisons together support one conclusion, so that a false positive in any of them counts; choose none if each comparison is its own claim. If you correct, Holm's method controls the same error as Bonferroni's and never has less power."}
+             help: "Whether to correct depends on your claim: correct if the comparisons together support one conclusion, so that a false positive in any of them counts; choose none if each comparison is its own claim. If you correct, Holm's method controls the same error as Bonferroni's and never has less power. This adjustment already covers the pairs, so don't count them again under \u201cHow many tests does your conclusion rest on?\u201d."}
 
   # The same people measured more than once with a count or yes/no outcome
   # (simr; Spower with glmer.nb() for a negative binomial count), 14
@@ -2635,7 +2635,7 @@ forms:
           - {id: p_adjust, label: "Adjustment for the number of comparisons", type: select, path: target_test.p_adjust, required: true,
              shown_if: {field: test_version, is_one_of: [t_test, mann_whitney, dunn]},
              choices: {holm: "Holm's method (recommended if you correct: never less power than Bonferroni's)", bonferroni: "Bonferroni's method", none: "None: each comparison is its own claim"},
-             help: "Whether to correct depends on your claim: correct if the comparisons together support one conclusion, so that a false positive in any of them counts; choose none if each comparison is its own claim. If you correct, Holm's method controls the same error as Bonferroni's and never has less power."}
+             help: "Whether to correct depends on your claim: correct if the comparisons together support one conclusion, so that a false positive in any of them counts; choose none if each comparison is its own claim. If you correct, Holm's method controls the same error as Bonferroni's and never has less power. This adjustment already covers the pairs, so don't count them again under \u201cHow many tests does your conclusion rest on?\u201d."}
           - {id: score_shape, label: "The shape of the scores in each group", type: select, path: population.score_shape, required: true,
              shown_if: {field: test_version, is_one_of: [kruskal_wallis, mann_whitney, dunn]},
              choices: {normal: "Roughly normal (bell-shaped)", skewed: "Skewed: bunched at one end, with a long tail at the other", heavy_tailed: "Heavy-tailed: more extreme scores than a bell curve, in both directions"},
@@ -2744,7 +2744,7 @@ forms:
           - {id: p_adjust, label: "Adjustment for the number of comparisons", type: select, path: target_test.p_adjust, required: true,
              shown_if: {field: test_version, is_one_of: [t_test, wilcoxon_signed_rank, conover]},
              choices: {holm: "Holm's method (recommended if you correct: never less power than Bonferroni's)", bonferroni: "Bonferroni's method", none: "None: each comparison is its own claim"},
-             help: "Whether to correct depends on your claim: correct if the comparisons together support one conclusion, so that a false positive in any of them counts; choose none if each comparison is its own claim. If you correct, Holm's method controls the same error as Bonferroni's and never has less power."}
+             help: "Whether to correct depends on your claim: correct if the comparisons together support one conclusion, so that a false positive in any of them counts; choose none if each comparison is its own claim. If you correct, Holm's method controls the same error as Bonferroni's and never has less power. This adjustment already covers the pairs, so don't count them again under \u201cHow many tests does your conclusion rest on?\u201d."}
     extra:
       - {id: method, label: "Method", type: select, path: options.method, required: true,
          shown_if: [{field: test_version, is: anova_f}, {any: [{field: spread, is_not: differ}, {field: correction, is: none}]}],

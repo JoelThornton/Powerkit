@@ -124,7 +124,9 @@ test_that("every refs.bib entry is copied from citation() or a DOI verified with
   # Crossref and PubMed records (17 November 2026), and BUCSS's two method
   # papers, from their Crossref records (18 November 2026), and Schmidt and
   # Hunter on measurement error, from its Crossref record (19 November 2026),
-  # and TOSTER's method paper, matching citation("TOSTER") (21 November 2026).
+  # and TOSTER's method paper, matching citation("TOSTER") (21 November 2026),
+  # and Benjamini and Hochberg's false discovery rate paper, from its
+  # Crossref record (2 December 2026).
   expect_equal(
     vapply(names(entries), function(k) refs_entry_source(k, entries[[k]]), character(1)),
     c(
@@ -135,6 +137,7 @@ test_that("every refs.bib entry is copied from citation() or a DOI verified with
       Karhulahti2025_prereplication = "verified",
       Rubin2022_twosided = "verified", Rubin2024_typeI = "verified",
       FrancisThunell2021_reversing = "verified", Mayo2018_severe = "verified",
+      BenjaminiHochberg1995_fdr = "verified", Hochberg1988_stepup = "verified",
       Perugini2014_safeguard = "verified", Lakens2013_effectsizes = "verified", semPower_method = "verified",
       bfpwr_method = "citation", presize_method = "citation", Brysbaert2018_mixed = "verified",
       Tein2013_lpa = "verified", Nylund2007_classes = "verified",

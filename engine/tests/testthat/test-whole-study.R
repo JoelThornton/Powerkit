@@ -188,6 +188,61 @@ test_that("a whole-study run reports each analysis, the joint power and its prov
   expect_gte(any$joint$power, max(any$analyses$power))
 })
 
+test_that("separate claims corrected as a group test each main analysis at alpha / k", {
+  # The claim "related" (2 December 2026): Bonferroni's level, as under
+  # "any", with the search aiming at each main analysis, as under "each".
+  related <- run_whole_study(regression_study(claim = "related", nrep = 100, seed = 11))
+  expect_identical(related$claim, "related")
+  expect_equal(related$analyses$alpha, c(0.025, 0.025))
+  spec <- regression_study(claim = "related")
+  expect_s3_class(validate_whole_study(spec), "powerkit_whole_study")
+  expect_identical(whole_study_criterion(spec, whole_study_inputs(spec))$rule, "each")
+})
+
+test_that("a stepwise correction is applied to the main analyses' p-values", {
+  # Holm's, Hochberg's and the false discovery rate are applied by
+  # p.adjust() in each simulated study (2 December 2026), so in the same
+  # simulated studies every main analysis Bonferroni's level finds, Holm's
+  # finds too.
+  bonferroni <- run_whole_study(regression_study(claim = "related", nrep = 100, seed = 11))
+  spec <- regression_study(claim = "related", nrep = 100, seed = 11)
+  spec$claim_method <- "holm"
+  holm <- run_whole_study(spec)
+  expect_identical(holm$correction$method, "holm")
+  expect_identical(holm$correction$adjust, "holm")
+  expect_equal(holm$analyses$alpha, c(0.05, 0.05))
+  expect_true(all(holm$analyses$power >= bonferroni$analyses$power))
+  expect_gt(sum(holm$analyses$power), sum(bonferroni$analyses$power))
+  expect_identical(bonferroni$correction$method, "bonferroni")
+  expect_null(bonferroni$correction$adjust)
+  expect_s3_class(validate_whole_study(spec), "powerkit_whole_study")
+})
+
+test_that("the correction's decisions are p.adjust()'s, with a missing analysis counted in the group", {
+  p <- rbind(c(0.01, 0.04), c(0.03, 0.2), c(NA, 0.03), c(0.001, 0.002))
+  expect_identical(whole_study_adjusted(p, "holm", 0.05),
+    rbind(c(TRUE, TRUE), c(FALSE, FALSE), c(NA, FALSE), c(TRUE, TRUE)))
+  expect_identical(whole_study_adjusted(p, "BH", 0.05)[1:2, ], rbind(c(TRUE, TRUE), c(FALSE, FALSE)))
+  # Hochberg's step-up finds both in the first row only if the larger is
+  # below alpha: 0.04 < 0.05.
+  expect_identical(whole_study_adjusted(p[1, , drop = FALSE], "hochberg", 0.05), matrix(c(TRUE, TRUE), 1))
+})
+
+test_that("with an indirect effect among the main analyses a stepwise method is planned at its strictest level", {
+  spec <- list(claim = "related", claim_method = "holm", alpha = 0.05)
+  correction <- whole_study_correction(spec, p_values = FALSE)
+  expect_null(correction$adjust)
+  expect_false(correction$exact)
+  expect_equal(whole_study_main_alpha(spec, 2, correction), 0.025)
+  spec$claim_method <- "holm_sidak"
+  correction <- whole_study_correction(spec, p_values = TRUE)
+  expect_false(correction$exact)
+  expect_equal(whole_study_main_alpha(spec, 2, correction), 1 - 0.95^(1 / 2))
+  spec$claim_method <- "sidak"
+  expect_true(whole_study_correction(spec, TRUE)$exact)
+  expect_null(whole_study_correction(list(claim = "all", alpha = 0.05), TRUE)$method)
+})
+
 test_that("the goal is either the power at n or the n for a target power", {
   spec <- regression_study()
   spec$goal <- list(type = "sample_size", power = 0.8)
