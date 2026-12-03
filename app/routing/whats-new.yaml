@@ -8,6 +8,17 @@
 # "Departure 6"; name the analysis instead.
 entries:
   - date: "2026-12-02"
+    title: "Clearer handling of studies with several tests"
+    text: >-
+      "How many tests does your conclusion rest on?" no longer starts on
+      "One test": you choose. When your tests are corrected as a group, you
+      can name the method (Holm's for confirmatory tests, the false
+      discovery rate for exploratory ones, or others). For several outcomes
+      of one randomised comparison, and in whole-study simulation, Powerkit
+      can now work out your method's own sample size, which is often
+      smaller than Bonferroni's. It also warns when a significance level
+      looks already corrected.
+  - date: "2026-12-02"
     title: "Info buttons open in one click, and tidier input screens"
     text: >-
       Pressing the info button beside a question now shows its example,

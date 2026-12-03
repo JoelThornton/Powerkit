@@ -1,6 +1,6 @@
 # Project status
 
-*Last updated: 2 December 2026.*
+*Last updated: 3 December 2026.*
 
 *Where the project is
 now, one short paragraph per area; replace a paragraph rather than adding
